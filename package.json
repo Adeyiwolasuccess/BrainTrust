@@ -1,0 +1,26 @@
+{
+  "name": "braintrust",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build:shared": "npm run build -w @braintrust/shared",
+    "build": "npm run build -w @braintrust/shared && npm run build -w @braintrust/api && npm run build -w @braintrust/web",
+    "typecheck": "npm run build -w @braintrust/shared && npm run typecheck -w @braintrust/shared && npm run typecheck -w @braintrust/api && npm run typecheck -w @braintrust/web",
+    "test": "npm run build -w @braintrust/shared && npm run test -w @braintrust/shared && npm run test -w @braintrust/api",
+    "start": "npm run build && node apps/api/dist/index.js"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.0"
+  }
+}

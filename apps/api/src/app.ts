@@ -1,0 +1,271 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { Hono, type Context } from 'hono';
+import { cors } from 'hono/cors';
+import { ZodError, type ZodTypeAny, type z } from 'zod';
+import {
+  CompleteFocusSessionSchema,
+  CreateCommitmentSchema,
+  CreateGoalSchema,
+  CreateNoteSchema,
+  CreateTrackSchema,
+  LogicalDateSchema,
+  NoteTypeSchema,
+  QuickCaptureSchema,
+  SaveIntentionsSchema,
+  SaveWeeklyReflectionSchema,
+  StartFocusSessionSchema,
+  ToggleIntentionSchema,
+  UpdateCommitmentSchema,
+  UpdateGoalSchema,
+  UpdateNoteSchema,
+  UpdateSettingsSchema,
+  UpdateTrackSchema,
+  UpsertCheckInSchema,
+} from '@braintrust/shared';
+import { NotFoundError, type BrainTrustRepository } from './db/repository.js';
+
+async function parseJson<S extends ZodTypeAny>(c: Context, schema: S): Promise<z.output<S>> {
+  const body = await c.req.json();
+  return schema.parse(body) as z.output<S>;
+}
+
+export interface CreateAppOptions {
+  vaultExportDir?: string;
+}
+
+export function createApp(repo: BrainTrustRepository, options: CreateAppOptions = {}): Hono {
+  const app = new Hono();
+
+  app.use('/api/*', cors({
+    origin: '*',
+    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowHeaders: ['Content-Type'],
+  }));
+
+  app.onError((err, c) => {
+    if (err instanceof ZodError) {
+      return c.json({
+        error: 'Validation error',
+        details: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+      }, 400);
+    }
+    if (err instanceof NotFoundError) {
+      return c.json({ error: err.message }, 404);
+    }
+    if (err instanceof Error && err.message.includes('cannot exceed target value')) {
+      return c.json({ error: err.message }, 400);
+    }
+    console.error('[braintrust-api] Unhandled error:', err);
+    return c.json({ error: 'Internal server error' }, 500);
+  });
+
+  app.get('/api/health', (c) => {
+    const current = repo.getCurrentLogicalDate();
+    return c.json({ ok: true, service: 'braintrust-api', version: '0.1.0', ...current });
+  });
+
+  // ---- Settings ----
+  app.get('/api/settings', (c) => c.json(repo.getSettings()));
+  app.patch('/api/settings', async (c) => {
+    const input = await parseJson(c, UpdateSettingsSchema);
+    return c.json(repo.updateSettings(input));
+  });
+
+  // ---- Tracks ----
+  app.get('/api/tracks', (c) => {
+    const includeArchived = c.req.query('includeArchived') === 'true';
+    return c.json(repo.listTracks(includeArchived));
+  });
+  app.post('/api/tracks', async (c) => {
+    const input = await parseJson(c, CreateTrackSchema);
+    return c.json(repo.createTrack(input), 201);
+  });
+  app.patch('/api/tracks/:id', async (c) => {
+    const input = await parseJson(c, UpdateTrackSchema);
+    return c.json(repo.updateTrack(c.req.param('id'), input));
+  });
+  app.delete('/api/tracks/:id', (c) => c.json(repo.archiveTrack(c.req.param('id'))));
+
+  // ---- Goals ----
+  app.get('/api/goals', (c) => c.json(repo.listGoals(c.req.query('trackId'))));
+  app.post('/api/goals', async (c) => {
+    const input = await parseJson(c, CreateGoalSchema);
+    return c.json(repo.createGoal(input), 201);
+  });
+  app.patch('/api/goals/:id', async (c) => {
+    const input = await parseJson(c, UpdateGoalSchema);
+    return c.json(repo.updateGoal(c.req.param('id'), input));
+  });
+  app.delete('/api/goals/:id', (c) => {
+    repo.deleteGoal(c.req.param('id'));
+    return c.json({ ok: true });
+  });
+
+  // ---- Commitments ----
+  app.get('/api/commitments', (c) => {
+    const includeArchived = c.req.query('includeArchived') === 'true';
+    return c.json(repo.listCommitments(includeArchived));
+  });
+  app.post('/api/commitments', async (c) => {
+    const input = await parseJson(c, CreateCommitmentSchema);
+    return c.json(repo.createCommitment(input), 201);
+  });
+  app.patch('/api/commitments/:id', async (c) => {
+    const input = await parseJson(c, UpdateCommitmentSchema);
+    return c.json(repo.updateCommitment(c.req.param('id'), input));
+  });
+  app.delete('/api/commitments/:id', (c) => c.json(repo.archiveCommitment(c.req.param('id'))));
+
+  // ---- Today ----
+  app.get('/api/today', (c) => {
+    const dateParam = c.req.query('date');
+    const date = dateParam ? LogicalDateSchema.parse(dateParam) : undefined;
+    return c.json(repo.getToday(date));
+  });
+
+  // ---- Check-ins ----
+  app.get('/api/checkins', (c) => {
+    const fromParam = c.req.query('from');
+    const toParam = c.req.query('to');
+    const from = fromParam ? LogicalDateSchema.parse(fromParam) : undefined;
+    const to = toParam ? LogicalDateSchema.parse(toParam) : undefined;
+    return c.json(repo.listCheckIns(from, to));
+  });
+  app.put('/api/checkins', async (c) => {
+    const input = await parseJson(c, UpsertCheckInSchema);
+    return c.json(repo.upsertCheckIn(input));
+  });
+
+  // ---- Daily Intentions ----
+  app.get('/api/intentions', (c) => {
+    const dateParam = c.req.query('date');
+    const date = dateParam ? LogicalDateSchema.parse(dateParam) : repo.getCurrentLogicalDate().logicalDate;
+    return c.json(repo.listIntentions(date));
+  });
+  app.put('/api/intentions', async (c) => {
+    const input = await parseJson(c, SaveIntentionsSchema);
+    return c.json(repo.saveIntentions(input));
+  });
+  app.patch('/api/intentions/:id', async (c) => {
+    const input = await parseJson(c, ToggleIntentionSchema);
+    return c.json(repo.toggleIntention(c.req.param('id'), input.completed));
+  });
+
+  // ---- Focus Sessions (Pomodoro) ----
+  app.get('/api/focus-sessions', (c) => {
+    const dateParam = c.req.query('date');
+    const fromParam = c.req.query('from');
+    const toParam = c.req.query('to');
+    const date = dateParam ? LogicalDateSchema.parse(dateParam) : undefined;
+    const from = fromParam ? LogicalDateSchema.parse(fromParam) : undefined;
+    const to = toParam ? LogicalDateSchema.parse(toParam) : undefined;
+    return c.json(repo.listFocusSessions(date, from, to));
+  });
+  app.post('/api/focus-sessions', async (c) => {
+    const input = await parseJson(c, StartFocusSessionSchema);
+    return c.json(repo.startFocusSession(input), 201);
+  });
+  app.patch('/api/focus-sessions/:id/complete', async (c) => {
+    const input = await parseJson(c, CompleteFocusSessionSchema);
+    return c.json(repo.completeFocusSession(c.req.param('id'), input));
+  });
+  app.patch('/api/focus-sessions/:id/abandon', (c) => {
+    return c.json(repo.abandonFocusSession(c.req.param('id')));
+  });
+
+  // ---- Notes & Quick Capture ----
+  app.get('/api/notes', (c) => {
+    const typeParam = c.req.query('type');
+    const type = typeParam ? NoteTypeSchema.parse(typeParam) : undefined;
+    const trackId = c.req.query('trackId') || undefined;
+    const q = c.req.query('q') || undefined;
+    return c.json(repo.listNotes({ type, trackId, q }));
+  });
+  app.get('/api/notes/daily/:date', (c) => {
+    const date = LogicalDateSchema.parse(c.req.param('date'));
+    return c.json(repo.ensureDailyNote(date));
+  });
+  app.post('/api/notes/capture', async (c) => {
+    const input = await parseJson(c, QuickCaptureSchema);
+    return c.json(repo.quickCapture(input), 201);
+  });
+  app.get('/api/notes/:id', (c) => {
+    const result = repo.getNoteWithBacklinks(c.req.param('id'));
+    if (!result) throw new NotFoundError(`Note not found: ${c.req.param('id')}`);
+    return c.json(result);
+  });
+  app.post('/api/notes', async (c) => {
+    const input = await parseJson(c, CreateNoteSchema);
+    return c.json(repo.createNote(input), 201);
+  });
+  app.patch('/api/notes/:id', async (c) => {
+    const input = await parseJson(c, UpdateNoteSchema);
+    return c.json(repo.updateNote(c.req.param('id'), input));
+  });
+  app.delete('/api/notes/:id', (c) => {
+    repo.deleteNote(c.req.param('id'));
+    return c.json({ ok: true });
+  });
+
+  // ---- Weekly Review ----
+  app.get('/api/review/weekly', (c) => {
+    const weekStartParam = c.req.query('weekStart');
+    const weekStart = weekStartParam ? LogicalDateSchema.parse(weekStartParam) : undefined;
+    return c.json(repo.getWeeklyReview(weekStart));
+  });
+  app.put('/api/review/weekly/reflection', async (c) => {
+    const input = await parseJson(c, SaveWeeklyReflectionSchema);
+    return c.json(repo.saveWeeklyReflection(input));
+  });
+
+  // ---- Exports ----
+  app.get('/api/export/json', (c) => {
+    const payload = repo.exportJson();
+    return c.body(JSON.stringify(payload, null, 2), 200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="braintrust-backup.json"',
+    });
+  });
+
+  app.get('/api/export/csv/checkins', (c) => {
+    return c.body(repo.exportCheckInsCsv(), 200, {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="braintrust-checkins.csv"',
+    });
+  });
+
+  app.get('/api/export/csv/focus-sessions', (c) => {
+    return c.body(repo.exportFocusSessionsCsv(), 200, {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="braintrust-focus-sessions.csv"',
+    });
+  });
+
+  app.get('/api/export/markdown', (c) => {
+    const files = repo.exportMarkdownFiles();
+    if (c.req.query('format') === 'bundle') {
+      const combined = files
+        .map((f) => `<!-- FILE: ${f.filename} -->\n\n${f.content}`)
+        .join('\n---\n\n');
+      return c.body(combined, 200, {
+        'Content-Type': 'text/markdown; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="braintrust-vault-bundle.md"',
+      });
+    }
+    return c.json({ files });
+  });
+
+  app.post('/api/export/vault', (c) => {
+    const vaultDir = options.vaultExportDir ?? resolve(process.cwd(), '..', '..', 'exports', 'vault');
+    const files = repo.exportMarkdownFiles();
+    for (const file of files) {
+      const fullPath = resolve(vaultDir, file.filename);
+      mkdirSync(dirname(fullPath), { recursive: true });
+      writeFileSync(fullPath, file.content, 'utf8');
+    }
+    return c.json({ ok: true, vaultDir, fileCount: files.length });
+  });
+
+  return app;
+}
