@@ -5,6 +5,8 @@ exports/
 apps/desktop/release*/
 apps/desktop/build/
 apps/desktop/assets/generated/
+video/temp/
+*.mp4
 .env
 .env.*
 .DS_Store
