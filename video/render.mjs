@@ -1,19 +1,32 @@
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import electron from 'electron';
 
 const { app, BrowserWindow } = electron;
 
+const videoDir = dirname(fileURLToPath(import.meta.url));
+const repoRoot = resolve(videoDir, '..');
+const manifestPath = resolve(videoDir, 'temp', 'vo_manifest.json');
+let manifestDuration = 60.0;
+if (existsSync(manifestPath)) {
+  try {
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    if (typeof manifest.duration === 'number' && manifest.duration > 0) {
+      manifestDuration = manifest.duration;
+    }
+  } catch (err) {
+    console.warn('[render] Could not parse vo_manifest.json, using 60.0s:', err);
+  }
+}
+
 const WIDTH = 1920;
 const HEIGHT = 1080;
 const FPS = Number(process.env.VIDEO_FPS ?? 60);
-const DURATION = 48.0;
+const DURATION = Number(process.env.VIDEO_DURATION ?? manifestDuration);
 const TOTAL_FRAMES = Math.round(FPS * DURATION);
 
-const videoDir = dirname(fileURLToPath(import.meta.url));
-const repoRoot = resolve(videoDir, '..');
 const sceneUrl = pathToFileURL(resolve(videoDir, 'scene.html')).href;
 const audioPath = resolve(videoDir, 'temp', 'soundtrack.wav');
 const outputPath = resolve(repoRoot, 'BrainTrust-v0-Launch.mp4');

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>BrainTrust v0 — Motion Design Studio</title>
+  <title>BrainTrust v0 — Launch Motion Film v2</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -24,147 +24,242 @@
       inset: 0;
       width: 1920px;
       height: 1080px;
-      opacity: 0;
+      visibility: hidden;
       pointer-events: none;
       overflow: hidden;
+      will-change: transform, clip-path;
+      transform-origin: 50% 50%;
     }
     .dark-bg {
       background-color: #090b11;
       background-image:
-        radial-gradient(ellipse 75% 48% at 22% -8%, rgba(99, 102, 241, 0.24), transparent 62%),
-        radial-gradient(ellipse 65% 44% at 86% 106%, rgba(16, 185, 129, 0.16), transparent 60%),
+        radial-gradient(ellipse 75% 48% at 22% -8%, rgba(99, 102, 241, 0.28), transparent 62%),
+        radial-gradient(ellipse 65% 44% at 86% 106%, rgba(16, 185, 129, 0.18), transparent 60%),
         radial-gradient(rgba(148, 163, 184, 0.09) 1.25px, transparent 1.25px);
       background-size: 100% 100%, 100% 100%, 36px 36px;
     }
     .white-bg {
       background-color: #f7f9fc;
       background-image:
-        radial-gradient(ellipse 72% 48% at 18% -10%, rgba(79, 70, 229, 0.14), transparent 60%),
-        radial-gradient(ellipse 64% 46% at 88% 108%, rgba(16, 185, 129, 0.12), transparent 58%),
+        radial-gradient(ellipse 72% 48% at 18% -10%, rgba(79, 70, 229, 0.16), transparent 60%),
+        radial-gradient(ellipse 64% 46% at 88% 108%, rgba(16, 185, 129, 0.14), transparent 58%),
         radial-gradient(rgba(15, 23, 42, 0.075) 1.25px, transparent 1.25px);
       background-size: 100% 100%, 100% 100%, 36px 36px;
       color: #0f172a;
     }
     .glass-card {
-      background: rgba(17, 21, 33, 0.92);
-      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(16, 20, 31, 0.94);
+      border: 1.5px solid rgba(148, 163, 184, 0.20);
       border-radius: 26px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 36px 90px -24px rgba(0, 0, 0, 0.85);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.09), 0 36px 90px -24px rgba(0, 0, 0, 0.85);
     }
     .white-card {
       background: #ffffff;
-      border: 1px solid #e2e8f0;
+      border: 1.5px solid #e2e8f0;
       border-radius: 24px;
-      box-shadow: 0 2px 6px rgba(15,23,42,0.04), 0 28px 65px -18px rgba(79,70,229,0.16);
+      box-shadow: 0 2px 6px rgba(15,23,42,0.05), 0 28px 65px -18px rgba(79,70,229,0.18);
     }
-    .caption-bar {
+    .lower-third {
       position: absolute;
       left: 0;
       right: 0;
-      bottom: 62px;
+      bottom: 42px;
+      height: 118px;
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       text-align: center;
-      z-index: 20;
+      z-index: 25;
     }
-    .caption-main {
-      font-size: 50px;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      line-height: 1.08;
-    }
-    .caption-sub {
-      font-size: 24px;
-      font-weight: 500;
-      margin-top: 10px;
-      opacity: 0.76;
-    }
-    .orb {
-      position: absolute;
+    .lt-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 16px;
       border-radius: 999px;
-      filter: blur(95px);
-      pointer-events: none;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      white-space: nowrap;
     }
+    .lt-title {
+      font-size: 46px;
+      font-weight: 800;
+      letter-spacing: -0.032em;
+      line-height: 1.06;
+      white-space: nowrap;
+    }
+    .orb { position: absolute; border-radius: 999px; filter: blur(95px); pointer-events: none; }
     .pill {
       display: inline-flex;
       align-items: center;
       gap: 12px;
-      padding: 16px 28px;
+      padding: 15px 28px;
       border-radius: 999px;
-      font-size: 26px;
+      font-size: 25px;
       font-weight: 700;
       letter-spacing: -0.015em;
-      background: rgba(17, 21, 33, 0.92);
-      border: 1.5px solid rgba(255,255,255,0.16);
-      box-shadow: 0 18px 45px -12px rgba(0,0,0,0.7);
+      background: rgba(17, 21, 33, 0.96);
+      border: 1.5px solid rgba(255,255,255,0.18);
+      box-shadow: 0 18px 45px -12px rgba(0,0,0,0.75);
       white-space: nowrap;
     }
-    .dot { width: 14px; height: 14px; border-radius: 999px; }
+    .chip-sm {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .dot { width: 13px; height: 13px; border-radius: 999px; flex-shrink: 0; }
     .spark { position: absolute; pointer-events: none; }
     .keycap {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 18px 28px;
-      min-width: 96px;
-      border-radius: 18px;
+      padding: 16px 26px;
+      min-width: 84px;
+      border-radius: 16px;
       font-family: "JetBrains Mono", monospace;
-      font-size: 28px;
+      font-size: 27px;
       font-weight: 700;
-      background: linear-gradient(180deg, #1f2638 0%, #121724 100%);
-      border: 1.5px solid rgba(148, 163, 184, 0.35);
-      box-shadow: 0 10px 0 #090c14, 0 20px 38px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.16);
+      background: linear-gradient(180deg, #21293d 0%, #111623 100%);
+      border: 1.5px solid rgba(148, 163, 184, 0.42);
+      box-shadow: 0 9px 0 #07090f, 0 20px 36px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.18);
       color: #f8fafc;
+      white-space: nowrap;
+    }
+    .keycap-light {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 20px;
+      border-radius: 12px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 20px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #ffffff 0%, #eef2f7 100%);
+      border: 1.5px solid #cbd5e1;
+      box-shadow: 0 5px 0 #cbd5e1, 0 10px 22px rgba(15,23,42,0.12);
+      color: #0f172a;
+      white-space: nowrap;
+    }
+    /* Beat-synced chrome bar at very top */
+    #beat-bar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #6366f1, #8b5cf6, #10b981);
+      z-index: 80;
+    }
+    /* Kinetic Transition Overlays */
+    #fx-streak {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 110px;
+      background: linear-gradient(90deg, transparent 0%, rgba(99,102,241,0.72) 45%, rgba(255,255,255,0.95) 55%, transparent 100%);
+      transform: translateX(-200px) skewX(-8deg);
+      opacity: 0;
+      z-index: 70;
+      pointer-events: none;
+    }
+    #fx-hstreak {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 84px;
+      background: linear-gradient(180deg, transparent 0%, rgba(79,70,229,0.55) 45%, rgba(255,255,255,0.95) 55%, transparent 100%);
+      opacity: 0;
+      z-index: 70;
+      pointer-events: none;
+    }
+    #fx-blade {
+      position: absolute;
+      top: -120px;
+      bottom: -120px;
+      width: 26px;
+      background: linear-gradient(180deg, #6366f1, #ffffff, #10b981);
+      box-shadow: 0 0 42px 14px rgba(129,140,248,0.85), 0 0 18px 4px #ffffff;
+      transform: translateX(-200px) rotate(14deg);
+      opacity: 0;
+      z-index: 72;
+      pointer-events: none;
+    }
+    #fx-shutter-top, #fx-shutter-bot {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 550px;
+      background: #090b11;
+      z-index: 73;
+      pointer-events: none;
+    }
+    #fx-shutter-top { top: 0; border-bottom: 4px solid #6366f1; transform: translateY(-560px); }
+    #fx-shutter-bot { bottom: 0; border-top: 4px solid #10b981; transform: translateY(560px); }
+    #fx-flash {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 45%, #ffffff 0%, #c7d2fe 65%, #818cf8 100%);
+      opacity: 0;
+      z-index: 75;
+      pointer-events: none;
     }
   </style>
 </head>
 <body>
 <div id="stage">
+  <div id="beat-bar" style="width:0px;"></div>
 
-  <!-- ==================== SCENE 1: THE HOOK (0:00 - 0:05.2) ==================== -->
+  <!-- ==================== SCENE 1: HOOK + BRAND SLAM (0.000 - 5.625s) ==================== -->
   <section id="s1" class="scene dark-bg">
-    <div id="s1-orb1" class="orb" style="width:620px;height:620px;background:#6366f1;opacity:0.22;left:-120px;top:-140px;"></div>
-    <div id="s1-orb2" class="orb" style="width:520px;height:520px;background:#10b981;opacity:0.18;right:-90px;bottom:-120px;"></div>
+    <div id="s1-orb1" class="orb" style="width:680px;height:680px;background:#6366f1;opacity:0.28;left:-140px;top:-160px;"></div>
+    <div id="s1-orb2" class="orb" style="width:560px;height:560px;background:#10b981;opacity:0.22;right:-100px;bottom:-120px;"></div>
 
-    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;">
-      <div id="s1-title1" style="font-size:96px;font-weight:800;letter-spacing:-0.045em;color:#f8fafc;text-align:center;">
+    <!-- Intro text (0..1.875s) -->
+    <div id="s1-intro" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;">
+      <div style="font-size:112px;font-weight:800;letter-spacing:-0.048em;color:#f8fafc;text-align:center;">
         2027 is <span style="background:linear-gradient(120deg,#818cf8,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">crowded.</span>
       </div>
-      <div id="s1-title2" style="font-size:40px;font-weight:600;color:#94a3b8;letter-spacing:-0.02em;">
-        One system to hold it all.
+      <div style="font-size:38px;font-weight:600;color:#94a3b8;letter-spacing:-0.02em;">
+        One local-first command center.
       </div>
     </div>
 
-    <div id="s1-pill-cs" class="pill" style="position:absolute;left:50%;top:50%;margin-left:-165px;margin-top:-32px;border-color:rgba(99,102,241,0.65);">
-      <span class="dot" style="background:#6366f1;box-shadow:0 0 18px #6366f1;"></span> CS Degree (Y2)
+    <!-- 4 Orbiting Track Pills rocketing into center -->
+    <div id="s1-pill-cs" class="pill" style="position:absolute;left:50%;top:50%;width:296px;justify-content:center;margin-left:-148px;margin-top:-32px;border-color:rgba(99,102,241,0.82);">
+      <span class="dot" style="background:#6366f1;box-shadow:0 0 18px #6366f1;"></span> CS Degree Y2
     </div>
-    <div id="s1-pill-ds" class="pill" style="position:absolute;left:50%;top:50%;margin-left:-145px;margin-top:-32px;border-color:rgba(16,185,129,0.65);">
+    <div id="s1-pill-ds" class="pill" style="position:absolute;left:50%;top:50%;width:280px;justify-content:center;margin-left:-140px;margin-top:-32px;border-color:rgba(16,185,129,0.82);">
       <span class="dot" style="background:#10b981;box-shadow:0 0 18px #10b981;"></span> Data Science
     </div>
-    <div id="s1-pill-wr" class="pill" style="position:absolute;left:50%;top:50%;margin-left:-115px;margin-top:-32px;border-color:rgba(245,158,11,0.65);">
+    <div id="s1-pill-wr" class="pill" style="position:absolute;left:50%;top:50%;width:220px;justify-content:center;margin-left:-110px;margin-top:-32px;border-color:rgba(245,158,11,0.82);">
       <span class="dot" style="background:#f59e0b;box-shadow:0 0 18px #f59e0b;"></span> Writing
     </div>
-    <div id="s1-pill-pe" class="pill" style="position:absolute;left:50%;top:50%;margin-left:-125px;margin-top:-32px;border-color:rgba(236,72,153,0.65);">
+    <div id="s1-pill-pe" class="pill" style="position:absolute;left:50%;top:50%;width:236px;justify-content:center;margin-left:-118px;margin-top:-32px;border-color:rgba(236,72,153,0.82);">
       <span class="dot" style="background:#ec4899;box-shadow:0 0 18px #ec4899;"></span> Personal
     </div>
-  </section>
 
-  <!-- ==================== SCENE 2: BRAND REVEAL (0:05.2 - 0:11.0) ==================== -->
-  <section id="s2" class="scene dark-bg">
-    <div id="s2-aura" class="orb" style="width:760px;height:760px;left:580px;top:160px;background:radial-gradient(circle,#6366f1 0%,#10b981 55%,transparent 75%);opacity:0.25;"></div>
-    <div id="s2-ring" style="position:absolute;left:50%;top:50%;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:999px;border:3px solid rgba(99,102,241,0.75);"></div>
+    <!-- Shockwave + Brand Slam (1.875s -> 5.625s) -->
+    <div id="s1-ring" style="position:absolute;left:50%;top:48%;width:440px;height:440px;margin:-220px 0 0 -220px;border-radius:999px;border:4px solid rgba(129,140,248,0.85);opacity:0;"></div>
+    <div id="s1-ring2" style="position:absolute;left:50%;top:48%;width:440px;height:440px;margin:-220px 0 0 -220px;border-radius:999px;border:3px solid rgba(16,185,129,0.80);opacity:0;"></div>
 
-    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
-      <div id="s2-logo" style="width:200px;height:200px;filter:drop-shadow(0 28px 60px rgba(99,102,241,0.45));">
-        <svg viewBox="0 0 128 128" width="200" height="200" fill="none">
+    <div id="s1-brand" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;">
+      <div id="s1-logo" style="width:196px;height:196px;filter:drop-shadow(0 28px 65px rgba(99,102,241,0.58));">
+        <svg viewBox="0 0 128 128" width="196" height="196" fill="none">
           <rect width="128" height="128" rx="28" fill="#141821" />
-          <rect x="8" y="8" width="112" height="112" rx="23" stroke="#6366f1" stroke-opacity="0.55" stroke-width="3" />
-          <circle id="s2-arc" cx="64" cy="64" r="34" stroke="url(#btArc)" stroke-width="7.5" stroke-linecap="round"
+          <rect x="8" y="8" width="112" height="112" rx="23" stroke="#6366f1" stroke-opacity="0.7" stroke-width="3" />
+          <circle id="s1-arc" cx="64" cy="64" r="34" stroke="url(#btArc)" stroke-width="7.5" stroke-linecap="round"
                   stroke-dasharray="214" stroke-dashoffset="0" transform="rotate(-45 64 64)" />
-          <circle id="s2-core" cx="64" cy="64" r="15.5" fill="#10b981" />
-          <path id="s2-check" d="M57 64.5l5 5 10-11" stroke="#090b11" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"
-                stroke-dasharray="26" stroke-dashoffset="0" />
+          <circle cx="64" cy="64" r="15.5" fill="#10b981" />
+          <path d="M57 64.5l5 5 10-11" stroke="#090b11" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
           <defs>
             <linearGradient id="btArc" x1="0" y1="0" x2="128" y2="128">
               <stop offset="0%" stop-color="#6366f1" />
@@ -173,713 +268,1411 @@
           </defs>
         </svg>
       </div>
-
-      <div id="s2-wordmark" style="display:flex;align-items:center;gap:20px;margin-top:42px;">
-        <span style="font-size:112px;font-weight:800;letter-spacing:-0.05em;color:#ffffff;">BrainTrust</span>
-        <span class="mono" style="padding:10px 20px;border-radius:999px;font-size:28px;font-weight:700;background:rgba(99,102,241,0.18);border:1.5px solid rgba(99,102,241,0.55);color:#a5b4fc;margin-top:14px;">v0</span>
+      <div style="display:flex;align-items:center;gap:22px;margin-top:34px;">
+        <span style="font-size:118px;font-weight:800;letter-spacing:-0.052em;color:#ffffff;">BrainTrust</span>
+        <span class="mono" style="padding:10px 22px;border-radius:999px;font-size:30px;font-weight:700;background:rgba(99,102,241,0.22);border:1.5px solid rgba(129,140,248,0.68);color:#c7d2fe;margin-top:12px;">v0</span>
       </div>
-
-      <div style="display:flex;gap:34px;margin-top:26px;font-size:34px;font-weight:600;color:#94a3b8;letter-spacing:-0.015em;">
-        <span id="s2-tag1">Accountability.</span>
-        <span id="s2-tag2" style="color:#a5b4fc;">Focus.</span>
-        <span id="s2-tag3" style="color:#34d399;">Digital Brain.</span>
+      <div style="display:flex;gap:32px;margin-top:22px;font-size:32px;font-weight:700;letter-spacing:-0.015em;">
+        <span id="s1-tg1" style="color:#cbd5e1;">Accountability</span>
+        <span style="color:#475569;">·</span>
+        <span id="s1-tg2" style="color:#a5b4fc;">Focus</span>
+        <span style="color:#475569;">·</span>
+        <span id="s1-tg3" style="color:#34d399;">Digital Brain</span>
       </div>
     </div>
   </section>
 
-  <!-- ==================== SCENE 3: ACCOUNTABILITY CORE (0:11.0 - 0:19.0) ==================== -->
-  <section id="s3" class="scene dark-bg">
-    <div id="s3-wrap" style="position:absolute;left:50%;top:43%;width:1280px;margin-left:-640px;margin-top:-295px;">
-      <div class="glass-card" style="padding:44px 50px;position:relative;">
-        <!-- Header row with Daily Momentum Ring -->
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:36px;">
-          <div style="display:flex;align-items:center;gap:28px;">
-            <div style="position:relative;width:116px;height:116px;">
-              <svg width="116" height="116" viewBox="0 0 116 116" style="transform:rotate(-90deg);">
+  <!-- ==================== SCENE 2: TODAY COMMAND CENTER (5.625 - 13.125s) ==================== -->
+  <section id="s2" class="scene dark-bg">
+    <div id="s2-wrap" style="position:absolute;left:130px;top:62px;width:1660px;display:grid;grid-template-columns:1.18fr 0.82fr;gap:26px;align-items:stretch;">
+      <!-- Left Main Today Card -->
+      <div class="glass-card" style="padding:36px 40px;position:relative;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;">
+          <div style="display:flex;align-items:center;gap:24px;">
+            <div style="position:relative;width:110px;height:110px;flex-shrink:0;">
+              <svg width="110" height="110" viewBox="0 0 116 116" style="transform:rotate(-90deg);">
                 <circle cx="58" cy="58" r="46" fill="none" stroke="#1d2438" stroke-width="11" />
-                <circle id="s3-mring" cx="58" cy="58" r="46" fill="none" stroke="#6366f1" stroke-width="11"
+                <circle id="s2-mring" cx="58" cy="58" r="46" fill="none" stroke="#6366f1" stroke-width="11"
                         stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289" />
               </svg>
-              <div id="s3-mpct" class="mono" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;">0%</div>
+              <div id="s2-mpct" class="mono" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;">0%</div>
             </div>
             <div>
-              <div style="font-size:18px;font-weight:600;color:#818cf8;letter-spacing:0.12em;text-transform:uppercase;">Today Command Center</div>
-              <div style="font-size:44px;font-weight:800;letter-spacing:-0.03em;margin-top:4px;">Monday, Jan 4, 2027</div>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <span style="font-size:15px;font-weight:700;color:#818cf8;letter-spacing:0.12em;text-transform:uppercase;">Today Command Center</span>
+                <span id="s2-rollover" class="chip-sm mono" style="background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.55);color:#ddd6fe;">🌙 3:00 AM Rollover</span>
+              </div>
+              <div style="font-size:40px;font-weight:800;letter-spacing:-0.03em;margin-top:6px;">Mon, Jan 4, 2027</div>
             </div>
           </div>
-          <div style="padding:14px 26px;border-radius:14px;background:linear-gradient(135deg,#6366f1,#8b5cf6);font-size:20px;font-weight:700;box-shadow:0 12px 30px -8px rgba(99,102,241,0.55);">
-            ▶ Focus Studio
+          <span id="s2-plan-btn" class="chip-sm" style="padding:12px 20px;background:rgba(16,185,129,0.16);border:1.5px solid rgba(16,185,129,0.5);color:#6ee7b7;font-size:16px;">⚡ 60s Plan Tomorrow</span>
+        </div>
+
+        <!-- Top 3 Launchpad -->
+        <div style="background:#131826;border:1px solid #25304a;border-radius:18px;padding:18px 22px;margin-bottom:20px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <span style="font-size:14px;font-weight:700;color:#94a3b8;letter-spacing:0.1em;text-transform:uppercase;">Top 3 Launchpad</span>
+            <span class="mono" style="font-size:13px;color:#34d399;font-weight:700;">LOCKED IN</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+            <div style="background:#1a2134;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:600;border-left:4px solid #6366f1;">1. Ship Graph Lab</div>
+            <div style="background:#1a2134;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:600;border-left:4px solid #10b981;">2. Train RF Model</div>
+            <div style="background:#1a2134;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:600;border-left:4px solid #f59e0b;">3. Draft Intro</div>
           </div>
         </div>
 
-        <!-- Data Science Commitment Row -->
-        <div id="s3-ds-card" style="background:#161b2a;border:1.5px solid #26304a;border-left:7px solid #10b981;border-radius:20px;padding:30px 34px;position:relative;margin-bottom:20px;">
+        <!-- Data Science Floor -> Target Quick-Log Card -->
+        <div id="s2-ds-card" style="background:#161b2a;border:1.5px solid #26304a;border-left:7px solid #10b981;border-radius:20px;padding:24px 28px;position:relative;margin-bottom:18px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+            <div>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <span style="font-size:25px;font-weight:700;">Data Science Modeling</span>
+                <span id="s2-badge" class="chip-sm mono" style="background:rgba(245,158,11,0.18);color:#fbbf24;border:1px solid rgba(245,158,11,0.5);">Floor ✓</span>
+              </div>
+              <div style="font-size:17px;color:#94a3b8;margin-top:5px;">Target 50m · Floor 15m · 🔥 12d streak</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div id="s2-chip" class="mono" style="padding:11px 22px;border-radius:999px;background:#1e263c;border:1.5px solid #6366f1;color:#c7d2fe;font-size:21px;font-weight:700;">+25m</div>
+              <div id="s2-val" class="mono" style="font-size:26px;font-weight:700;min-width:120px;text-align:right;">25/50m</div>
+            </div>
+          </div>
+          <div style="position:relative;height:18px;background:#0c101b;border-radius:999px;overflow:hidden;">
+            <div id="s2-bar" style="height:100%;width:50%;background:linear-gradient(90deg,#f59e0b,#fbbf24);border-radius:999px;"></div>
+            <div style="position:absolute;left:30%;top:0;bottom:0;width:3px;background:rgba(255,255,255,0.8);"></div>
+          </div>
+          <div id="s2-burst" style="position:absolute;right:180px;top:40px;width:1px;height:1px;"></div>
+        </div>
+
+        <!-- Secondary Today rows -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div style="background:#131826;border:1px solid #222a3f;border-left:5px solid #6366f1;border-radius:16px;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-size:19px;font-weight:700;">CS Problem Sets</div>
+              <div style="font-size:15px;color:#94a3b8;margin-top:3px;">Weekly Quota · 3/4 done</div>
+            </div>
+            <span class="mono" style="color:#a5b4fc;font-size:19px;font-weight:700;">60m</span>
+          </div>
+          <div style="background:#131826;border:1px solid #222a3f;border-left:5px solid #f59e0b;border-radius:16px;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-size:19px;font-weight:700;">Serious Writing</div>
+              <div style="font-size:15px;color:#94a3b8;margin-top:3px;">Target 300w · Floor 75w</div>
+            </div>
+            <span class="mono" style="color:#fbbf24;font-size:19px;font-weight:700;">185w</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Daily Note & Auto-Log Card -->
+      <div class="glass-card" style="padding:36px 34px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;">
             <div>
-              <div style="display:flex;align-items:center;gap:14px;">
-                <span style="font-size:28px;font-weight:700;">Data Science Practice & Modeling</span>
-                <span id="s3-badge" class="mono" style="padding:6px 16px;border-radius:999px;font-size:17px;font-weight:700;background:rgba(245,158,11,0.18);color:#fbbf24;border:1px solid rgba(245,158,11,0.45);">Floor ✓</span>
+              <div style="font-size:14px;font-weight:700;color:#34d399;letter-spacing:0.12em;text-transform:uppercase;">Daily Note</div>
+              <div class="mono" style="font-size:26px;font-weight:700;margin-top:4px;">2027-01-04.md</div>
+            </div>
+            <span class="chip-sm mono" style="background:rgba(99,102,241,0.18);color:#c7d2fe;border:1px solid rgba(99,102,241,0.45);">AUTO-LOG</span>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:14px;font-size:20px;">
+            <div id="s2-chk1" style="display:flex;align-items:center;gap:14px;padding:15px 18px;border-radius:14px;background:#141a29;border:1px solid #242e48;">
+              <span id="s2-box1" class="mono" style="width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;border:2px solid #475569;font-size:16px;"></span>
+              <span>Finish Dijkstra proof sketch</span>
+            </div>
+            <div id="s2-chk2" style="display:flex;align-items:center;gap:14px;padding:15px 18px;border-radius:14px;background:#141a29;border:1px solid #242e48;">
+              <span id="s2-box2" class="mono" style="width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;border:2px solid #475569;font-size:16px;"></span>
+              <span>Compare Ridge vs Lasso CV</span>
+            </div>
+            <div id="s2-chk3" style="display:flex;align-items:center;gap:14px;padding:15px 18px;border-radius:14px;background:#141a29;border:1px solid #242e48;">
+              <span id="s2-box3" class="mono" style="width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;border:2px solid #475569;font-size:16px;"></span>
+              <span>Revise essay opening hook</span>
+            </div>
+          </div>
+
+          <div style="margin-top:24px;padding:18px 20px;border-radius:16px;background:rgba(16,185,129,0.09);border:1px solid rgba(16,185,129,0.32);">
+            <div class="mono" style="font-size:14px;color:#34d399;font-weight:700;margin-bottom:8px;">// AUTO-LOGGED TODAY</div>
+            <div class="mono" style="font-size:16px;color:#cbd5e1;line-height:1.65;">
+              19:40 · +25m Data Science → Target ✓<br />
+              21:15 · +185w Writing Studio delta
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-radius:14px;background:#111625;border:1px solid #26304a;">
+          <span style="font-size:17px;font-weight:700;color:#e2e8f0;">Tomorrow Queue Ready</span>
+          <span class="mono" style="font-size:16px;font-weight:700;color:#818cf8;">01:00s wrap-up ✓</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="lower-third">
+      <div class="lt-eyebrow" style="background:rgba(99,102,241,0.2);border:1px solid rgba(129,140,248,0.5);color:#c7d2fe;">01 · TODAY COMMAND CENTER</div>
+      <div class="lt-title" style="color:#f8fafc;">Floor to Target. Late-Night Safe. <span style="color:#34d399;">Zero Guilt.</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== SCENE 3: TRACKS & GOALS (13.125 - 18.750s) ==================== -->
+  <section id="s3" class="scene dark-bg">
+    <div id="s3-wrap" style="position:absolute;left:150px;top:66px;width:1620px;display:grid;grid-template-columns:1.1fr 0.9fr;gap:28px;">
+      <!-- Left: 4 Tracks & Inline Target Steppers -->
+      <div class="glass-card" style="padding:36px 40px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:26px;">
+          <div>
+            <div style="font-size:15px;font-weight:700;color:#a5b4fc;letter-spacing:0.12em;text-transform:uppercase;">Tracks & Flexible Quotas</div>
+            <div style="font-size:38px;font-weight:800;letter-spacing:-0.03em;margin-top:4px;">4 Tracks. Custom Steppers.</div>
+          </div>
+          <span class="chip-sm mono" style="background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.5);color:#6ee7b7;">2027 ACTIVE</span>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <!-- CS Track with live Weekly Quota + Stepper -->
+          <div style="background:#151b2b;border:1.5px solid #28334f;border-left:7px solid #6366f1;border-radius:18px;padding:22px 24px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <div>
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <span style="font-size:24px;font-weight:700;">CS Degree (Year 2)</span>
+                  <span id="s3-quota-badge" class="chip-sm mono" style="background:rgba(99,102,241,0.18);color:#c7d2fe;border:1px solid rgba(99,102,241,0.5);">Quota 3/4</span>
+                </div>
+                <div style="font-size:16px;color:#94a3b8;margin-top:5px;">Flexible 4×/week deep-study block</div>
               </div>
-              <div style="font-size:19px;color:#94a3b8;margin-top:6px;">Mon–Fri · Target: 50 min · Minimum Floor: 15 min · 🔥 12d streak</div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="mono" style="padding:10px 16px;border-radius:12px;background:#1e263c;border:1px solid #384467;font-size:19px;font-weight:700;color:#cbd5e1;">−30m</span>
+                <span id="s3-step-val" class="mono" style="min-width:86px;text-align:center;font-size:26px;font-weight:800;color:#a5b4fc;">60m</span>
+                <span id="s3-plus" class="mono" style="padding:10px 16px;border-radius:12px;background:#312e81;border:1.5px solid #818cf8;font-size:19px;font-weight:700;color:#ffffff;">+30m</span>
+              </div>
             </div>
-            <div style="display:flex;align-items:center;gap:14px;">
-              <div id="s3-chip" class="mono" style="padding:12px 24px;border-radius:999px;background:#1e263c;border:1.5px solid #6366f1;color:#a5b4fc;font-size:22px;font-weight:700;">+25m</div>
-              <div id="s3-val" class="mono" style="font-size:28px;font-weight:700;min-width:130px;text-align:right;">25/50m</div>
+            <div style="margin-top:14px;display:flex;gap:10px;">
+              <div style="flex:1;height:11px;border-radius:999px;background:#6366f1;"></div>
+              <div style="flex:1;height:11px;border-radius:999px;background:#6366f1;"></div>
+              <div style="flex:1;height:11px;border-radius:999px;background:#6366f1;"></div>
+              <div id="s3-q4" style="flex:1;height:11px;border-radius:999px;background:#1f273c;"></div>
             </div>
           </div>
 
-          <!-- Progress bar with floor marker -->
-          <div style="position:relative;height:18px;background:#0c101b;border-radius:999px;overflow:hidden;">
-            <div id="s3-bar" style="height:100%;width:50%;background:linear-gradient(90deg,#f59e0b,#fbbf24);border-radius:999px;"></div>
-            <div style="position:absolute;left:30%;top:0;bottom:0;width:3px;background:rgba(255,255,255,0.75);"></div>
+          <div style="background:#141926;border:1px solid #242e48;border-left:7px solid #10b981;border-radius:18px;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;">
+            <div>
+              <div style="font-size:23px;font-weight:700;">Data Science</div>
+              <div style="font-size:16px;color:#94a3b8;margin-top:4px;">Mon–Fri · Floor 15m · Target 50m</div>
+            </div>
+            <span class="mono" style="color:#34d399;font-size:21px;font-weight:700;">5×/wk</span>
           </div>
 
-          <!-- Burst origin right behind +25m chip -->
-          <div id="s3-burst" style="position:absolute;right:190px;top:48px;width:1px;height:1px;"></div>
+          <div style="background:#141926;border:1px solid #242e48;border-left:7px solid #f59e0b;border-radius:18px;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;">
+            <div>
+              <div style="font-size:23px;font-weight:700;">Serious Writing</div>
+              <div style="font-size:16px;color:#94a3b8;margin-top:4px;">Daily Essay Draft · Floor 75w · Target 300w</div>
+            </div>
+            <span class="mono" style="color:#fbbf24;font-size:21px;font-weight:700;">7×/wk</span>
+          </div>
+
+          <div style="background:#141926;border:1px solid #242e48;border-left:7px solid #ec4899;border-radius:18px;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;">
+            <div>
+              <div style="font-size:23px;font-weight:700;">Personal & Health</div>
+              <div style="font-size:16px;color:#94a3b8;margin-top:4px;">Mobility + Reading · Weekly Quota 3×/wk</div>
+            </div>
+            <span class="mono" style="color:#f472b6;font-size:21px;font-weight:700;">3×/wk</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: 2027 Goal Milestones -->
+      <div class="glass-card" style="padding:36px 38px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div>
+          <div style="font-size:15px;font-weight:700;color:#34d399;letter-spacing:0.12em;text-transform:uppercase;">2027 Goal Milestones</div>
+          <div style="font-size:36px;font-weight:800;letter-spacing:-0.03em;margin-top:4px;margin-bottom:24px;">Progress You Can Prove</div>
+
+          <div style="display:flex;flex-direction:column;gap:18px;">
+            <div style="background:#141a29;border:1px solid #242e48;border-radius:18px;padding:22px 24px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:21px;font-weight:700;">Ace Algorithms & OS</span>
+                <span class="chip-sm mono" style="background:rgba(16,185,129,0.2);color:#6ee7b7;">Completed ✓</span>
+              </div>
+              <div style="margin-top:14px;height:12px;background:#0b0f19;border-radius:999px;overflow:hidden;">
+                <div style="width:100%;height:100%;background:linear-gradient(90deg,#10b981,#34d399);"></div>
+              </div>
+            </div>
+
+            <div id="s3-ms-card" style="background:#161d2e;border:1.5px solid #394872;border-radius:18px;padding:22px 24px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:21px;font-weight:700;">Ship End-to-End ML Portfolio</span>
+                <span id="s3-ms-badge" class="chip-sm mono" style="background:rgba(245,158,11,0.18);color:#fbbf24;border:1px solid rgba(245,158,11,0.45);">Active</span>
+              </div>
+              <div style="margin-top:14px;height:12px;background:#0b0f19;border-radius:999px;overflow:hidden;">
+                <div id="s3-ms-bar" style="width:72%;height:100%;background:linear-gradient(90deg,#6366f1,#8b5cf6);"></div>
+              </div>
+              <div id="s3-ms-sub" class="mono" style="margin-top:10px;font-size:15px;color:#94a3b8;">Milestone 3 of 4 · CV benchmark ready</div>
+            </div>
+
+            <div style="background:#141a29;border:1px solid #242e48;border-radius:18px;padding:22px 24px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:21px;font-weight:700;">Publish 12 Long-Form Essays</span>
+                <span class="chip-sm mono" style="background:rgba(99,102,241,0.2);color:#c7d2fe;">4 / 12</span>
+              </div>
+              <div style="margin-top:14px;height:12px;background:#0b0f19;border-radius:999px;overflow:hidden;">
+                <div style="width:33%;height:100%;background:linear-gradient(90deg,#f59e0b,#fbbf24);"></div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <!-- Secondary rows for rich context -->
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
-          <div style="background:#141926;border:1px solid #222a3f;border-left:6px solid #6366f1;border-radius:18px;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;">
-            <div>
-              <div style="font-size:22px;font-weight:700;">CS Coursework & Problem Sets</div>
-              <div style="font-size:17px;color:#94a3b8;margin-top:4px;">Weekly Quota · 3/4 done</div>
-            </div>
-            <span class="mono" style="color:#818cf8;font-size:20px;font-weight:700;">60m</span>
-          </div>
-          <div style="background:#141926;border:1px solid #222a3f;border-left:6px solid #f59e0b;border-radius:18px;padding:22px 26px;display:flex;justify-content:space-between;align-items:center;">
-            <div>
-              <div style="font-size:22px;font-weight:700;">Daily Writing Draft</div>
-              <div style="font-size:17px;color:#94a3b8;margin-top:4px;">Target 500w · Floor 100w</div>
-            </div>
-            <span class="mono" style="color:#fbbf24;font-size:20px;font-weight:700;">380w</span>
-          </div>
+        <div style="padding:18px 22px;border-radius:16px;background:rgba(99,102,241,0.11);border:1px solid rgba(99,102,241,0.38);display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:18px;font-weight:700;">Zero All-or-Nothing Rigidity</span>
+          <span class="mono" style="color:#a5b4fc;font-size:16px;font-weight:700;">LIVE SYNC</span>
         </div>
-
-        <!-- Animated pointer ripple -->
-        <div id="s3-ripple" style="position:absolute;right:208px;top:52px;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:999px;border:3px solid #10b981;opacity:0;"></div>
       </div>
     </div>
 
-    <div class="caption-bar">
-      <div id="s3-cap1" class="caption-main">Built for real student weeks.</div>
-      <div id="s3-cap2" class="caption-sub" style="color:#cbd5e1;">Target when you can. Floor when you can't.</div>
+    <div class="lower-third">
+      <div class="lt-eyebrow" style="background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.5);color:#6ee7b7;">02 · TRACKS & GOALS</div>
+      <div class="lt-title" style="color:#f8fafc;">Weekly Quotas. <span style="color:#a5b4fc;">Instant Steppers.</span> Real Milestones.</div>
     </div>
   </section>
 
-  <!-- ==================== SCENE 4: FOCUS STUDIO + MINI WINDOW (0:19.0 - 0:27.0) ==================== -->
+  <!-- ==================== SCENE 4: POMODORO FOCUS STUDIO (18.750 - 24.375s) ==================== -->
   <section id="s4" class="scene dark-bg">
-    <!-- Background Mock VS Code Window (revealed when timer shrinks into Mini Window) -->
-    <div id="s4-vscode" style="position:absolute;left:50%;top:43%;width:1360px;height:650px;margin-left:-680px;margin-top:-325px;border-radius:22px;background:#0d111a;border:1px solid #262e42;box-shadow:0 40px 90px -20px rgba(0,0,0,0.85);overflow:hidden;opacity:0;">
-      <div style="height:46px;background:#151b29;border-bottom:1px solid #242c40;display:flex;align-items:center;padding:0 20px;gap:10px;">
-        <span style="width:12px;height:12px;border-radius:999px;background:#f43f5e;"></span>
-        <span style="width:12px;height:12px;border-radius:999px;background:#f59e0b;"></span>
-        <span style="width:12px;height:12px;border-radius:999px;background:#10b981;"></span>
-        <span class="mono" style="font-size:16px;color:#94a3b8;margin-left:18px;">eda_pipeline.py — Data Science</span>
-      </div>
-      <div class="mono" style="padding:34px 40px;font-size:23px;line-height:1.78;color:#cbd5e1;">
-        <div><span style="color:#64748b;margin-right:26px;">1</span><span style="color:#c084fc;">import</span> pandas <span style="color:#c084fc;">as</span> pd</div>
-        <div><span style="color:#64748b;margin-right:26px;">2</span><span style="color:#c084fc;">from</span> sklearn.model_selection <span style="color:#c084fc;">import</span> train_test_split</div>
-        <div><span style="color:#64748b;margin-right:26px;">3</span></div>
-        <div><span style="color:#64748b;margin-right:26px;">4</span>df = pd.<span style="color:#38bdf8;">read_csv</span>(<span style="color:#34d399;">"braintrust-focus-sessions.csv"</span>)</div>
-        <div><span style="color:#64748b;margin-right:26px;">5</span>deep_work = df[df[<span style="color:#34d399;">"outcome"</span>] == <span style="color:#34d399;">"hit"</span>]</div>
-        <div><span style="color:#64748b;margin-right:26px;">6</span></div>
-        <div><span style="color:#64748b;margin-right:26px;">7</span>summary = deep_work.<span style="color:#38bdf8;">groupby</span>(<span style="color:#34d399;">"track"</span>)[<span style="color:#34d399;">"actual_minutes"</span>].<span style="color:#38bdf8;">sum</span>()</div>
-        <div><span style="color:#64748b;margin-right:26px;">8</span><span style="color:#38bdf8;">print</span>(<span style="color:#34d399;">"2027 Deep Work Hours:\n"</span>, summary / <span style="color:#fbbf24;">60</span>)</div>
-      </div>
-    </div>
+    <div id="s4-wrap" style="position:absolute;left:160px;top:64px;width:1600px;height:810px;display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;">
+      <!-- Left: Circular Focus Dial -->
+      <div class="glass-card" style="padding:46px;height:780px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;">
+        <div style="display:flex;gap:12px;margin-bottom:32px;">
+          <span class="chip-sm mono" style="background:#192136;color:#94a3b8;border:1px solid #2b3654;font-size:17px;">15 / 3</span>
+          <span class="chip-sm mono" style="background:rgba(99,102,241,0.25);color:#e0e7ff;border:1.5px solid #818cf8;font-size:17px;">25 / 5</span>
+          <span class="chip-sm mono" style="background:#192136;color:#94a3b8;border:1px solid #2b3654;font-size:17px;">50 / 10</span>
+        </div>
 
-    <!-- Center 60-Tick Focus Dial (visible 19.0 - 23.6) -->
-    <div id="s4-dial-wrap" style="position:absolute;left:50%;top:43%;width:520px;height:520px;margin:-260px 0 0 -260px;display:flex;align-items:center;justify-content:center;">
-      <div id="s4-aura" class="orb" style="width:520px;height:520px;background:#10b981;opacity:0.32;left:0;top:0;"></div>
-      <svg id="s4-svg" width="500" height="500" viewBox="0 0 280 280" style="transform:rotate(-90deg);position:relative;">
-        <g id="s4-ticks"></g>
-        <circle cx="140" cy="140" r="112" fill="none" stroke="#182033" stroke-width="11" />
-        <circle id="s4-arc" cx="140" cy="140" r="112" fill="none" stroke="#10b981" stroke-width="11"
-                stroke-linecap="round" stroke-dasharray="704" stroke-dashoffset="0" />
-      </svg>
-      <div style="position:absolute;display:flex;flex-direction:column;align-items:center;">
-        <div id="s4-clock" class="mono" style="font-size:84px;font-weight:700;letter-spacing:-0.03em;">25:00</div>
-        <div id="s4-mode" style="font-size:20px;font-weight:700;color:#34d399;letter-spacing:0.12em;text-transform:uppercase;margin-top:8px;">Data Science</div>
-        <div id="s4-sound" style="margin-top:16px;padding:8px 18px;border-radius:999px;background:rgba(99,102,241,0.18);border:1px solid rgba(99,102,241,0.48);font-size:17px;color:#c7d2fe;font-weight:600;">
-          🎧 Brown Noise ●
+        <div style="position:relative;width:430px;height:430px;">
+          <svg width="430" height="430" viewBox="0 0 430 430" style="transform:rotate(-90deg);">
+            <circle cx="215" cy="215" r="184" fill="none" stroke="#1b2235" stroke-width="22" />
+            <circle id="s4-ring" cx="215" cy="215" r="184" fill="none" stroke="#8b5cf6" stroke-width="22"
+                    stroke-linecap="round" stroke-dasharray="1156" stroke-dashoffset="0" />
+          </svg>
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+            <div id="s4-mode" style="font-size:18px;font-weight:700;letter-spacing:0.14em;color:#a5b4fc;text-transform:uppercase;">FOCUS SESSION</div>
+            <div id="s4-clock" class="mono" style="font-size:96px;font-weight:800;letter-spacing:-0.04em;margin-top:4px;">00:08</div>
+            <div id="s4-sub" class="mono" style="font-size:19px;color:#94a3b8;margin-top:8px;">Data Science · Modeling</div>
+          </div>
+        </div>
+
+        <div id="s4-zen-pill" class="chip-sm" style="margin-top:34px;padding:10px 22px;background:#192033;border:1px solid #2f3b5c;color:#cbd5e1;font-size:17px;">
+          ✦ Zen Mode Ready
+        </div>
+      </div>
+
+      <!-- Right: Soundscapes + Flow Overtime + 10s Session Check -->
+      <div style="display:flex;flex-direction:column;gap:24px;height:780px;">
+        <div class="glass-card" style="padding:34px 36px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+            <div>
+              <div style="font-size:14px;font-weight:700;color:#818cf8;letter-spacing:0.12em;text-transform:uppercase;">Offline Soundscapes</div>
+              <div style="font-size:28px;font-weight:800;margin-top:4px;">Zero Streaming. Built In.</div>
+            </div>
+            <span class="chip-sm mono" style="background:rgba(16,185,129,0.18);color:#6ee7b7;border:1px solid rgba(16,185,129,0.45);">WEB AUDIO</span>
+          </div>
+          <div style="display:flex;gap:12px;margin-bottom:24px;">
+            <span class="chip-sm" style="background:#1c243b;border:1px solid #384467;color:#cbd5e1;padding:10px 18px;font-size:16px;">Brown Noise</span>
+            <span class="chip-sm" style="background:rgba(99,102,241,0.28);border:1.5px solid #818cf8;color:#ffffff;padding:10px 18px;font-size:16px;">● Soft Rain</span>
+            <span class="chip-sm" style="background:#1c243b;border:1px solid #384467;color:#cbd5e1;padding:10px 18px;font-size:16px;">Warm Drone</span>
+          </div>
+          <!-- Animated Waveform Bars -->
+          <div id="s4-wave" style="display:flex;align-items:flex-end;justify-content:space-between;height:86px;padding:12px 18px;border-radius:16px;background:#0e121e;border:1px solid #202940;gap:8px;"></div>
+        </div>
+
+        <div id="s4-overtime-card" class="glass-card" style="padding:32px 36px;border-color:rgba(16,185,129,0.35);">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div>
+              <div style="font-size:14px;font-weight:700;color:#34d399;letter-spacing:0.12em;text-transform:uppercase;">Flow Overtime</div>
+              <div style="font-size:28px;font-weight:800;margin-top:4px;">Never Break Your Streak</div>
+            </div>
+            <span id="s4-ot-badge" class="mono" style="font-size:32px;font-weight:800;color:#34d399;">+03:12</span>
+          </div>
+          <div style="font-size:18px;color:#94a3b8;margin-top:12px;">Timer hits 00:00 → rings chime → counts upward until you stop.</div>
+        </div>
+
+        <div id="s4-check-card" class="glass-card" style="padding:32px 36px;flex:1;display:flex;flex-direction:column;justify-content:space-between;border-color:rgba(99,102,241,0.45);">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:14px;font-weight:700;color:#a5b4fc;letter-spacing:0.12em;text-transform:uppercase;">10-Second Session Check</span>
+              <span id="s4-credited" class="chip-sm mono" style="background:rgba(16,185,129,0.22);border:1px solid #34d399;color:#6ee7b7;">+28m auto-credited ✓</span>
+            </div>
+            <div style="font-size:24px;font-weight:700;margin-top:12px;">“Finished hyperparameter sweep on Random Forest.”</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:16px;color:#94a3b8;" class="mono">
+            <span>→ Logged to Check-In</span>
+            <span>→ Appended to 2027-01-04.md</span>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Floating Always-on-Top Mini Timer Card -->
-    <div id="s4-mini" class="glass-card" style="position:absolute;left:1050px;top:380px;width:575px;padding:26px 30px;border:2px solid #f59e0b;box-shadow:0 28px 80px -10px rgba(245,158,11,0.35), 0 36px 90px rgba(0,0,0,0.9);opacity:0;">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
-        <div style="display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;">
-          <span style="width:12px;height:12px;border-radius:999px;background:#f59e0b;box-shadow:0 0 12px #f59e0b;"></span>
-          Always-on-Top Mini Timer
-        </div>
-        <span class="mono" style="font-size:14px;color:#fbbf24;padding:4px 10px;border-radius:999px;background:rgba(245,158,11,0.15);">Flow</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:22px;margin-bottom:18px;">
-        <div class="mono" style="font-size:56px;font-weight:700;color:#fbbf24;letter-spacing:-0.02em;">+03:12</div>
-        <div style="font-size:19px;color:#94a3b8;line-height:1.35;">Finish Pandas<br/>cleaning notebook</div>
-      </div>
-      <div style="display:flex;align-items:center;gap:10px;background:#0b0f19;border:1px solid #2b3550;border-radius:12px;padding:12px 16px;">
-        <span id="s4-park-text" style="flex:1;font-size:17px;color:#e2e8f0;white-space:nowrap;"></span>
-        <span id="s4-park-badge" class="mono" style="padding:5px 12px;border-radius:999px;background:rgba(16,185,129,0.2);color:#34d399;font-size:15px;font-weight:700;opacity:0;">Parked ✓</span>
-      </div>
-    </div>
-
-    <div class="caption-bar">
-      <div id="s4-cap1" class="caption-main">Deep focus. Zero double-logging.</div>
-      <div id="s4-cap2" class="caption-sub" style="color:#cbd5e1;">Floats above everything you build.</div>
-    </div>
-  </section>
-
-  <!-- ==================== SCENE 5: WHITE MODE WHIP (0:27.0 - 0:33.0) ==================== -->
-  <section id="s5" class="scene white-bg">
-    <div style="position:absolute;left:50%;top:43%;width:1380px;margin-left:-690px;margin-top:-300px;display:flex;flex-direction:column;gap:24px;">
-      <!-- Toggle Header -->
-      <div style="display:flex;align-items:center;justify-content:space-between;">
-        <div>
-          <div style="font-size:18px;font-weight:700;color:#4f46e5;letter-spacing:0.12em;text-transform:uppercase;">Honest Weekly Review</div>
-          <div style="font-size:44px;font-weight:800;letter-spacing:-0.03em;color:#0f172a;margin-top:4px;">Jan 4 – Jan 10, 2027</div>
-        </div>
-        <div style="display:flex;background:#e2e8f0;padding:6px;border-radius:16px;gap:6px;">
-          <div style="padding:10px 22px;border-radius:12px;background:#ffffff;color:#0f172a;font-weight:700;font-size:20px;box-shadow:0 3px 10px rgba(15,23,42,0.12);">☀ White</div>
-          <div style="padding:10px 22px;border-radius:12px;color:#64748b;font-weight:600;font-size:20px;">☾ Dark</div>
-        </div>
-      </div>
-
-      <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:26px;">
-        <!-- 7-Day Habit Matrix -->
-        <div class="white-card" style="padding:32px 36px;">
-          <div style="font-size:24px;font-weight:700;color:#0f172a;margin-bottom:22px;">7-Day Habit Matrix</div>
-          <div id="s5-matrix" style="display:flex;flex-direction:column;gap:14px;"></div>
-        </div>
-
-        <!-- Track Balance Mirror -->
-        <div class="white-card" style="padding:32px 36px;display:flex;flex-direction:column;justify-content:space-between;gap:20px;">
-          <div style="font-size:24px;font-weight:700;color:#0f172a;">Track Balance Mirror</div>
-          <div id="s5-bars" style="display:flex;flex-direction:column;gap:20px;"></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="caption-bar">
-      <div class="caption-main" style="color:#0f172a;">Spot imbalances before a month slips.</div>
-      <div class="caption-sub" style="color:#475569;">Dark Obsidian. Crisp White Mode.</div>
+    <div class="lower-third">
+      <div class="lt-eyebrow" style="background:rgba(139,92,246,0.2);border:1px solid rgba(167,139,250,0.5);color:#ddd6fe;">03 · POMODORO FOCUS STUDIO</div>
+      <div class="lt-title" style="color:#f8fafc;">Presets. Zen Mode. Soundscapes. <span style="color:#34d399;">Flow Overtime.</span></div>
     </div>
   </section>
 
-  <!-- ==================== SCENE 6: DIGITAL BRAIN & WRITING STUDIO (0:33.0 - 0:41.0) ==================== -->
-  <section id="s6" class="scene dark-bg">
-    <div style="position:absolute;left:50%;top:43%;width:1420px;margin-left:-710px;margin-top:-295px;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;">
-      <!-- Left: Slash-Command & Wikilinks Editor -->
-      <div class="glass-card" style="padding:34px 38px;position:relative;height:560px;">
+  <!-- ==================== SCENE 5: ALWAYS-ON-TOP MINI WINDOW (24.375 - 30.000s) ==================== -->
+  <section id="s5" class="scene dark-bg">
+    <!-- Authentic VS Code Backdrop -->
+    <div style="position:absolute;left:130px;top:66px;width:1660px;height:800px;border-radius:24px;overflow:hidden;border:1.5px solid #262e42;background:#10141f;box-shadow:0 36px 90px -24px rgba(0,0,0,0.88);">
+      <!-- Title bar -->
+      <div style="height:48px;background:#0b0e17;border-bottom:1px solid #1e2638;display:flex;align-items:center;padding:0 22px;gap:12px;">
+        <span style="width:13px;height:13px;border-radius:999px;background:#ef4444;"></span>
+        <span style="width:13px;height:13px;border-radius:999px;background:#f59e0b;"></span>
+        <span style="width:13px;height:13px;border-radius:999px;background:#10b981;"></span>
+        <span class="mono" style="margin-left:18px;font-size:16px;color:#94a3b8;">train_model.py — ds-2027-portfolio — Visual Studio Code</span>
+      </div>
+      <!-- Fake Editor Content -->
+      <div style="display:grid;grid-template-columns:250px 1fr;height:752px;">
+        <div style="background:#0d111a;border-right:1px solid #1b2234;padding:24px 20px;font-size:16px;color:#64748b;" class="mono">
+          <div style="color:#94a3b8;font-weight:700;margin-bottom:16px;">EXPLORER</div>
+          <div style="color:#e2e8f0;background:#182034;padding:8px 12px;border-radius:8px;margin-bottom:8px;">train_model.py</div>
+          <div style="padding:8px 12px;">features.py</div>
+          <div style="padding:8px 12px;">evaluate.ipynb</div>
+          <div style="padding:8px 12px;">checkins.csv</div>
+          <div style="padding:8px 12px;">focus-sessions.csv</div>
+        </div>
+        <div class="mono" style="padding:36px 46px;font-size:24px;line-height:1.72;color:#cbd5e1;opacity:0.65;">
+          <div><span style="color:#c084fc;">from</span> sklearn.ensemble <span style="color:#c084fc;">import</span> RandomForestClassifier</div>
+          <div><span style="color:#c084fc;">from</span> sklearn.model_selection <span style="color:#c084fc;">import</span> cross_val_score</div>
+          <div style="height:18px;"></div>
+          <div><span style="color:#60a5fa;">def</span> <span style="color:#34d399;">train_and_score</span>(X, y):</div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;clf = RandomForestClassifier(n_estimators=<span style="color:#fbbf24;">400</span>, max_depth=<span style="color:#fbbf24;">14</span>)</div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;scores = cross_val_score(clf, X, y, cv=<span style="color:#fbbf24;">5</span>)</div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#c084fc;">return</span> scores.mean(), scores.std()</div>
+          <div style="height:18px;"></div>
+          <div style="color:#64748b;"># Exported straight from BrainTrust Weekly Review</div>
+          <div><span style="color:#c084fc;">if</span> __name__ == <span style="color:#86efac;">"__main__"</span>:</div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;mean_acc, std = train_and_score(X_train, y_train)</div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;print(<span style="color:#86efac;">f"CV Acc: {mean_acc:.3f} ± {std:.3f}"</span>)</div>
+        </div>
+      </div>
+
+      <!-- Floating Frameless Always-on-Top Mini Timer (585px wide — zero clipping!) -->
+      <div id="s5-mini" style="position:absolute;right:56px;top:110px;width:585px;border-radius:24px;background:rgba(13,17,27,0.98);border:2px solid rgba(129,140,248,0.8);box-shadow:0 34px 85px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.08), 0 0 60px -15px rgba(99,102,241,0.5);padding:26px 28px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="dot" style="background:#34d399;box-shadow:0 0 12px #34d399;"></span>
+            <span style="font-size:15px;font-weight:700;color:#cbd5e1;letter-spacing:0.08em;text-transform:uppercase;">Always on Top · Mini Timer</span>
+          </div>
+          <span class="chip-sm mono" style="background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.5);font-size:13px;">FLOW +03:12</span>
+        </div>
+
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;">
-          <span style="font-size:24px;font-weight:700;">Notes & Links</span>
-          <span class="mono" style="font-size:15px;color:#818cf8;background:rgba(99,102,241,0.16);padding:5px 14px;border-radius:999px;">FTS5 · Vault Sync</span>
-        </div>
-
-        <div class="mono" style="font-size:20px;line-height:1.7;color:#cbd5e1;">
-          <div style="color:#f8fafc;font-weight:700;font-size:24px;margin-bottom:8px;"># Gradient Boosting Notes</div>
-          <div>Compare baselines before tuning hyperparameters.</div>
-          <div style="margin-top:10px;"><span id="s6-typed" style="color:#a5b4fc;"></span><span style="color:#6366f1;">▌</span></div>
-        </div>
-
-        <!-- Slash Command Palette -->
-        <div id="s6-slash" style="position:absolute;left:38px;top:245px;width:360px;background:#161c2c;border:1.5px solid #4f46e5;border-radius:16px;padding:10px;box-shadow:0 24px 60px rgba(0,0,0,0.85);opacity:0;">
-          <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.1em;color:#64748b;padding:4px 10px 8px;">Insert Block</div>
-          <div style="padding:10px 12px;border-radius:10px;background:rgba(99,102,241,0.2);color:#a5b4fc;font-weight:700;font-size:18px;">ℹ Callout (Obsidian)</div>
-          <div style="padding:10px 12px;color:#94a3b8;font-size:18px;">☑ Checklist</div>
-          <div style="padding:10px 12px;color:#94a3b8;font-size:18px;">&lt;/&gt; Code Block</div>
-        </div>
-
-        <!-- Rich Linked Mention Excerpt Card -->
-        <div id="s6-backlink" style="position:absolute;left:38px;right:38px;bottom:32px;background:#151b2b;border:1.5px solid rgba(16,185,129,0.55);border-radius:16px;padding:18px 22px;opacity:0;">
-          <div style="display:flex;justify-content:space-between;font-size:14px;text-transform:uppercase;letter-spacing:0.08em;color:#34d399;font-weight:700;">
-            <span>Linked Mention</span>
-            <span style="color:#94a3b8;">Writing Draft</span>
+          <div>
+            <div style="font-size:21px;font-weight:700;color:#f8fafc;">Data Science Modeling</div>
+            <div class="mono" style="font-size:16px;color:#94a3b8;margin-top:4px;">25m target complete · Soft Rain</div>
           </div>
-          <div style="font-size:21px;font-weight:700;margin-top:6px;">Why Systems Thinking Improves Both CS and Writing</div>
-          <div style="font-size:17px;color:#94a3b8;margin-top:6px;">“Feedback loops from <span style="color:#818cf8;font-weight:600;">[[Gradient Boosting Notes]]</span> mirror revision loops in prose.”</div>
+          <div id="s5-clock" class="mono" style="font-size:52px;font-weight:800;color:#34d399;letter-spacing:-0.03em;">+03:12</div>
+        </div>
+
+        <!-- Mini Controls -->
+        <div style="display:flex;gap:10px;margin-bottom:20px;">
+          <span class="mono" style="flex:1;text-align:center;padding:11px;border-radius:12px;background:#1e263c;border:1px solid #334063;font-size:16px;font-weight:700;color:#e2e8f0;">Pause</span>
+          <span class="mono" style="flex:1;text-align:center;padding:11px;border-radius:12px;background:#10b981;font-size:16px;font-weight:800;color:#052e16;">Finish & Log</span>
+        </div>
+
+        <!-- Distraction Parking Lot -->
+        <div style="background:#0b0f19;border:1.5px solid #2b3654;border-radius:14px;padding:14px 16px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <span style="font-size:13px;font-weight:700;color:#818cf8;letter-spacing:0.1em;text-transform:uppercase;">Distraction Parking Lot</span>
+            <span id="s5-parked-badge" class="chip-sm mono" style="background:rgba(16,185,129,0.22);border:1px solid #34d399;color:#6ee7b7;font-size:13px;opacity:0;">Parked ✓</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;min-height:30px;">
+            <span id="s5-type" class="mono" style="font-size:20px;color:#f1f5f9;"></span>
+            <span id="s5-cursor" style="width:2.5px;height:24px;background:#818cf8;display:inline-block;"></span>
+          </div>
         </div>
       </div>
 
-      <!-- Right: Writing Studio Pipeline -->
-      <div class="glass-card" style="padding:34px 38px;height:560px;display:flex;flex-direction:column;justify-content:space-between;">
-        <div>
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:26px;">
-            <span style="font-size:24px;font-weight:700;">Writing Studio</span>
-            <span id="s6-delta" class="mono" style="padding:6px 16px;border-radius:999px;background:rgba(16,185,129,0.18);color:#34d399;font-size:17px;font-weight:700;">+0w credited today</span>
-          </div>
-
-          <!-- Stage Pills -->
-          <div style="display:flex;gap:10px;margin-bottom:32px;">
-            <span id="s6-st-outline" style="padding:9px 20px;border-radius:999px;font-size:18px;font-weight:700;border:1.5px solid #6366f1;background:rgba(99,102,241,0.2);color:#a5b4fc;">Outline</span>
-            <span id="s6-st-draft" style="padding:9px 20px;border-radius:999px;font-size:18px;font-weight:700;border:1.5px solid #2b3550;color:#64748b;">Draft</span>
-            <span id="s6-st-pub" style="padding:9px 20px;border-radius:999px;font-size:18px;font-weight:700;border:1.5px solid #2b3550;color:#64748b;">Published</span>
-          </div>
-
-          <!-- Essay Card -->
-          <div id="s6-essay" style="background:#161c2e;border:1.5px solid #2d3856;border-radius:20px;padding:28px 30px;position:relative;">
-            <div style="font-size:30px;font-weight:800;letter-spacing:-0.025em;line-height:1.25;">
-              Why Systems Thinking Improves Both CS and Writing
-            </div>
-            <div style="font-size:18px;color:#94a3b8;margin-top:12px;">Target: 1,000 words · ~4 min read</div>
-            <div style="height:14px;background:#0c101b;border-radius:999px;overflow:hidden;margin-top:22px;">
-              <div id="s6-wbar" style="height:100%;width:42%;background:linear-gradient(90deg,#6366f1,#f59e0b);border-radius:999px;"></div>
-            </div>
-            <div id="s6-wcount" class="mono" style="font-size:20px;font-weight:700;margin-top:12px;color:#e2e8f0;">420 / 1,000 words</div>
-          </div>
-        </div>
-
-        <div id="s6-burst" style="position:relative;left:50%;top:-120px;width:1px;height:1px;"></div>
-
-        <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-radius:14px;background:#121826;border:1px solid #222b42;font-size:18px;color:#94a3b8;">
-          <span>📁 Two-way synced Markdown vault</span>
-          <span class="mono" style="color:#34d399;font-weight:700;">Obsidian ✓</span>
-        </div>
+      <!-- Subtle Daily Note Confirmation Toast inside backdrop -->
+      <div id="s5-toast" style="position:absolute;left:290px;bottom:34px;padding:16px 26px;border-radius:16px;background:rgba(16,185,129,0.18);border:1.5px solid #34d399;color:#d1fae5;font-size:20px;font-weight:700;opacity:0;">
+        ✓ Appended to 2027-01-04.md — Zero Context Loss
       </div>
     </div>
 
-    <div class="caption-bar">
-      <div class="caption-main">Write seriously. Think in links.</div>
-      <div class="caption-sub" style="color:#cbd5e1;">Two-way synced to your local Markdown vault.</div>
+    <div class="lower-third">
+      <div class="lt-eyebrow" style="background:rgba(16,185,129,0.2);border:1px solid rgba(52,211,153,0.5);color:#6ee7b7;">04 · ALWAYS-ON-TOP MINI WINDOW</div>
+      <div class="lt-title" style="color:#f8fafc;">Float Over VS Code. <span style="color:#a5b4fc;">Park Every Distraction.</span></div>
     </div>
   </section>
 
-  <!-- ==================== SCENE 7: DESKTOP OUTRO (0:41.0 - 0:48.0) ==================== -->
-  <section id="s7" class="scene dark-bg">
-    <div class="orb" style="width:760px;height:760px;left:580px;top:160px;background:radial-gradient(circle,rgba(99,102,241,0.34),rgba(16,185,129,0.2) 55%,transparent 75%);"></div>
-
-    <!-- Global Hotkey Caps (41.0 - 44.3) -->
-    <div id="s7-keys" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:42px;">
-      <div id="s7-combo1" style="display:flex;flex-direction:column;align-items:center;gap:14px;">
-        <div style="display:flex;align-items:center;gap:16px;">
-          <span class="keycap">Ctrl</span><span style="font-size:28px;color:#64748b;">+</span>
-          <span class="keycap">Shift</span><span style="font-size:28px;color:#64748b;">+</span>
-          <span class="keycap" style="min-width:190px;">Space</span>
+  <!-- ==================== SCENE 6: STUDIO WHITE MODE + HABIT MATRIX (30.000 - 35.625s) ==================== -->
+  <section id="s6" class="scene white-bg">
+    <div id="s6-wrap" style="position:absolute;left:130px;top:64px;width:1660px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:26px;">
+        <div>
+          <div style="display:flex;align-items:center;gap:14px;">
+            <span style="font-size:15px;font-weight:800;color:#4f46e5;letter-spacing:0.13em;text-transform:uppercase;">Studio White Mode</span>
+            <span class="chip-sm mono" style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;">FIRST-CLASS DAYLIGHT</span>
+          </div>
+          <div style="font-size:44px;font-weight:800;letter-spacing:-0.035em;color:#0f172a;margin-top:6px;">7-Day Interactive Habit Matrix</div>
         </div>
-        <div style="font-size:24px;font-weight:600;color:#94a3b8;">Global Quick Capture — from any app on Windows</div>
+        <div id="s6-alt-key" style="display:flex;align-items:center;gap:10px;">
+          <span class="keycap-light">Alt</span>
+          <span style="font-size:22px;font-weight:800;color:#64748b;">+</span>
+          <span class="keycap-light">T</span>
+        </div>
       </div>
 
-      <div id="s7-combo2" style="display:flex;flex-direction:column;align-items:center;gap:14px;">
-        <div style="display:flex;align-items:center;gap:16px;">
-          <span class="keycap">Ctrl</span><span style="font-size:28px;color:#64748b;">+</span>
-          <span class="keycap">Shift</span><span style="font-size:28px;color:#64748b;">+</span>
-          <span class="keycap" style="min-width:96px;border-color:rgba(16,185,129,0.65);color:#34d399;">P</span>
+      <div class="white-card" style="padding:36px 40px;">
+        <!-- Matrix header -->
+        <div style="display:grid;grid-template-columns:360px repeat(7, 1fr);gap:16px;align-items:center;padding-bottom:18px;border-bottom:1.5px solid #e2e8f0;margin-bottom:20px;">
+          <span style="font-size:16px;font-weight:800;color:#64748b;letter-spacing:0.08em;text-transform:uppercase;">Commitment</span>
+          <span class="mono" style="text-align:center;font-size:18px;font-weight:700;color:#475569;">MON</span>
+          <span class="mono" style="text-align:center;font-size:18px;font-weight:700;color:#475569;">TUE</span>
+          <span class="mono" style="text-align:center;font-size:18px;font-weight:700;color:#475569;">WED</span>
+          <span class="mono" style="text-align:center;font-size:18px;font-weight:700;color:#475569;">THU</span>
+          <span class="mono" style="text-align:center;font-size:18px;font-weight:700;color:#475569;">FRI</span>
+          <span class="mono" style="text-align:center;font-size:18px;font-weight:700;color:#475569;">SAT</span>
+          <span class="mono" style="text-align:center;font-size:18px;font-weight:700;color:#4f46e5;">SUN</span>
         </div>
-        <div style="font-size:24px;font-weight:600;color:#94a3b8;">Toggle Always-on-Top Mini Timer</div>
+
+        <div id="s6-matrix" style="display:flex;flex-direction:column;gap:16px;"></div>
+
+        <div style="margin-top:28px;display:flex;align-items:center;justify-content:space-between;padding-top:20px;border-top:1.5px solid #e2e8f0;">
+          <div style="display:flex;gap:24px;font-size:17px;font-weight:700;color:#334155;">
+            <span style="display:flex;align-items:center;gap:8px;"><span style="width:18px;height:18px;border-radius:6px;background:#10b981;display:inline-block;"></span> Target Met</span>
+            <span style="display:flex;align-items:center;gap:8px;"><span style="width:18px;height:18px;border-radius:6px;background:#f59e0b;display:inline-block;"></span> Floor Kept</span>
+            <span style="display:flex;align-items:center;gap:8px;"><span style="width:18px;height:18px;border-radius:6px;background:#e2e8f0;display:inline-block;"></span> Missed</span>
+          </div>
+          <span class="mono" style="font-size:18px;font-weight:700;color:#059669;">Click any cell to toggle status instantly</span>
+        </div>
       </div>
     </div>
 
-    <!-- Final End Card (44.0 - 48.0) -->
-    <div id="s7-end" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;">
-      <div style="width:168px;height:168px;filter:drop-shadow(0 24px 60px rgba(99,102,241,0.5));">
-        <svg viewBox="0 0 128 128" width="168" height="168" fill="none">
+    <div class="lower-third">
+      <div class="lt-eyebrow" style="background:#eef2ff;border:1px solid #c7d2fe;color:#4338ca;">05 · STUDIO WHITE MODE (ALT+T)</div>
+      <div class="lt-title" style="color:#0f172a;">Flip to Daylight. <span style="color:#4f46e5;">Click-to-Toggle 7-Day Matrix.</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== SCENE 7: HONEST WEEKLY REVIEW & EXPORTS (35.625 - 41.250s) ==================== -->
+  <section id="s7" class="scene white-bg">
+    <div id="s7-wrap" style="position:absolute;left:130px;top:64px;width:1660px;display:grid;grid-template-columns:1.08fr 0.92fr;gap:28px;">
+      <!-- Left: Track Balance Mirror -->
+      <div class="white-card" style="padding:38px 42px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;">
+          <div>
+            <div style="font-size:15px;font-weight:800;color:#4f46e5;letter-spacing:0.12em;text-transform:uppercase;">Track Balance Mirror</div>
+            <div style="font-size:38px;font-weight:800;letter-spacing:-0.03em;color:#0f172a;margin-top:4px;">Honest Weekly Review</div>
+          </div>
+          <span class="chip-sm mono" style="background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;">WK 01 · 2027</span>
+        </div>
+
+        <div id="s7-bars" style="display:flex;flex-direction:column;gap:24px;">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:21px;font-weight:700;margin-bottom:10px;color:#0f172a;">
+              <span>CS Degree (Y2)</span><span class="mono" style="color:#4f46e5;">92%</span>
+            </div>
+            <div style="height:22px;background:#eef2f7;border-radius:999px;overflow:hidden;">
+              <div id="s7-b0" style="height:100%;width:0%;background:linear-gradient(90deg,#6366f1,#4f46e5);border-radius:999px;"></div>
+            </div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:21px;font-weight:700;margin-bottom:10px;color:#0f172a;">
+              <span>Data Science</span><span class="mono" style="color:#059669;">84%</span>
+            </div>
+            <div style="height:22px;background:#eef2f7;border-radius:999px;overflow:hidden;">
+              <div id="s7-b1" style="height:100%;width:0%;background:linear-gradient(90deg,#10b981,#059669);border-radius:999px;"></div>
+            </div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:21px;font-weight:700;margin-bottom:10px;color:#0f172a;">
+              <span>Serious Writing</span><span class="mono" style="color:#d97706;">78%</span>
+            </div>
+            <div style="height:22px;background:#eef2f7;border-radius:999px;overflow:hidden;">
+              <div id="s7-b2" style="height:100%;width:0%;background:linear-gradient(90deg,#f59e0b,#d97706);border-radius:999px;"></div>
+            </div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:21px;font-weight:700;margin-bottom:10px;color:#0f172a;">
+              <span>Personal & Health</span><span class="mono" style="color:#db2777;">70%</span>
+            </div>
+            <div style="height:22px;background:#eef2f7;border-radius:999px;overflow:hidden;">
+              <div id="s7-b3" style="height:100%;width:0%;background:linear-gradient(90deg,#ec4899,#db2777);border-radius:999px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:34px;padding-top:24px;border-top:1.5px solid #e2e8f0;">
+          <div style="font-size:15px;font-weight:800;color:#64748b;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:14px;">“Why Did I Miss?” Friction Tags</div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;">
+            <span class="chip-sm" style="background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;font-size:17px;padding:10px 18px;">CS crunch · 3×</span>
+            <span class="chip-sm" style="background:#fee2e2;border:1.5px solid #ef4444;color:#991b1b;font-size:17px;padding:10px 18px;">Too tired · 2×</span>
+            <span class="chip-sm" style="background:#eef2ff;border:1.5px solid #818cf8;color:#3730a3;font-size:17px;padding:10px 18px;">Distracted · 1×</span>
+            <span class="chip-sm" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;font-size:17px;padding:10px 18px;">Bad scope · 1×</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: 1-Click Pandas CSV / JSON Exports -->
+      <div class="white-card" style="padding:38px 40px;display:flex;flex-direction:column;justify-content:space-between;">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+            <div>
+              <div style="font-size:15px;font-weight:800;color:#059669;letter-spacing:0.12em;text-transform:uppercase;">1-Click Data Exports</div>
+              <div style="font-size:36px;font-weight:800;letter-spacing:-0.03em;color:#0f172a;margin-top:4px;">Analyze in Pandas</div>
+            </div>
+            <span id="s7-exp-badge" class="chip-sm mono" style="background:#ecfdf5;border:1.5px solid #10b981;color:#047857;">Pandas Ready ✓</span>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:16px;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div class="mono" style="font-size:21px;font-weight:700;color:#0f172a;">checkins.csv</div>
+                <div style="font-size:15px;color:#64748b;margin-top:3px;">Daily logs, floor/target status, friction reasons</div>
+              </div>
+              <span class="chip-sm mono" style="background:#4f46e5;color:#ffffff;">CSV</span>
+            </div>
+            <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:16px;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div class="mono" style="font-size:21px;font-weight:700;color:#0f172a;">focus-sessions.csv</div>
+                <div style="font-size:15px;color:#64748b;margin-top:3px;">Pomodoros, overtime minutes, linked tracks</div>
+              </div>
+              <span class="chip-sm mono" style="background:#10b981;color:#ffffff;">CSV</span>
+            </div>
+            <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:16px;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div class="mono" style="font-size:21px;font-weight:700;color:#0f172a;">full-backup.json</div>
+                <div style="font-size:15px;color:#64748b;margin-top:3px;">Complete SQLite graph, goals & markdown notes</div>
+              </div>
+              <span class="chip-sm mono" style="background:#0f172a;color:#ffffff;">JSON</span>
+            </div>
+          </div>
+
+          <div class="mono" style="margin-top:22px;padding:18px 20px;border-radius:14px;background:#0f172a;color:#e2e8f0;font-size:16px;line-height:1.65;">
+            <span style="color:#c084fc;">import</span> pandas <span style="color:#c084fc;">as</span> pd<br />
+            df = pd.read_csv(<span style="color:#86efac;">"checkins.csv"</span>)<br />
+            df.groupby(<span style="color:#86efac;">"track"</span>)[<span style="color:#86efac;">"value"</span>].sum()
+          </div>
+        </div>
+
+        <div id="s7-btn" style="margin-top:18px;padding:18px;border-radius:16px;background:linear-gradient(135deg,#4f46e5,#6366f1);color:#ffffff;text-align:center;font-size:21px;font-weight:800;box-shadow:0 16px 36px -10px rgba(79,70,229,0.5);">
+          ↓ Export All Data Now
+        </div>
+      </div>
+    </div>
+
+    <div class="lower-third">
+      <div class="lt-eyebrow" style="background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;">06 · WEEKLY REVIEW & EXPORTS</div>
+      <div class="lt-title" style="color:#0f172a;">Balance Mirror. <span style="color:#d97706;">Friction Tags.</span> Pandas-Ready CSV & JSON.</div>
+    </div>
+  </section>
+
+  <!-- ==================== SCENE 8: DIGITAL BRAIN (41.250 - 48.750s) ==================== -->
+  <section id="s8" class="scene dark-bg">
+    <div id="s8-wrap" style="position:absolute;left:110px;top:58px;width:1700px;height:820px;display:grid;grid-template-columns:390px 1fr 390px;gap:22px;">
+      <!-- Left Sidebar: Ctrl+K, FTS5 Search, Pinned & Saved Searches -->
+      <div class="glass-card" style="padding:26px 24px;display:flex;flex-direction:column;gap:18px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:15px;font-weight:800;color:#a5b4fc;letter-spacing:0.12em;text-transform:uppercase;">Digital Brain</span>
+          <span id="s8-ctrlk" class="chip-sm mono" style="background:#262f4b;border:1.5px solid #818cf8;color:#e0e7ff;">Ctrl+K Capture</span>
+        </div>
+
+        <!-- SQLite FTS5 Search box -->
+        <div style="background:#0d111d;border:1.5px solid #394872;border-radius:14px;padding:13px 16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <span class="mono" style="font-size:19px;font-weight:700;color:#34d399;" id="s8-search-txt">C++</span>
+            <span class="mono" style="font-size:12px;color:#818cf8;font-weight:700;">FTS5 · 0.4ms</span>
+          </div>
+          <div style="font-size:13px;color:#64748b;">Instant literal symbol & phrase search</div>
+        </div>
+
+        <div>
+          <div style="font-size:13px;font-weight:800;color:#fbbf24;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:10px;">📌 Pinned Notes</div>
+          <div style="display:flex;flex-direction:column;gap:9px;font-size:16px;">
+            <div style="padding:11px 14px;border-radius:12px;background:#1a2135;border:1px solid #313d5e;font-weight:700;color:#f8fafc;">★ 2027 Reading Canon</div>
+            <div style="padding:11px 14px;border-radius:12px;background:#141a2a;border:1px solid #232c44;color:#cbd5e1;">★ CS Memory & Pointers</div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:13px;font-weight:800;color:#34d399;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:10px;">Saved Searches</div>
+          <div style="display:flex;flex-direction:column;gap:9px;font-size:15px;" class="mono">
+            <div style="padding:10px 14px;border-radius:12px;background:#121726;border:1px solid #222b42;color:#a5b4fc;">#cs-y2 C++ pointers</div>
+            <div style="padding:10px 14px;border-radius:12px;background:#121726;border:1px solid #222b42;color:#6ee7b7;">#essay-ideas draft</div>
+          </div>
+        </div>
+
+        <div style="margin-top:auto;padding:14px 16px;border-radius:14px;background:rgba(99,102,241,0.14);border:1px solid rgba(99,102,241,0.42);font-size:14px;color:#cbd5e1;">
+          <strong style="color:#a5b4fc;">Quick Capture (Ctrl+K)</strong><br />
+          Auto-credits words straight to Writing.
+        </div>
+      </div>
+
+      <!-- Center: Rich Markdown Editor with /callout, [[ Wikilink, Callout & Table -->
+      <div class="glass-card" style="padding:32px 34px;position:relative;display:flex;flex-direction:column;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid #222b42;">
+          <span class="mono" style="font-size:21px;font-weight:700;color:#f8fafc;">C++ Smart Pointers.md</span>
+          <div style="display:flex;gap:8px;">
+            <span class="chip-sm mono" style="background:rgba(99,102,241,0.2);color:#c7d2fe;">/ slash</span>
+            <span class="chip-sm mono" style="background:rgba(16,185,129,0.2);color:#6ee7b7;">[[ links</span>
+          </div>
+        </div>
+
+        <div class="mono" style="font-size:18px;line-height:1.7;color:#cbd5e1;margin-bottom:14px;">
+          <span style="color:#f8fafc;font-weight:700;"># Ownership in Modern C++</span><br />
+          Link to <span style="padding:2px 8px;border-radius:6px;background:rgba(99,102,241,0.25);color:#c7d2fe;font-weight:700;">[[RAII Pattern]]</span> <span id="s8-typing" style="color:#34d399;font-weight:700;"></span>
+        </div>
+
+        <!-- Rendered Obsidian Callout -->
+        <div id="s8-callout" style="margin-top:8px;padding:18px 20px;border-radius:14px;background:rgba(99,102,241,0.13);border-left:5px solid #818cf8;margin-bottom:18px;">
+          <div style="font-size:16px;font-weight:800;color:#a5b4fc;margin-bottom:6px;">[!TIP] Zero-Leak Rule</div>
+          <div style="font-size:17px;color:#e2e8f0;">Prefer <span class="mono" style="color:#34d399;">std::unique_ptr</span> by default; reach for <span class="mono" style="color:#fbbf24;">shared_ptr</span> only for shared DAG ownership.</div>
+        </div>
+
+        <!-- Rendered Markdown Table -->
+        <div style="border-radius:14px;overflow:hidden;border:1px solid #26304a;font-size:16px;">
+          <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;background:#1a2236;padding:12px 16px;font-weight:800;color:#e2e8f0;">
+            <span>Pointer</span><span>Ownership</span><span>Overhead</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;background:#111625;padding:12px 16px;border-top:1px solid #202940;" class="mono">
+            <span style="color:#34d399;">unique_ptr</span><span>Exclusive</span><span>Zero bytes</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;background:#141a2b;padding:12px 16px;border-top:1px solid #202940;" class="mono">
+            <span style="color:#fbbf24;">shared_ptr</span><span>Ref-counted</span><span>Control blk</span>
+          </div>
+        </div>
+
+        <!-- Popover Menu for / Slash Commands & [[ Wikilinks -->
+        <div id="s8-slash-pop" style="position:absolute;left:34px;top:155px;width:300px;background:#0e1320;border:1.5px solid #818cf8;border-radius:14px;padding:10px;box-shadow:0 24px 60px rgba(0,0,0,0.85);opacity:0;">
+          <div style="font-size:12px;font-weight:800;color:#94a3b8;padding:4px 10px;letter-spacing:0.1em;">SLASH COMMANDS</div>
+          <div style="padding:10px 12px;border-radius:9px;background:rgba(99,102,241,0.28);color:#fff;font-size:16px;font-weight:700;">/callout — Obsidian box</div>
+          <div style="padding:9px 12px;font-size:15px;color:#cbd5e1;">/table — Data comparison</div>
+          <div style="padding:9px 12px;font-size:15px;color:#cbd5e1;">/code — Fenced snippet</div>
+        </div>
+
+        <div id="s8-wiki-pop" style="position:absolute;right:48px;top:155px;width:310px;background:#0e1320;border:1.5px solid #34d399;border-radius:14px;padding:10px;box-shadow:0 24px 60px rgba(0,0,0,0.85);opacity:0;">
+          <div style="font-size:12px;font-weight:800;color:#94a3b8;padding:4px 10px;letter-spacing:0.1em;">[[ WIKILINK AUTOCOMPLETE</div>
+          <div style="padding:10px 12px;border-radius:9px;background:rgba(16,185,129,0.24);color:#ecfdf5;font-size:16px;font-weight:700;">RAII Pattern</div>
+          <div style="padding:9px 12px;font-size:15px;color:#cbd5e1;">Stack vs Heap Notes</div>
+        </div>
+      </div>
+
+      <!-- Right: Rich Linked Mention Excerpt Card -->
+      <div class="glass-card" style="padding:26px 24px;display:flex;flex-direction:column;gap:16px;">
+        <div style="font-size:14px;font-weight:800;color:#34d399;letter-spacing:0.12em;text-transform:uppercase;">Rich Backlink Cards</div>
+        <div id="s8-backlink" style="background:#141a2a;border:1.5px solid #2b3859;border-radius:16px;padding:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <span style="font-size:17px;font-weight:700;color:#f8fafc;">OS Allocator Essay</span>
+            <span class="chip-sm mono" style="background:rgba(245,158,11,0.2);color:#fbbf24;font-size:12px;">WRITING</span>
+          </div>
+          <div style="font-size:15px;line-height:1.58;color:#cbd5e1;">
+            “…pair every heap block with <span style="background:rgba(99,102,241,0.3);color:#e0e7ff;padding:1px 5px;border-radius:4px;">[[C++ Smart Pointers]]</span> so destructors guarantee cleanup…”
+          </div>
+        </div>
+
+        <div style="background:#141a2a;border:1px solid #242e48;border-radius:16px;padding:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <span style="font-size:17px;font-weight:700;color:#f8fafc;">Lab 03 Prep Notes</span>
+            <span class="chip-sm mono" style="background:rgba(99,102,241,0.2);color:#c7d2fe;font-size:12px;">CS Y2</span>
+          </div>
+          <div style="font-size:15px;line-height:1.58;color:#cbd5e1;">
+            “…review zero-overhead rules in <span style="background:rgba(16,185,129,0.25);color:#d1fae5;padding:1px 5px;border-radius:4px;">[[RAII Pattern]]</span> before lab quiz…”
+          </div>
+        </div>
+
+        <div style="margin-top:auto;padding:14px 16px;border-radius:14px;background:#101523;border:1px solid #26304a;font-size:14px;color:#94a3b8;" class="mono">
+          2 Linked Mentions · SQLite Graph
+        </div>
+      </div>
+    </div>
+
+    <div class="lower-third">
+      <div class="lt-eyebrow" style="background:rgba(99,102,241,0.2);border:1px solid rgba(129,140,248,0.5);color:#c7d2fe;">07 · DIGITAL BRAIN</div>
+      <div class="lt-title" style="color:#f8fafc;">FTS5 Search. <span style="color:#a5b4fc;">Slash & [[ Links.</span> Rich Backlinks.</div>
+    </div>
+  </section>
+
+  <!-- ==================== SCENE 9: WRITING STUDIO + VAULT SYNC (48.750 - 54.375s) ==================== -->
+  <section id="s9" class="scene dark-bg">
+    <div id="s9-wrap" style="position:absolute;left:130px;top:66px;width:1660px;">
+      <!-- 5-Stage Writing Pipeline -->
+      <div class="glass-card" style="padding:36px 40px;margin-bottom:26px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;">
+          <div>
+            <div style="font-size:15px;font-weight:800;color:#fbbf24;letter-spacing:0.12em;text-transform:uppercase;">Serious Writing Studio</div>
+            <div style="font-size:40px;font-weight:800;letter-spacing:-0.03em;margin-top:4px;">5-Stage Essay Pipeline</div>
+          </div>
+          <span id="s9-delta" class="mono" style="padding:13px 26px;border-radius:999px;background:rgba(16,185,129,0.2);border:2px solid #34d399;color:#6ee7b7;font-size:26px;font-weight:800;">+185w credited today</span>
+        </div>
+
+        <div id="s9-stages" style="display:grid;grid-template-columns:repeat(5, 1fr);gap:16px;">
+          <div class="s9-st" style="padding:22px 20px;border-radius:18px;background:#141a2a;border:1.5px solid #26304a;text-align:center;">
+            <div class="mono" style="font-size:14px;color:#94a3b8;font-weight:700;">STAGE 1</div>
+            <div style="font-size:26px;font-weight:800;margin-top:6px;">Idea</div>
+          </div>
+          <div class="s9-st" style="padding:22px 20px;border-radius:18px;background:#141a2a;border:1.5px solid #26304a;text-align:center;">
+            <div class="mono" style="font-size:14px;color:#94a3b8;font-weight:700;">STAGE 2</div>
+            <div style="font-size:26px;font-weight:800;margin-top:6px;">Outline</div>
+          </div>
+          <div class="s9-st" style="padding:22px 20px;border-radius:18px;background:#141a2a;border:1.5px solid #26304a;text-align:center;">
+            <div class="mono" style="font-size:14px;color:#94a3b8;font-weight:700;">STAGE 3</div>
+            <div style="font-size:26px;font-weight:800;margin-top:6px;">Draft</div>
+          </div>
+          <div class="s9-st" style="padding:22px 20px;border-radius:18px;background:#141a2a;border:1.5px solid #26304a;text-align:center;">
+            <div class="mono" style="font-size:14px;color:#94a3b8;font-weight:700;">STAGE 4</div>
+            <div style="font-size:26px;font-weight:800;margin-top:6px;">Editing</div>
+          </div>
+          <div class="s9-st" style="padding:22px 20px;border-radius:18px;background:#141a2a;border:1.5px solid #26304a;text-align:center;">
+            <div class="mono" style="font-size:14px;color:#94a3b8;font-weight:700;">STAGE 5</div>
+            <div style="font-size:26px;font-weight:800;margin-top:6px;">Published</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Split: Essay Card + Two-Way Local Markdown Vault Sync -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:26px;">
+        <div class="glass-card" style="padding:32px 36px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <span class="chip-sm mono" style="background:rgba(245,158,11,0.2);color:#fbbf24;">ESSAY · 1,420 WORDS</span>
+            <span class="mono" style="font-size:15px;color:#34d399;font-weight:700;">Positive Delta Auto-Log</span>
+          </div>
+          <div style="font-size:30px;font-weight:800;letter-spacing:-0.02em;">Why Local-First Tools Outlast Hype</div>
+          <div style="font-size:19px;color:#94a3b8;margin-top:12px;line-height:1.6;">
+            Every sentence typed adds live positive word delta directly to your Writing track check-in. Editing never subtracts credit.
+          </div>
+          <div style="margin-top:24px;height:14px;border-radius:999px;background:#0e121f;overflow:hidden;">
+            <div id="s9-wbar" style="height:100%;width:62%;background:linear-gradient(90deg,#f59e0b,#34d399);"></div>
+          </div>
+        </div>
+
+        <div class="glass-card" style="padding:32px 36px;border-color:rgba(16,185,129,0.45);display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+              <span style="font-size:15px;font-weight:800;color:#34d399;letter-spacing:0.12em;text-transform:uppercase;">Two-Way Local Vault Sync</span>
+              <span id="s9-sync-badge" class="chip-sm mono" style="background:rgba(16,185,129,0.22);border:1.5px solid #34d399;color:#6ee7b7;">Synced ✓</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:22px 24px;border-radius:16px;background:#0f1421;border:1.5px solid #26334e;">
+              <div class="mono">
+                <div style="font-size:19px;font-weight:700;color:#f8fafc;">BrainTrust SQLite</div>
+                <div style="font-size:14px;color:#94a3b8;margin-top:4px;">FTS5 + Backlinks</div>
+              </div>
+              <div id="s9-arrows" class="mono" style="font-size:34px;font-weight:800;color:#34d399;">⇄</div>
+              <div class="mono" style="text-align:right;">
+                <div style="font-size:19px;font-weight:700;color:#f8fafc;">Vault\*.md</div>
+                <div style="font-size:14px;color:#94a3b8;margin-top:4px;">Obsidian / VS Code</div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:20px;font-size:17px;color:#cbd5e1;">
+            Native Electron folder picker · Plain Markdown files · 100% yours forever.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lower-third">
+      <div class="lt-eyebrow" style="background:rgba(245,158,11,0.2);border:1px solid rgba(251,191,36,0.5);color:#fde68a;">08 · WRITING STUDIO & VAULT SYNC</div>
+      <div class="lt-title" style="color:#f8fafc;">Ship Essays. Auto-Credit Words. <span style="color:#34d399;">Sync Two-Way.</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== SCENE 10: NATIVE DESKTOP & OUTRO (54.375 - 60.000s) ==================== -->
+  <section id="s10" class="scene dark-bg">
+    <div id="s10-aura" class="orb" style="width:860px;height:860px;left:530px;top:110px;background:radial-gradient(circle,#6366f1 0%,#10b981 55%,transparent 75%);opacity:0.28;"></div>
+
+    <!-- Desktop Shortcuts & Features (54.375 - 57.65s) -->
+    <div id="s10-desk" style="position:absolute;left:150px;top:135px;width:1620px;display:flex;flex-direction:column;align-items:center;gap:38px;">
+      <div style="display:flex;gap:38px;justify-content:center;">
+        <!-- Hotkey 1 -->
+        <div id="s10-hk1" class="glass-card" style="padding:36px 46px;text-align:center;min-width:560px;border-color:rgba(129,140,248,0.55);">
+          <div style="display:flex;justify-content:center;gap:12px;margin-bottom:20px;">
+            <span class="keycap">Ctrl</span>
+            <span class="keycap">Shift</span>
+            <span class="keycap" style="border-color:#818cf8;color:#c7d2fe;">Space</span>
+          </div>
+          <div style="font-size:26px;font-weight:800;color:#f8fafc;">Global Quick Capture</div>
+          <div style="font-size:18px;color:#94a3b8;margin-top:6px;">Works from any app on Windows</div>
+        </div>
+
+        <!-- Hotkey 2 -->
+        <div id="s10-hk2" class="glass-card" style="padding:36px 46px;text-align:center;min-width:560px;border-color:rgba(52,211,153,0.55);">
+          <div style="display:flex;justify-content:center;gap:12px;margin-bottom:20px;">
+            <span class="keycap">Ctrl</span>
+            <span class="keycap">Shift</span>
+            <span class="keycap" style="border-color:#34d399;color:#6ee7b7;">P</span>
+          </div>
+          <div style="font-size:26px;font-weight:800;color:#f8fafc;">Always-on-Top Mini Timer</div>
+          <div style="font-size:18px;color:#94a3b8;margin-top:6px;">Frameless Electron floating widget</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:24px;">
+        <div class="pill" style="border-color:rgba(99,102,241,0.65);font-size:22px;"><span class="dot" style="background:#6366f1;"></span> Windows System Tray</div>
+        <div class="pill" style="border-color:rgba(16,185,129,0.65);font-size:22px;"><span class="dot" style="background:#10b981;"></span> Native OS Notifications</div>
+        <div class="pill" style="border-color:rgba(245,158,11,0.65);font-size:22px;"><span class="dot" style="background:#f59e0b;"></span> BrainTrust.exe</div>
+        <div class="pill" style="border-color:rgba(236,72,153,0.65);font-size:22px;"><span class="dot" style="background:#ec4899;"></span> Local SQLite</div>
+      </div>
+    </div>
+
+    <!-- Clean Final Brand Lockup (57.70 - 60.00s) -->
+    <div id="s10-outro" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;">
+      <div style="width:172px;height:172px;filter:drop-shadow(0 28px 65px rgba(99,102,241,0.58));margin-bottom:32px;">
+        <svg viewBox="0 0 128 128" width="172" height="172" fill="none">
           <rect width="128" height="128" rx="28" fill="#141821" />
-          <rect x="8" y="8" width="112" height="112" rx="23" stroke="#6366f1" stroke-opacity="0.6" stroke-width="3" />
-          <circle cx="64" cy="64" r="34" stroke="url(#btArcEnd)" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="165 55" transform="rotate(-40 64 64)" />
+          <rect x="8" y="8" width="112" height="112" rx="23" stroke="#6366f1" stroke-opacity="0.7" stroke-width="3" />
+          <circle cx="64" cy="64" r="34" stroke="url(#btArc)" stroke-width="7.5" stroke-linecap="round" transform="rotate(-45 64 64)" />
           <circle cx="64" cy="64" r="15.5" fill="#10b981" />
           <path d="M57 64.5l5 5 10-11" stroke="#090b11" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
-          <defs>
-            <linearGradient id="btArcEnd" x1="0" y1="0" x2="128" y2="128">
-              <stop offset="0%" stop-color="#6366f1" />
-              <stop offset="100%" stop-color="#8b5cf6" />
-            </linearGradient>
-          </defs>
         </svg>
       </div>
-      <div style="font-size:88px;font-weight:800;letter-spacing:-0.045em;margin-top:34px;">BrainTrust Desktop</div>
-      <div style="font-size:34px;font-weight:600;color:#94a3b8;margin-top:12px;">Local-first. Yours forever.</div>
-      <div class="mono" style="margin-top:36px;padding:14px 32px;border-radius:999px;background:rgba(16,185,129,0.16);border:1.5px solid rgba(16,185,129,0.55);color:#34d399;font-size:24px;font-weight:700;">
-        Ready for January 1, 2027
+      <div style="display:flex;align-items:center;gap:20px;">
+        <span style="font-size:108px;font-weight:800;letter-spacing:-0.05em;color:#ffffff;">BrainTrust</span>
+        <span class="mono" style="padding:10px 22px;border-radius:999px;font-size:28px;font-weight:700;background:rgba(16,185,129,0.2);border:1.5px solid #34d399;color:#6ee7b7;">Desktop</span>
+      </div>
+      <div style="font-size:34px;font-weight:600;color:#cbd5e1;margin-top:24px;letter-spacing:-0.015em;">
+        Local-first. Yours forever. <span style="color:#a5b4fc;">Built for 2027.</span>
       </div>
     </div>
-
-    <div id="s7-fade" style="position:absolute;inset:0;background:#090b11;opacity:0;pointer-events:none;"></div>
   </section>
 
+  <!-- Kinetic Transition Overlays -->
+  <div id="fx-streak"></div>
+  <div id="fx-hstreak"></div>
+  <div id="fx-blade"></div>
+  <div id="fx-shutter-top"></div>
+  <div id="fx-shutter-bot"></div>
+  <div id="fx-flash"></div>
 </div>
 
 <script>
-  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
-  const seg = (t, a, b) => clamp((t - a) / (b - a));
-  const easeOutExpo = (x) => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
-  const easeInOutCubic = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-  const easeOutBack = (x) => {
+  const BPM = 128.0;
+  const BEAT = 60.0 / BPM;     // 0.46875 s
+  const SIXTEENTH = BEAT / 4.0;
+  const DURATION = 60.0;
+
+  const CUTS = [0, 5.625, 13.125, 18.750, 24.375, 30.000, 35.625, 41.250, 48.750, 54.375, 60.000];
+  const SCENE_IDS = ['s1','s2','s3','s4','s5','s6','s7','s8','s9','s10'];
+  const scenes = SCENE_IDS.map(id => document.getElementById(id));
+
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
+  const easeOutQuint = x => 1 - Math.pow(1 - x, 5);
+  const easeInOutExpo = x => x <= 0 ? 0 : x >= 1 ? 1 : (x < 0.5 ? Math.pow(2, 20 * x - 10) / 2 : (2 - Math.pow(2, -20 * x + 10)) / 2);
+  const easeOutBack = x => {
     const c1 = 1.70158, c3 = c1 + 1;
     return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
   };
-  const lerp = (a, b, p) => a + (b - a) * p;
-  const $ = (id) => document.getElementById(id);
+  const prog = (t, t0, t1) => clamp01((t - t0) / Math.max(0.0001, t1 - t0));
+  const beatPulse = t => Math.pow(1 - ((t % BEAT) / BEAT), 3.6);
 
-  // Build 60 watch ticks for Scene 4 dial
-  const ticksGroup = $('s4-ticks');
-  for (let i = 0; i < 60; i++) {
-    const deg = i * 6;
-    const major = i % 5 === 0;
-    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    line.setAttribute('x1', '140');
-    line.setAttribute('y1', major ? '10' : '15');
-    line.setAttribute('x2', '140');
-    line.setAttribute('y2', '21');
-    line.setAttribute('stroke', major ? '#475569' : '#263149');
-    line.setAttribute('stroke-width', major ? '2.2' : '1.1');
-    line.setAttribute('stroke-linecap', 'round');
-    line.setAttribute('transform', `rotate(${deg} 140 140)`);
-    ticksGroup.appendChild(line);
+  // Build Scene 2 confetti sparks deterministically
+  const burstEl = document.getElementById('s2-burst');
+  const SPARK_COLORS = ['#10b981','#34d399','#6366f1','#f59e0b','#ec4899','#ffffff'];
+  const sparks = [];
+  for (let i = 0; i < 20; i++) {
+    const d = document.createElement('div');
+    d.className = 'spark';
+    d.style.width = (i % 3 === 0 ? 12 : 9) + 'px';
+    d.style.height = (i % 3 === 0 ? 12 : 9) + 'px';
+    d.style.borderRadius = (i % 2 === 0 ? '999px' : '3px');
+    d.style.background = SPARK_COLORS[i % SPARK_COLORS.length];
+    burstEl.appendChild(d);
+    const angle = (i / 20) * Math.PI * 2 + (i % 3) * 0.14;
+    sparks.push({ el: d, dx: Math.cos(angle) * (80 + (i % 4) * 32), dy: Math.sin(angle) * (65 + (i % 3) * 28) - 24, rot: i * 47 });
   }
 
-  // Build confetti spark elements once (deterministic animation per frame)
-  const sparkColors = ['#10b981', '#6366f1', '#f59e0b', '#ec4899', '#38bdf8', '#a78bfa'];
-  function makeBurst(containerId, count = 16) {
-    const container = $(containerId);
-    const items = [];
-    for (let i = 0; i < count; i++) {
-      const el = document.createElement('span');
-      el.className = 'spark';
-      const angle = (i / count) * Math.PI * 2 + (i % 2 === 0 ? 0.12 : -0.1);
-      const dist = 75 + (i % 3) * 48;
-      const size = 9 + (i % 3) * 4;
-      el.style.width = `${size}px`;
-      el.style.height = `${size}px`;
-      el.style.borderRadius = i % 2 === 0 ? '999px' : '3px';
-      el.style.background = sparkColors[i % sparkColors.length];
-      el.style.opacity = '0';
-      container.appendChild(el);
-      items.push({ el, dx: Math.cos(angle) * dist, dy: Math.sin(angle) * dist - 28, rot: (i * 53) % 360 });
-    }
-    return items;
-  }
-  const s3Sparks = makeBurst('s3-burst', 16);
-  const s6Sparks = makeBurst('s6-burst', 16);
-
-  function renderBurst(sparks, p) {
-    const ep = easeOutExpo(p);
-    const op = p <= 0 || p >= 1 ? 0 : (1 - p) * (p < 0.15 ? p / 0.15 : 1);
-    for (const s of sparks) {
-      s.el.style.opacity = op.toFixed(3);
-      s.el.style.transform = `translate(${s.dx * ep}px, ${s.dy * ep}px) scale(${1 - ep * 0.6}) rotate(${s.rot * ep}deg)`;
-    }
+  // Build Scene 4 ambient waveform bars
+  const waveEl = document.getElementById('s4-wave');
+  const waveBars = [];
+  for (let i = 0; i < 28; i++) {
+    const b = document.createElement('div');
+    b.style.flex = '1';
+    b.style.borderRadius = '999px';
+    b.style.background = i % 2 === 0 ? 'linear-gradient(180deg,#818cf8,#4f46e5)' : 'linear-gradient(180deg,#34d399,#059669)';
+    waveEl.appendChild(b);
+    waveBars.push(b);
   }
 
-  // Build Scene 5 Matrix & Track Balance DOM once
-  const matrixData = [
-    { label: 'CS Problem Sets', color: '#6366f1', cells: ['✓','✓','R','✓','✓','✓',''] },
-    { label: 'Data Science ML', color: '#10b981', cells: ['✓','½','✓','✓','✓','½','✓'] },
-    { label: 'Daily Writing',   color: '#f59e0b', cells: ['✓','✓','✓','½','✓','✓','✓'] },
-    { label: 'Movement / Reset',color: '#ec4899', cells: ['✓','R','✓','✓','R','✓',''] },
+  // Build Scene 6 7-Day Habit Matrix rows
+  const MATRIX_DATA = [
+    { name: 'CS Problem Sets', color: '#6366f1', cells: ['T','T','T','F','T','T','T'] },
+    { name: 'Data Science Modeling', color: '#10b981', cells: ['T','F','T','T','T','M','T'] },
+    { name: 'Serious Writing (300w)', color: '#f59e0b', cells: ['T','T','F','T','T','F','T'] },
+    { name: 'Mobility & Reading', color: '#ec4899', cells: ['F','T','M','T','T','T','F'] },
   ];
-  const matrixCellEls = [];
-  const matrixRoot = $('s5-matrix');
-  const dayHeader = document.createElement('div');
-  dayHeader.style.cssText = 'display:grid;grid-template-columns:230px repeat(7,1fr);gap:10px;font-size:15px;font-weight:700;color:#64748b;text-align:center;';
-  dayHeader.innerHTML = '<span></span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>';
-  matrixRoot.appendChild(dayHeader);
-  matrixData.forEach((row, ri) => {
-    const rEl = document.createElement('div');
-    rEl.style.cssText = 'display:grid;grid-template-columns:230px repeat(7,1fr);gap:10px;align-items:center;';
-    const lbl = document.createElement('div');
-    lbl.style.cssText = 'display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;color:#0f172a;';
-    lbl.innerHTML = `<span style="width:11px;height:11px;border-radius:999px;background:${row.color};"></span>${row.label}`;
-    rEl.appendChild(lbl);
-    row.cells.forEach((sym, ci) => {
-      const box = document.createElement('div');
-      box.className = 'mono';
-      box.style.cssText = 'height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;border:1.5px solid #e2e8f0;background:#f1f5f9;color:#94a3b8;';
-      rEl.appendChild(box);
-      matrixCellEls.push({ box, sym, delay: 28.4 + ri * 0.16 + ci * 0.14 });
+  const matrixEl = document.getElementById('s6-matrix');
+  const matrixCells = [];
+  MATRIX_DATA.forEach((row, ri) => {
+    const line = document.createElement('div');
+    line.style.display = 'grid';
+    line.style.gridTemplateColumns = '360px repeat(7, 1fr)';
+    line.style.gap = '16px';
+    line.style.alignItems = 'center';
+
+    const label = document.createElement('div');
+    label.style.display = 'flex';
+    label.style.alignItems = 'center';
+    label.style.gap = '12px';
+    label.style.fontSize = '21px';
+    label.style.fontWeight = '700';
+    label.style.color = '#0f172a';
+    label.innerHTML = `<span style="width:12px;height:12px;border-radius:999px;background:${row.color};flex-shrink:0;"></span>${row.name}`;
+    line.appendChild(label);
+
+    row.cells.forEach((st, ci) => {
+      const cell = document.createElement('div');
+      cell.className = 'mono';
+      cell.style.height = '66px';
+      cell.style.borderRadius = '14px';
+      cell.style.display = 'flex';
+      cell.style.alignItems = 'center';
+      cell.style.justifyContent = 'center';
+      cell.style.fontSize = '19px';
+      cell.style.fontWeight = '800';
+      cell.style.transition = 'none';
+      line.appendChild(cell);
+      matrixCells.push({ el: cell, finalSt: st, idx: ri * 7 + ci, ci, ri });
     });
-    matrixRoot.appendChild(rEl);
+    matrixEl.appendChild(line);
   });
 
-  const barData = [
-    { name: 'CS Degree (Y2)', color: '#6366f1', val: 420, max: 480 },
-    { name: 'Data Science',   color: '#10b981', val: 285, max: 300 },
-    { name: 'Writing',        color: '#f59e0b', val: 210, max: 240 },
-    { name: 'Personal',       color: '#ec4899', val: 150, max: 180 },
-  ];
-  const barEls = [];
-  const barsRoot = $('s5-bars');
-  barData.forEach((b) => {
-    const item = document.createElement('div');
-    item.innerHTML = `
-      <div style="display:flex;justify-content:space-between;font-size:19px;font-weight:700;color:#0f172a;margin-bottom:8px;">
-        <span style="display:flex;align-items:center;gap:10px;"><span style="width:11px;height:11px;border-radius:999px;background:${b.color};"></span>${b.name}</span>
-        <span class="mono" style="color:#475569;">${b.val} / ${b.max}m</span>
-      </div>
-      <div style="height:16px;border-radius:999px;background:#e2e8f0;overflow:hidden;">
-        <div class="fill" style="height:100%;width:0%;border-radius:999px;background:${b.color};"></div>
-      </div>`;
-    barsRoot.appendChild(item);
-    barEls.push({ el: item.querySelector('.fill'), pct: (b.val / b.max) * 100 });
-  });
+  const s9StageEls = Array.from(document.querySelectorAll('.s9-st'));
+  const fxStreak = document.getElementById('fx-streak');
+  const fxHStreak = document.getElementById('fx-hstreak');
+  const fxBlade = document.getElementById('fx-blade');
+  const fxShutTop = document.getElementById('fx-shutter-top');
+  const fxShutBot = document.getElementById('fx-shutter-bot');
+  const fxFlash = document.getElementById('fx-flash');
+  const beatBar = document.getElementById('beat-bar');
 
-  function setSceneOpacity(id, t, start, end, fadeIn = 0.35, fadeOut = 0.35) {
-    const el = $(id);
-    if (t < start - 0.05 || t > end + 0.05) {
-      el.style.opacity = '0';
-      return false;
-    }
-    const oIn = fadeIn > 0 ? seg(t, start, start + fadeIn) : 1;
-    const oOut = fadeOut > 0 ? 1 - seg(t, end - fadeOut, end) : 1;
-    el.style.opacity = clamp(Math.min(oIn, oOut)).toFixed(3);
-    return true;
+  function resetSceneBase(el) {
+    el.style.visibility = 'hidden';
+    el.style.transform = 'none';
+    el.style.clipPath = 'none';
+    el.style.opacity = '1';
+    el.style.zIndex = '1';
   }
 
-  window.renderAt = function (t) {
-    // ---- SCENE 1 (0.0 - 5.35) ----
-    if (setSceneOpacity('s1', t, 0, 5.45, 0.25, 0.35)) {
-      const t1p = easeOutExpo(seg(t, 0.1, 1.0));
-      const t2p = easeOutExpo(seg(t, 1.75, 2.55));
-      $('s1-title1').style.opacity = t1p.toFixed(3);
-      $('s1-title1').style.transform = `translateY(${lerp(42, 0, t1p)}px) scale(${lerp(0.95, 1, t1p)})`;
-      $('s1-title2').style.opacity = t2p.toFixed(3);
-      $('s1-title2').style.transform = `translateY(${lerp(24, 0, t2p)}px)`;
+  function animateSceneContents(t) {
+    // Beat bar progress across full 60s
+    beatBar.style.width = `${(clamp01(t / DURATION) * 1920).toFixed(1)}px`;
+    const bp = beatPulse(t);
 
-      const conv = easeInOutCubic(seg(t, 4.35, 5.2));
+    // ===== SCENE 1: Hook + Brand Slam (0 - 5.625s) =====
+    if (t < 6.0) {
+      const introP = prog(t, 0.0, 0.35);
+      const introOut = prog(t, 1.55, 1.86);
+      const introEl = document.getElementById('s1-intro');
+      introEl.style.opacity = String(introP * (1 - introOut));
+      introEl.style.transform = `scale(${lerp(0.92, 1.0, easeOutBack(introP)) * lerp(1, 0.62, easeOutCubic(introOut))})`;
+
+      // 4 Track pills orbit outward then rocket straight to center before 1.875s slam!
       const pills = [
-        { id: 's1-pill-cs', start: 0.9,  angle: -2.42, radX: 615, radY: 255 },
-        { id: 's1-pill-ds', start: 1.45, angle: -0.62, radX: 645, radY: 255 },
-        { id: 's1-pill-wr', start: 2.0,  angle:  2.42, radX: 590, radY: 265 },
-        { id: 's1-pill-pe', start: 2.55, angle:  0.66, radX: 615, radY: 265 },
+        { id: 's1-pill-cs', ox: -470, oy: -195, delay: 0.15 },
+        { id: 's1-pill-ds', ox: 470, oy: -195, delay: 0.25 },
+        { id: 's1-pill-wr', ox: -470, oy: 205, delay: 0.35 },
+        { id: 's1-pill-pe', ox: 470, oy: 205, delay: 0.45 },
       ];
-      for (const p of pills) {
-        const enter = easeOutBack(seg(t, p.start, p.start + 0.55));
-        const orbitX = Math.cos(p.angle + t * 0.12) * p.radX * (1 - conv);
-        const orbitY = Math.sin(p.angle + t * 0.12) * p.radY * (1 - conv);
-        const el = $(p.id);
-        el.style.opacity = (clamp(seg(t, p.start, p.start + 0.25)) * (1 - conv)).toFixed(3);
-        el.style.transform = `translate(${orbitX}px, ${orbitY}px) scale(${lerp(0.45, 1, enter) * (1 - conv * 0.6)})`;
-      }
-      $('s1-orb1').style.transform = `translate(${Math.sin(t * 0.6) * 40}px, ${Math.cos(t * 0.5) * 30}px)`;
-      $('s1-orb2').style.transform = `translate(${Math.cos(t * 0.5) * 45}px, ${Math.sin(t * 0.4) * 35}px)`;
+      pills.forEach(p => {
+        const el = document.getElementById(p.id);
+        const pIn = easeOutBack(prog(t, p.delay, p.delay + 0.32));
+        const pSlam = easeInOutExpo(prog(t, 1.38, 1.875));
+        const x = lerp(p.ox * 1.35, p.ox, pIn) * (1 - pSlam);
+        const y = lerp(p.oy * 1.35, p.oy, pIn) * (1 - pSlam);
+        el.style.transform = `translate(${x}px, ${y}px) scale(${lerp(1, 0.25, pSlam)})`;
+        el.style.opacity = String(prog(t, p.delay, p.delay + 0.14) * (1 - prog(t, 1.78, 1.88)));
+      });
+
+      // Brand Slam on exact beat drop (1.875s)
+      const slam = prog(t, 1.875, 2.28);
+      const brand = document.getElementById('s1-brand');
+      brand.style.opacity = t >= 1.875 ? '1' : '0';
+      brand.style.transform = `scale(${lerp(1.42, 1.0, easeOutBack(slam)) + bp * 0.015})`;
+
+      const r1 = prog(t, 1.875, 2.75);
+      const ring1 = document.getElementById('s1-ring');
+      ring1.style.opacity = String((1 - r1) * 0.9);
+      ring1.style.transform = `scale(${lerp(0.6, 3.6, easeOutQuint(r1))})`;
+
+      const r2 = prog(t, 1.98, 2.95);
+      const ring2 = document.getElementById('s1-ring2');
+      ring2.style.opacity = String((1 - r2) * 0.75);
+      ring2.style.transform = `scale(${lerp(0.5, 4.1, easeOutQuint(r2))})`;
+
+      document.getElementById('s1-tg1').style.opacity = String(prog(t, 2.45, 2.72));
+      document.getElementById('s1-tg2').style.opacity = String(prog(t, 2.85, 3.12));
+      document.getElementById('s1-tg3').style.opacity = String(prog(t, 3.25, 3.52));
     }
 
-    // ---- SCENE 2 (5.1 - 11.2) ----
-    if (setSceneOpacity('s2', t, 5.1, 11.25, 0.35, 0.4)) {
-      const lp = easeOutBack(seg(t, 5.2, 6.0));
-      const rp = easeOutExpo(seg(t, 5.2, 6.2));
-      $('s2-ring').style.opacity = (1 - rp).toFixed(3);
-      $('s2-ring').style.transform = `scale(${lerp(0.25, 2.2, rp)})`;
-      $('s2-logo').style.transform = `scale(${lerp(0.35, 1, lp)})`;
-      $('s2-arc').setAttribute('stroke-dashoffset', String(214 * (1 - easeOutExpo(seg(t, 5.3, 6.25)))));
-      $('s2-check').setAttribute('stroke-dashoffset', String(26 * (1 - easeOutExpo(seg(t, 5.85, 6.45)))));
+    // ===== SCENE 2: Today Command Center (5.625 - 13.125s) =====
+    if (t >= 5.3 && t <= 13.4) {
+      const mP = easeOutQuint(prog(t, 5.9, 8.95));
+      const boostP = easeOutQuint(prog(t, 8.45, 9.2));
+      const pct = Math.round(lerp(0, 58, mP) + lerp(0, 28, boostP));
+      document.getElementById('s2-mpct').textContent = `${pct}%`;
+      document.getElementById('s2-mring').style.strokeDashoffset = String(289 * (1 - pct / 100));
+      document.getElementById('s2-mring').style.stroke = pct >= 80 ? '#10b981' : '#6366f1';
 
-      const wm = easeOutExpo(seg(t, 5.95, 6.75));
-      $('s2-wordmark').style.opacity = wm.toFixed(3);
-      $('s2-wordmark').style.transform = `translateY(${lerp(36, 0, wm)}px)`;
+      // Rollover pill pulse
+      document.getElementById('s2-rollover').style.transform = `scale(${1 + bp * 0.035})`;
 
-      ['s2-tag1', 's2-tag2', 's2-tag3'].forEach((id, idx) => {
-        const tp = easeOutExpo(seg(t, 6.55 + idx * 0.45, 7.15 + idx * 0.45));
-        $(id).style.opacity = tp.toFixed(3);
-        $(id).style.transform = `translateY(${lerp(18, 0, tp)}px)`;
+      // +25m quick-log tap at 8.45s -> Floor -> Target!
+      const tapP = prog(t, 8.35, 8.58);
+      const chipScale = tapP > 0 && tapP < 1 ? (1 - 0.14 * Math.sin(tapP * Math.PI)) : 1;
+      const chipEl = document.getElementById('s2-chip');
+      chipEl.style.transform = `scale(${chipScale})`;
+      const hitTarget = t >= 8.52;
+      chipEl.style.background = hitTarget ? '#10b981' : '#1e263c';
+      chipEl.style.borderColor = hitTarget ? '#34d399' : '#6366f1';
+      chipEl.style.color = hitTarget ? '#052e16' : '#c7d2fe';
+      chipEl.textContent = hitTarget ? 'Logged ✓' : '+25m';
+
+      const barP = easeOutQuint(prog(t, 8.45, 8.9));
+      const bar = document.getElementById('s2-bar');
+      bar.style.width = `${lerp(50, 100, barP)}%`;
+      bar.style.background = hitTarget ? 'linear-gradient(90deg,#10b981,#34d399)' : 'linear-gradient(90deg,#f59e0b,#fbbf24)';
+      document.getElementById('s2-val').textContent = hitTarget ? '50/50m' : '25/50m';
+      document.getElementById('s2-val').style.color = hitTarget ? '#34d399' : '#f8fafc';
+      const badge = document.getElementById('s2-badge');
+      badge.textContent = hitTarget ? 'Target ✓' : 'Floor ✓';
+      badge.style.background = hitTarget ? 'rgba(16,185,129,0.24)' : 'rgba(245,158,11,0.18)';
+      badge.style.color = hitTarget ? '#6ee7b7' : '#fbbf24';
+      badge.style.borderColor = hitTarget ? '#34d399' : 'rgba(245,158,11,0.5)';
+
+      // Confetti burst at 8.52s
+      const sp = prog(t, 8.52, 9.55);
+      sparks.forEach(s => {
+        if (sp <= 0 || sp >= 1) { s.el.style.opacity = '0'; return; }
+        const e = easeOutQuint(sp);
+        s.el.style.opacity = String(1 - Math.pow(sp, 1.8));
+        s.el.style.transform = `translate(${s.dx * e}px, ${s.dy * e + sp * sp * 78}px) rotate(${s.rot * sp}deg)`;
+      });
+
+      // Interactive Daily Note checkboxes checking off
+      [10.35, 10.75, 11.15].forEach((ts, idx) => {
+        const checked = t >= ts;
+        const box = document.getElementById(`s2-box${idx + 1}`);
+        const row = document.getElementById(`s2-chk${idx + 1}`);
+        box.textContent = checked ? '✓' : '';
+        box.style.background = checked ? '#10b981' : 'transparent';
+        box.style.borderColor = checked ? '#34d399' : '#475569';
+        box.style.color = '#052e16';
+        row.style.opacity = checked ? '0.92' : '1';
+        row.style.borderColor = checked ? 'rgba(16,185,129,0.45)' : '#242e48';
       });
     }
 
-    // ---- SCENE 3 (10.95 - 19.25) ----
-    if (setSceneOpacity('s3', t, 10.95, 19.25, 0.4, 0.4)) {
-      const enter = easeOutExpo(seg(t, 11.0, 11.95));
-      $('s3-wrap').style.transform = `translateY(${lerp(72, 0, enter)}px) scale(${lerp(0.95, 1, enter)})`;
+    // ===== SCENE 3: Tracks & Goals (13.125 - 18.750s) =====
+    if (t >= 12.9 && t <= 19.0) {
+      const stepped = t >= 15.10;
+      const stepped2 = t >= 15.55;
+      document.getElementById('s3-step-val').textContent = stepped2 ? '90m' : (stepped ? '75m' : '60m');
+      const plusEl = document.getElementById('s3-plus');
+      const p1 = prog(t, 15.05, 15.22), p2 = prog(t, 15.50, 15.67);
+      const clickScale = (p1 > 0 && p1 < 1) || (p2 > 0 && p2 < 1) ? 0.90 : 1.0;
+      plusEl.style.transform = `scale(${clickScale})`;
 
-      const clicked = t >= 14.2;
-      const fillP = easeInOutCubic(seg(t, 14.25, 14.9));
-      const mPct = Math.round(lerp(0, 56, easeOutExpo(seg(t, 11.4, 13.0))) + lerp(0, 22, fillP));
-      $('s3-mring').setAttribute('stroke-dashoffset', String(289 * (1 - mPct / 100)));
-      $('s3-mring').setAttribute('stroke', mPct >= 75 ? '#10b981' : '#6366f1');
-      $('s3-mpct').textContent = `${mPct}%`;
+      const qDone = t >= 15.75;
+      document.getElementById('s3-q4').style.background = qDone ? '#10b981' : '#1f273c';
+      const qb = document.getElementById('s3-quota-badge');
+      qb.textContent = qDone ? 'Quota 4/4 ✓' : 'Quota 3/4';
+      qb.style.background = qDone ? 'rgba(16,185,129,0.22)' : 'rgba(99,102,241,0.18)';
+      qb.style.color = qDone ? '#6ee7b7' : '#c7d2fe';
+      qb.style.borderColor = qDone ? '#34d399' : 'rgba(99,102,241,0.5)';
 
-      const dsVal = Math.round(lerp(25, 50, fillP));
-      $('s3-val').textContent = `${dsVal}/50m`;
-      $('s3-bar').style.width = `${lerp(50, 100, fillP)}%`;
-      $('s3-bar').style.background = fillP > 0.65
-        ? 'linear-gradient(90deg,#10b981,#34d399)'
-        : 'linear-gradient(90deg,#f59e0b,#fbbf24)';
-
-      const badge = $('s3-badge');
-      if (t >= 14.65) {
-        badge.textContent = 'Target ✓';
-        badge.style.background = 'rgba(16,185,129,0.2)';
-        badge.style.color = '#34d399';
-        badge.style.borderColor = 'rgba(16,185,129,0.55)';
-      } else {
-        badge.textContent = 'Floor ✓';
-        badge.style.background = 'rgba(245,158,11,0.18)';
-        badge.style.color = '#fbbf24';
-        badge.style.borderColor = 'rgba(245,158,11,0.45)';
-      }
-
-      const chipPress = clicked ? (t < 14.38 ? 0.88 : lerp(0.88, 1, easeOutBack(seg(t, 14.38, 14.65)))) : 1;
-      $('s3-chip').style.transform = `scale(${chipPress})`;
-      $('s3-chip').style.background = clicked ? 'rgba(16,185,129,0.25)' : '#1e263c';
-      $('s3-chip').style.borderColor = clicked ? '#10b981' : '#6366f1';
-
-      const ripP = seg(t, 14.2, 14.85);
-      $('s3-ripple').style.opacity = ripP > 0 && ripP < 1 ? (1 - ripP).toFixed(3) : '0';
-      $('s3-ripple').style.transform = `scale(${lerp(0.3, 2.2, easeOutExpo(ripP))})`;
-
-      renderBurst(s3Sparks, seg(t, 14.65, 15.65));
-
-      const capSwitch = easeOutExpo(seg(t, 14.65, 15.2));
-      $('s3-cap1').textContent = t < 14.65 ? 'Built for real student weeks.' : 'Target when you can. Floor when you can\'t.';
-      $('s3-cap2').style.opacity = (0.45 + 0.4 * capSwitch).toFixed(3);
+      // 2027 Milestone flipping Active -> Completed ✓ at 16.85s
+      const msDone = t >= 16.85;
+      const msP = easeOutQuint(prog(t, 16.0, 16.95));
+      const msBar = document.getElementById('s3-ms-bar');
+      msBar.style.width = `${lerp(72, 100, msP)}%`;
+      msBar.style.background = msDone ? 'linear-gradient(90deg,#10b981,#34d399)' : 'linear-gradient(90deg,#6366f1,#8b5cf6)';
+      const msBadge = document.getElementById('s3-ms-badge');
+      msBadge.textContent = msDone ? 'Completed ✓' : 'Active';
+      msBadge.style.background = msDone ? 'rgba(16,185,129,0.22)' : 'rgba(245,158,11,0.18)';
+      msBadge.style.color = msDone ? '#6ee7b7' : '#fbbf24';
+      msBadge.style.borderColor = msDone ? '#34d399' : 'rgba(245,158,11,0.45)';
+      document.getElementById('s3-ms-sub').textContent = msDone ? 'Milestone 4 of 4 · Shipped & Verified' : 'Milestone 3 of 4 · CV benchmark ready';
     }
 
-    // ---- SCENE 4 (18.95 - 27.55) ----
-    if (setSceneOpacity('s4', t, 18.95, 27.55, 0.35, 0.05)) {
-      const shrink = easeInOutCubic(seg(t, 23.1, 24.05));
-      $('s4-dial-wrap').style.opacity = (1 - shrink).toFixed(3);
-      $('s4-dial-wrap').style.transform = `scale(${lerp(1, 0.42, shrink)}) translate(${shrink * 640}px, ${shrink * 40}px)`;
-
-      // Fast countdown 25:00 -> 00:00 (19.0 - 22.0) then Flow Overtime (+03:12)
-      const isFlow = t >= 22.0;
-      const ringCol = isFlow ? '#f59e0b' : '#10b981';
-      $('s4-arc').setAttribute('stroke', ringCol);
-      $('s4-aura').style.background = ringCol;
-      $('s4-aura').style.opacity = (0.26 + Math.sin(t * 2.2) * 0.08).toFixed(3);
-      if (!isFlow) {
-        const secs = Math.round(lerp(1500, 0, easeInOutCubic(seg(t, 19.2, 22.0))));
-        const mm = String(Math.floor(secs / 60)).padStart(2, '0');
-        const ss = String(secs % 60).padStart(2, '0');
-        $('s4-clock').textContent = `${mm}:${ss}`;
-        $('s4-clock').style.color = '#f8fafc';
-        $('s4-mode').textContent = 'Data Science';
-        $('s4-mode').style.color = '#34d399';
-        $('s4-arc').setAttribute('stroke-dashoffset', String(704 * (1 - seg(t, 19.2, 22.0))));
+    // ===== SCENE 4: Pomodoro Focus Studio (18.750 - 24.375s) =====
+    if (t >= 18.5 && t <= 24.6) {
+      const local = Math.max(0, t - 18.750);
+      const isOT = local >= 1.9;
+      const ring = document.getElementById('s4-ring');
+      const clock = document.getElementById('s4-clock');
+      const mode = document.getElementById('s4-mode');
+      if (!isOT) {
+        const secsLeft = Math.max(0, Math.ceil((1.9 - local) * 4.2));
+        clock.textContent = `00:0${secsLeft}`;
+        clock.style.color = '#f8fafc';
+        mode.textContent = 'FOCUS SESSION';
+        mode.style.color = '#a5b4fc';
+        ring.style.stroke = '#8b5cf6';
+        ring.style.strokeDashoffset = String(1156 * (local / 1.9) * 0.12);
       } else {
-        const flowSecs = Math.round(lerp(0, 192, seg(t, 22.0, 23.4)));
-        const mm = String(Math.floor(flowSecs / 60)).padStart(2, '0');
-        const ss = String(flowSecs % 60).padStart(2, '0');
-        $('s4-clock').textContent = `+${mm}:${ss}`;
-        $('s4-clock').style.color = '#fbbf24';
-        $('s4-mode').textContent = 'Flow Overtime';
-        $('s4-mode').style.color = '#fbbf24';
-        $('s4-arc').setAttribute('stroke-dashoffset', '0');
+        const otSecs = 185 + Math.floor((local - 1.9) * 2.2);
+        const mm = String(Math.floor(otSecs / 60)).padStart(2, '0');
+        const ss = String(otSecs % 60).padStart(2, '0');
+        clock.textContent = `+${mm}:${ss}`;
+        clock.style.color = '#34d399';
+        mode.textContent = 'FLOW OVERTIME';
+        mode.style.color = '#34d399';
+        ring.style.stroke = '#10b981';
+        ring.style.strokeDashoffset = '0';
+        document.getElementById('s4-ot-badge').textContent = `+${mm}:${ss}`;
       }
-
-      // VS Code + Floating Mini Timer enter smoothly
-      $('s4-vscode').style.opacity = shrink.toFixed(3);
-      $('s4-vscode').style.transform = `scale(${lerp(0.94, 1, shrink)})`;
-      const miniIn = easeOutBack(seg(t, 23.4, 24.15));
-      $('s4-mini').style.opacity = seg(t, 23.4, 23.85).toFixed(3);
-      $('s4-mini').style.transform = `translateY(${lerp(42, 0, miniIn) + Math.sin(t * 2.1) * 5}px) scale(${lerp(0.88, 1, miniIn)})`;
-
-      const fullNote = 'Check ML paper citations';
-      const typedLen = Math.round(fullNote.length * seg(t, 24.15, 24.85));
-      $('s4-park-text').textContent = typedLen > 0 ? fullNote.slice(0, typedLen) : 'Park a stray thought...';
-      $('s4-park-text').style.color = typedLen > 0 ? '#e2e8f0' : '#64748b';
-      $('s4-park-badge').style.opacity = easeOutBack(seg(t, 25.2, 25.55)).toFixed(3);
-
-      $('s4-cap1').textContent = t < 23.2 ? 'Deep focus. Zero double-logging.' : 'Floats above everything you build.';
-      $('s4-cap2').textContent = t < 23.2 ? 'Brown Noise, Flow Overtime & 60-tick dial.' : 'Park stray thoughts without breaking focus.';
+      // Waveform pulsing smoothly with audio & beat
+      waveBars.forEach((b, i) => {
+        const h = 16 + 52 * Math.abs(Math.sin(t * 7.5 + i * 0.52)) * (0.65 + 0.35 * Math.cos(t * 3.1 - i * 0.25)) + bp * 10;
+        b.style.height = `${Math.min(64, h)}px`;
+      });
+      // 10s check pop
+      const ck = prog(t, 22.8, 23.2);
+      document.getElementById('s4-check-card').style.transform = `scale(${lerp(0.96, 1.0, easeOutBack(ck))})`;
+      document.getElementById('s4-credited').style.opacity = t >= 22.85 ? '1' : '0.4';
     }
 
-    // ---- SCENE 5: DIAGONAL WHITE MODE WIPE (26.85 - 33.35) ----
-    const s5El = $('s5');
-    if (t >= 26.8 && t <= 33.4) {
-      const wipe = easeInOutCubic(seg(t, 26.85, 27.6));
-      const x1 = lerp(-20, 120, wipe);
-      const x2 = lerp(-40, 100, wipe);
-      const outOp = 1 - seg(t, 32.95, 33.35);
-      s5El.style.opacity = outOp.toFixed(3);
-      s5El.style.clipPath = wipe < 1 ? `polygon(0 0, ${x1}% 0, ${x2}% 100%, 0 100%)` : 'none';
+    // ===== SCENE 5: Always-on-Top Mini Timer (24.375 - 30.000s) =====
+    if (t >= 24.1 && t <= 30.2) {
+      const miniIn = easeOutBack(prog(t, 24.375, 24.72));
+      document.getElementById('s5-mini').style.transform = `translateY(${lerp(42, 0, miniIn) + Math.sin(t * 2.8) * 3}px) scale(${lerp(0.92, 1.0, miniIn)})`;
+      const secs = 192 + Math.floor(Math.max(0, t - 24.375));
+      document.getElementById('s5-clock').textContent = `+${String(Math.floor(secs/60)).padStart(2,'0')}:${String(secs%60).padStart(2,'0')}`;
 
-      for (const cell of matrixCellEls) {
-        const cp = easeOutBack(seg(t, cell.delay, cell.delay + 0.25));
-        if (t >= cell.delay && cell.sym) {
-          cell.box.textContent = cell.sym;
-          cell.box.style.transform = `scale(${lerp(0.55, 1, cp)})`;
-          if (cell.sym === '✓') {
-            cell.box.style.background = '#059669';
-            cell.box.style.borderColor = '#059669';
-            cell.box.style.color = '#ffffff';
-          } else if (cell.sym === '½') {
-            cell.box.style.background = '#d97706';
-            cell.box.style.borderColor = '#d97706';
-            cell.box.style.color = '#ffffff';
-          } else if (cell.sym === 'R') {
-            cell.box.style.background = 'rgba(79,70,229,0.12)';
-            cell.box.style.borderColor = '#4f46e5';
-            cell.box.style.color = '#4f46e5';
+      // Fast crisp typing of "Check ML paper citations" (25.35s -> 27.65s)
+      const phrase = 'Check ML paper citations';
+      const chars = Math.floor(prog(t, 25.35, 27.65) * phrase.length);
+      document.getElementById('s5-type').textContent = phrase.slice(0, chars);
+      document.getElementById('s5-cursor').style.opacity = (t < 27.95 && Math.floor(t * 4) % 2 === 0) ? '1' : '0';
+
+      const parked = t >= 27.95;
+      document.getElementById('s5-parked-badge').style.opacity = parked ? '1' : '0';
+      document.getElementById('s5-toast').style.opacity = String(easeOutQuint(prog(t, 27.98, 28.28)));
+      document.getElementById('s5-toast').style.transform = `translateY(${lerp(18, 0, easeOutQuint(prog(t, 27.98, 28.28)))}px)`;
+    }
+
+    // ===== SCENE 6: Studio White Mode + Habit Matrix (30.000 - 35.625s) =====
+    if (t >= 29.8 && t <= 35.9) {
+      const kP = prog(t, 30.05, 30.32);
+      document.getElementById('s6-alt-key').style.transform = `scale(${kP > 0 && kP < 1 ? 0.90 : 1.0})`;
+      matrixCells.forEach(c => {
+        const flipAt = 31.35 + (c.ci * 0.22) + (c.ri * 0.09);
+        const flipped = t >= flipAt;
+        const pop = easeOutBack(prog(t, flipAt, flipAt + 0.16));
+        c.el.style.transform = `scale(${flipped ? lerp(0.75, 1.0, pop) : 0.94})`;
+        if (!flipped) {
+          c.el.style.background = '#f1f5f9';
+          c.el.style.color = '#94a3b8';
+          c.el.style.border = '1.5px solid #e2e8f0';
+          c.el.textContent = '·';
+        } else if (c.finalSt === 'T') {
+          c.el.style.background = '#10b981';
+          c.el.style.color = '#ffffff';
+          c.el.style.border = '1.5px solid #059669';
+          c.el.textContent = '✓ Target';
+        } else if (c.finalSt === 'F') {
+          c.el.style.background = '#f59e0b';
+          c.el.style.color = '#ffffff';
+          c.el.style.border = '1.5px solid #d97706';
+          c.el.textContent = '● Floor';
+        } else {
+          c.el.style.background = '#e2e8f0';
+          c.el.style.color = '#64748b';
+          c.el.style.border = '1.5px solid #cbd5e1';
+          c.el.textContent = 'Miss';
+        }
+      });
+    }
+
+    // ===== SCENE 7: Weekly Review + Exports (35.625 - 41.250s) =====
+    if (t >= 35.4 && t <= 41.5) {
+      const targets = [92, 84, 78, 70];
+      targets.forEach((pct, i) => {
+        const p = easeOutQuint(prog(t, 35.85 + i * 0.16, 36.95 + i * 0.16));
+        document.getElementById(`s7-b${i}`).style.width = `${pct * p}%`;
+      });
+      const expP = prog(t, 38.80, 39.05);
+      const btn = document.getElementById('s7-btn');
+      btn.style.transform = `scale(${expP > 0 && expP < 1 ? 0.94 : 1.0})`;
+      btn.textContent = t >= 38.95 ? '✓ Exported checkins.csv + focus-sessions.csv + JSON' : '↓ Export All Data Now';
+      btn.style.background = t >= 38.95 ? 'linear-gradient(135deg,#059669,#10b981)' : 'linear-gradient(135deg,#4f46e5,#6366f1)';
+    }
+
+    // ===== SCENE 8: Digital Brain (41.250 - 48.750s) =====
+    if (t >= 41.0 && t <= 49.0) {
+      const ck = prog(t, 41.45, 41.72);
+      document.getElementById('s8-ctrlk').style.transform = `scale(${ck > 0 && ck < 1 ? 0.90 : 1.0})`;
+      // Slash popup (44.1 -> 45.65s)
+      const slashVis = t >= 44.0 && t < 45.65;
+      document.getElementById('s8-slash-pop').style.opacity = slashVis ? '1' : '0';
+      document.getElementById('s8-slash-pop').style.transform = `translateY(${slashVis ? 0 : 10}px)`;
+      // Wikilink popup (45.85 -> 47.45s)
+      const wikiVis = t >= 45.85 && t < 47.45;
+      document.getElementById('s8-wiki-pop').style.opacity = wikiVis ? '1' : '0';
+      document.getElementById('s8-wiki-pop').style.transform = `translateY(${wikiVis ? 0 : 10}px)`;
+
+      // Editor typing cue
+      const typing = document.getElementById('s8-typing');
+      if (t >= 44.0 && t < 45.65) typing.textContent = '/callout';
+      else if (t >= 45.85 && t < 47.45) typing.textContent = '[[RAII';
+      else typing.textContent = '✓ synced';
+
+      // Callout & backlink highlight pulse
+      document.getElementById('s8-callout').style.borderColor = t >= 45.5 ? '#a5b4fc' : '#818cf8';
+      document.getElementById('s8-backlink').style.borderColor = t >= 46.8 ? '#34d399' : '#2b3859';
+    }
+
+    // ===== SCENE 9: Writing Studio + Vault Sync (48.750 - 54.375s) =====
+    if (t >= 48.5 && t <= 54.6) {
+      const stageTimes = [49.1, 49.65, 50.25, 50.85, 51.65];
+      s9StageEls.forEach((el, idx) => {
+        const active = t >= stageTimes[idx];
+        const isLast = idx === 4 && active;
+        el.style.background = isLast ? 'rgba(16,185,129,0.22)' : (active ? 'rgba(245,158,11,0.16)' : '#141a2a');
+        el.style.borderColor = isLast ? '#34d399' : (active ? '#f59e0b' : '#26304a');
+        el.style.transform = `scale(${active ? (1 + (t < stageTimes[idx] + 0.16 ? 0.05 : 0)) : 0.96})`;
+      });
+      const wP = easeOutQuint(prog(t, 49.5, 52.2));
+      document.getElementById('s9-wbar').style.width = `${lerp(42, 100, wP)}%`;
+      document.getElementById('s9-delta').style.transform = `scale(${1 + (t >= 52.0 ? bp * 0.045 : 0)})`;
+      document.getElementById('s9-arrows').style.transform = `scale(${1 + bp * 0.12})`;
+      document.getElementById('s9-sync-badge').style.background = t >= 52.8 ? 'rgba(16,185,129,0.34)' : 'rgba(16,185,129,0.18)';
+    }
+
+    // ===== SCENE 10: Native Desktop + Outro (54.375 - 60.000s) =====
+    if (t >= 54.1) {
+      const deskOut = easeOutCubic(prog(t, 57.50, 57.95));
+      const deskEl = document.getElementById('s10-desk');
+      deskEl.style.opacity = String(1 - deskOut);
+      deskEl.style.transform = `scale(${lerp(1, 0.86, deskOut)})`;
+
+      const k1 = prog(t, 54.68, 54.92);
+      const k2 = prog(t, 55.30, 55.54);
+      document.getElementById('s10-hk1').style.transform = `scale(${k1 > 0 && k1 < 1 ? 0.93 : 1.0})`;
+      document.getElementById('s10-hk2').style.transform = `scale(${k2 > 0 && k2 < 1 ? 0.93 : 1.0})`;
+
+      const outroIn = easeOutBack(prog(t, 57.88, 58.38));
+      const outroEl = document.getElementById('s10-outro');
+      outroEl.style.opacity = t >= 57.85 ? String(clamp01(prog(t, 57.85, 58.08))) : '0';
+      outroEl.style.transform = `scale(${lerp(0.84, 1.0, outroIn)})`;
+    }
+  }
+
+  window.renderAt = function renderAt(t) {
+    // Reset all scenes and overlays
+    scenes.forEach(resetSceneBase);
+    fxStreak.style.opacity = '0';
+    fxHStreak.style.opacity = '0';
+    fxBlade.style.opacity = '0';
+    fxShutTop.style.transform = 'translateY(-560px)';
+    fxShutBot.style.transform = 'translateY(560px)';
+    fxFlash.style.opacity = '0';
+
+    // Beat drop flash on 1.875s (Scene 1 brand slam)
+    if (t >= 1.86 && t <= 2.02) {
+      fxFlash.style.opacity = String(0.52 * (1 - prog(t, 1.86, 2.02)));
+    }
+
+    // Active transition durations (120–150ms razor-sharp cuts!)
+    const TRANS = [
+      null,
+      { cut: 5.625,  dur: 0.14, type: 'whipX' },    // s1 -> s2
+      { cut: 13.125, dur: 0.13, type: 'zoomPunch' },// s2 -> s3
+      { cut: 18.750, dur: 0.15, type: 'irisSpin' }, // s3 -> s4
+      { cut: 24.375, dur: 0.14, type: 'shrinkWhip' },// s4 -> s5
+      { cut: 30.000, dur: 0.15, type: 'blade' },    // s5 -> s6 (Dark -> White!)
+      { cut: 35.625, dur: 0.14, type: 'whipY' },    // s6 -> s7
+      { cut: 41.250, dur: 0.13, type: 'shutter' },  // s7 -> s8 (White -> Dark!)
+      { cut: 48.750, dur: 0.14, type: 'pushX' },    // s8 -> s9
+      { cut: 54.375, dur: 0.12, type: 'smash' },    // s9 -> s10
+    ];
+
+    animateSceneContents(t);
+
+    // Check if inside any sharp transition window
+    let inTrans = false;
+    for (let i = 1; i < TRANS.length; i++) {
+      const tr = TRANS[i];
+      const half = tr.dur * 0.5;
+      if (t >= tr.cut - half && t <= tr.cut + half) {
+        inTrans = true;
+        const u = (t - (tr.cut - half)) / tr.dur; // 0..1
+        const e = easeOutQuint(u);
+        const outEl = scenes[i - 1];
+        const inEl = scenes[i];
+        outEl.style.visibility = 'visible';
+        inEl.style.visibility = 'visible';
+        outEl.style.zIndex = '2';
+        inEl.style.zIndex = '3';
+
+        if (tr.type === 'whipX') {
+          outEl.style.transform = `translateX(${-340 * e}px) scale(${lerp(1, 0.96, e)})`;
+          inEl.style.transform = `translateX(${lerp(1920, 0, e)}px)`;
+          fxStreak.style.opacity = String(Math.sin(u * Math.PI) * 0.95);
+          fxStreak.style.transform = `translateX(${lerp(1920, -140, e)}px) skewX(-8deg)`;
+        } else if (tr.type === 'zoomPunch') {
+          if (u < 0.5) {
+            inEl.style.visibility = 'hidden';
+            const eu = u / 0.5;
+            outEl.style.transform = `scale(${lerp(1.0, 1.22, eu * eu)})`;
+            fxFlash.style.opacity = String(eu * 0.25);
+          } else {
+            outEl.style.visibility = 'hidden';
+            const eu = easeOutQuint((u - 0.5) / 0.5);
+            inEl.style.transform = `scale(${lerp(0.84, 1.0, eu)})`;
+            fxFlash.style.opacity = String((1 - eu) * 0.42);
           }
-        } else {
-          cell.box.textContent = '';
-          cell.box.style.transform = 'scale(1)';
-          cell.box.style.background = '#f1f5f9';
-          cell.box.style.borderColor = '#e2e8f0';
+        } else if (tr.type === 'irisSpin') {
+          const r = lerp(0, 128, easeInOutExpo(u));
+          inEl.style.clipPath = `circle(${r}% at 50% 45%)`;
+          inEl.style.transform = `rotate(${lerp(-6, 0, e)}deg) scale(${lerp(1.08, 1.0, e)})`;
+        } else if (tr.type === 'shrinkWhip') {
+          outEl.style.zIndex = '3';
+          inEl.style.zIndex = '2';
+          outEl.style.transform = `translate(${lerp(0, 420, e)}px, ${lerp(0, 110, e)}px) scale(${lerp(1, 0.34, e)})`;
+          outEl.style.opacity = String(1 - Math.pow(u, 2.2));
+          inEl.style.transform = `scale(${lerp(1.08, 1.0, e)})`;
+        } else if (tr.type === 'blade') {
+          const pLeft = lerp(-25, 130, easeInOutExpo(u));
+          const slant = 16;
+          inEl.style.clipPath = `polygon(0% 0%, ${pLeft + slant}% 0%, ${pLeft - slant}% 100%, 0% 100%)`;
+          fxBlade.style.opacity = '1';
+          fxBlade.style.transform = `translateX(${lerp(-180, 2100, easeInOutExpo(u))}px) rotate(14deg)`;
+        } else if (tr.type === 'whipY') {
+          outEl.style.transform = `translateY(${lerp(0, -1080, e)}px)`;
+          inEl.style.transform = `translateY(${lerp(1080, 0, e)}px)`;
+          fxHStreak.style.opacity = String(Math.sin(u * Math.PI) * 0.92);
+          fxHStreak.style.top = `${lerp(1080, -84, e)}px`;
+        } else if (tr.type === 'shutter') {
+          if (u < 0.5) {
+            inEl.style.visibility = 'hidden';
+            const eu = easeOutQuint(u / 0.5);
+            fxShutTop.style.transform = `translateY(${lerp(-560, 0, eu)}px)`;
+            fxShutBot.style.transform = `translateY(${lerp(560, 0, eu)}px)`;
+          } else {
+            outEl.style.visibility = 'hidden';
+            const eu = easeOutQuint((u - 0.5) / 0.5);
+            fxShutTop.style.transform = `translateY(${lerp(0, -560, eu)}px)`;
+            fxShutBot.style.transform = `translateY(${lerp(0, 560, eu)}px)`;
+          }
+        } else if (tr.type === 'pushX') {
+          outEl.style.transform = `translateX(${lerp(0, -1920, easeInOutExpo(u))}px)`;
+          inEl.style.transform = `translateX(${lerp(1920, 0, easeInOutExpo(u))}px)`;
+        } else if (tr.type === 'smash') {
+          outEl.style.visibility = 'hidden';
+          inEl.style.transform = `scale(${lerp(1.11, 1.0, e)})`;
+          fxFlash.style.opacity = String((1 - u) * 0.55);
+        }
+        break;
+      }
+    }
+
+    if (!inTrans) {
+      let activeIdx = 0;
+      for (let i = 0; i < SCENE_IDS.length; i++) {
+        if (t >= CUTS[i] && t < CUTS[i + 1]) {
+          activeIdx = i;
+          break;
         }
       }
-
-      barEls.forEach((b, idx) => {
-        const bp = easeOutExpo(seg(t, 28.0 + idx * 0.2, 29.8 + idx * 0.2));
-        b.el.style.width = `${b.pct * bp}%`;
-      });
-    } else {
-      s5El.style.opacity = '0';
-      s5El.style.clipPath = 'none';
-    }
-
-    // ---- SCENE 6: DIGITAL BRAIN & WRITING STUDIO (32.95 - 41.25) ----
-    if (setSceneOpacity('s6', t, 32.95, 41.25, 0.4, 0.4)) {
-      const cmdText = t < 36.2 ? '/callout' : '[[Systems Thinking]]';
-      const charSrc = t < 36.2 ? seg(t, 33.7, 34.25) : seg(t, 36.25, 36.9);
-      $('s6-typed').textContent = cmdText.slice(0, Math.round(cmdText.length * charSrc));
-
-      const showSlash = t >= 34.25 && t < 36.2;
-      $('s6-slash').style.opacity = showSlash ? easeOutBack(seg(t, 34.25, 34.55)).toFixed(3) : '0';
-      $('s6-backlink').style.opacity = easeOutBack(seg(t, 36.4, 37.0)).toFixed(3);
-      $('s6-backlink').style.transform = `translateY(${lerp(24, 0, easeOutExpo(seg(t, 36.4, 37.0)))}px)`;
-
-      // Writing Studio progression Outline -> Draft -> Published
-      const wordsP = easeInOutCubic(seg(t, 34.2, 38.6));
-      const words = Math.round(lerp(420, 1000, wordsP));
-      const delta = Math.round(lerp(0, 120, easeOutExpo(seg(t, 35.4, 38.6))));
-      $('s6-wbar').style.width = `${Math.round(lerp(42, 100, wordsP))}%`;
-      $('s6-wcount').textContent = `${words.toLocaleString()} / 1,000 words`;
-      $('s6-delta').textContent = `+${delta}w credited today`;
-
-      const stage = t < 35.8 ? 'outline' : t < 38.6 ? 'draft' : 'pub';
-      const pillStyles = {
-        outline: { border: '#6366f1', bg: 'rgba(99,102,241,0.2)', col: '#a5b4fc' },
-        draft:   { border: '#f59e0b', bg: 'rgba(245,158,11,0.2)', col: '#fbbf24' },
-        pub:     { border: '#10b981', bg: 'rgba(16,185,129,0.22)', col: '#34d399' },
-      };
-      ['outline', 'draft', 'pub'].forEach((st) => {
-        const el = $('s6-st-' + st);
-        if (st === stage) {
-          el.style.borderColor = pillStyles[st].border;
-          el.style.background = pillStyles[st].bg;
-          el.style.color = pillStyles[st].col;
-        } else {
-          el.style.borderColor = '#2b3550';
-          el.style.background = 'transparent';
-          el.style.color = '#64748b';
-        }
-      });
-      $('s6-wbar').style.background = stage === 'pub'
-        ? 'linear-gradient(90deg,#10b981,#34d399)'
-        : 'linear-gradient(90deg,#6366f1,#f59e0b)';
-      renderBurst(s6Sparks, seg(t, 38.6, 39.65));
-    }
-
-    // ---- SCENE 7: DESKTOP OUTRO (40.95 - 48.0) ----
-    if (setSceneOpacity('s7', t, 40.95, 48.05, 0.35, 0)) {
-      const kOut = 1 - easeInOutCubic(seg(t, 43.75, 44.3));
-      $('s7-keys').style.opacity = kOut.toFixed(3);
-      $('s7-keys').style.transform = `scale(${lerp(1, 0.85, 1 - kOut)})`;
-
-      const p1 = t >= 42.2 && t < 42.55 ? 0.93 : 1;
-      const p2 = t >= 43.0 && t < 43.35 ? 0.93 : 1;
-      $('s7-combo1').style.transform = `translateY(${lerp(30, 0, easeOutExpo(seg(t, 41.2, 41.9)))}px) scale(${p1})`;
-      $('s7-combo2').style.transform = `translateY(${lerp(30, 0, easeOutExpo(seg(t, 41.55, 42.25)))}px) scale(${p2})`;
-
-      const endP = easeOutBack(seg(t, 44.15, 45.05));
-      $('s7-end').style.opacity = seg(t, 44.1, 44.65).toFixed(3);
-      $('s7-end').style.transform = `scale(${lerp(0.84, 1, endP)})`;
-
-      $('s7-fade').style.opacity = easeInOutCubic(seg(t, 46.85, 48.0)).toFixed(3);
+      if (t >= DURATION) activeIdx = SCENE_IDS.length - 1;
+      scenes[activeIdx].style.visibility = 'visible';
+      scenes[activeIdx].style.zIndex = '2';
     }
   };
 
+  // Default preview frame
   window.renderAt(0);
 </script>
 </body>
