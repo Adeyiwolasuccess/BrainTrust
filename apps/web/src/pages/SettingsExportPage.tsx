@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { PomodoroPreset, Settings } from '@braintrust/shared';
+import type { PomodoroPreset, Settings, Theme } from '@braintrust/shared';
 import {
   Database,
   Download,
@@ -15,15 +15,17 @@ import { api } from '../lib/api.js';
 
 export function SettingsExportPage({
   settings,
+  onThemePreview,
   onSettingsUpdated,
   onToast,
 }: {
   settings: Settings;
+  onThemePreview: (next: Theme) => void;
   onSettingsUpdated: (next: Settings) => void;
   onToast: (message: string) => void;
 }) {
   const [rolloverHour, setRolloverHour] = useState(settings.dayRolloverHour);
-  const [theme, setTheme] = useState(settings.theme);
+  const [theme, setTheme] = useState<Theme>(settings.theme);
   const [preset, setPreset] = useState<PomodoroPreset>(settings.defaultPomodoroPreset);
   const [customFocus, setCustomFocus] = useState(settings.customFocusMinutes);
   const [customBreak, setCustomBreak] = useState(settings.customBreakMinutes);
@@ -32,6 +34,11 @@ export function SettingsExportPage({
 
   const [vaultResult, setVaultResult] = useState<{ vaultDir: string; fileCount: number } | null>(null);
   const [exportingVault, setExportingVault] = useState(false);
+
+  const handlePickTheme = (next: Theme) => {
+    setTheme(next);
+    onThemePreview(next);
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -68,21 +75,21 @@ export function SettingsExportPage({
         <div className="text-xs text-[var(--bt-text-muted)] uppercase tracking-wider font-medium">
           Preferences & Data Ownership
         </div>
-        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight mt-1">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-1">
           Settings & Export
         </h1>
         <p className="text-sm text-[var(--bt-text-muted)] mt-1">
-          Your 2027 data belongs to you — export to JSON, Pandas-ready CSV, or an Obsidian Markdown vault anytime.
+          Switch between White Mode and Dark Mode anytime, or press <kbd className="bt-kbd">Alt+T</kbd> anywhere in the app.
         </p>
       </div>
 
       {/* Preferences Card */}
       <section className="bt-card p-5 space-y-5">
-        <h2 className="text-sm font-medium">Workspace Defaults</h2>
+        <h2 className="text-sm font-semibold">Workspace Defaults</h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs text-[var(--bt-text-muted)] mb-1">
+            <label className="block text-xs text-[var(--bt-text-muted)] mb-1 font-medium">
               Day-Rollover Hour (Late-Night Study Grace)
             </label>
             <select
@@ -101,33 +108,35 @@ export function SettingsExportPage({
           </div>
 
           <div>
-            <label className="block text-xs text-[var(--bt-text-muted)] mb-1">Theme</label>
+            <label className="block text-xs text-[var(--bt-text-muted)] mb-1 font-medium">Appearance</label>
             <div className="grid grid-cols-2 gap-2">
               <button
-                onClick={() => setTheme('dark')}
-                className="bt-btn py-2 text-xs border"
-                style={{
-                  borderColor: theme === 'dark' ? 'var(--bt-accent)' : 'var(--bt-border)',
-                  backgroundColor: theme === 'dark' ? 'var(--bt-accent-soft)' : 'transparent',
-                }}
-              >
-                <Moon className="w-3.5 h-3.5" /> Obsidian Dark
-              </button>
-              <button
-                onClick={() => setTheme('light')}
+                onClick={() => handlePickTheme('light')}
                 className="bt-btn py-2 text-xs border"
                 style={{
                   borderColor: theme === 'light' ? 'var(--bt-accent)' : 'var(--bt-border)',
                   backgroundColor: theme === 'light' ? 'var(--bt-accent-soft)' : 'transparent',
+                  color: theme === 'light' ? 'var(--bt-accent)' : 'var(--bt-text)',
                 }}
               >
-                <Sun className="w-3.5 h-3.5" /> Notion Light
+                <Sun className="w-3.5 h-3.5 text-amber-500" /> White Mode
+              </button>
+              <button
+                onClick={() => handlePickTheme('dark')}
+                className="bt-btn py-2 text-xs border"
+                style={{
+                  borderColor: theme === 'dark' ? 'var(--bt-accent)' : 'var(--bt-border)',
+                  backgroundColor: theme === 'dark' ? 'var(--bt-accent-soft)' : 'transparent',
+                  color: theme === 'dark' ? 'var(--bt-accent)' : 'var(--bt-text)',
+                }}
+              >
+                <Moon className="w-3.5 h-3.5 text-indigo-400" /> Dark Mode
               </button>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs text-[var(--bt-text-muted)] mb-1">Default Pomodoro Preset</label>
+            <label className="block text-xs text-[var(--bt-text-muted)] mb-1 font-medium">Default Pomodoro Preset</label>
             <select
               value={preset}
               onChange={(e) => setPreset(e.target.value as PomodoroPreset)}
@@ -141,7 +150,7 @@ export function SettingsExportPage({
           </div>
 
           <div>
-            <label className="block text-xs text-[var(--bt-text-muted)] mb-1">Custom Timer (Focus / Break min)</label>
+            <label className="block text-xs text-[var(--bt-text-muted)] mb-1 font-medium">Custom Timer (Focus / Break min)</label>
             <div className="flex gap-2">
               <input
                 type="number"
@@ -169,7 +178,7 @@ export function SettingsExportPage({
             className="bt-btn bt-btn-ghost px-3 py-1.5 text-xs"
           >
             {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-[var(--bt-success)]" /> : <VolumeX className="w-3.5 h-3.5" />}
-            {soundEnabled ? 'Timer chime enabled' : 'Timer chime muted'}
+            {soundEnabled ? 'Sounds & chimes enabled' : 'Sounds & chimes muted'}
           </button>
 
           <button
@@ -185,7 +194,7 @@ export function SettingsExportPage({
 
       {/* Exports Card */}
       <section className="bt-card p-5 space-y-4">
-        <div className="flex items-center gap-2 font-medium text-sm">
+        <div className="flex items-center gap-2 font-semibold text-sm">
           <Database className="w-4 h-4 text-[var(--bt-accent)]" />
           <span>Backups, Data Science CSVs & Obsidian Export</span>
         </div>
@@ -194,11 +203,11 @@ export function SettingsExportPage({
           <a
             href="/api/export/json"
             download="braintrust-backup.json"
-            className="bt-card-subtle p-3.5 flex items-start gap-3 hover:border-[var(--bt-accent)] transition-colors"
+            className="bt-card-subtle bt-card-interactive p-3.5 flex items-start gap-3"
           >
             <Download className="w-4 h-4 text-[var(--bt-accent)] mt-0.5 shrink-0" />
             <div>
-              <div className="text-sm font-medium">Full JSON Backup</div>
+              <div className="text-sm font-semibold">Full JSON Backup</div>
               <div className="text-xs text-[var(--bt-text-faint)]">Tracks, goals, commitments, check-ins, focus logs, notes.</div>
             </div>
           </a>
@@ -206,11 +215,11 @@ export function SettingsExportPage({
           <a
             href="/api/export/markdown?format=bundle"
             download="braintrust-vault-bundle.md"
-            className="bt-card-subtle p-3.5 flex items-start gap-3 hover:border-[var(--bt-accent)] transition-colors"
+            className="bt-card-subtle bt-card-interactive p-3.5 flex items-start gap-3"
           >
             <FileCode2 className="w-4 h-4 text-[var(--bt-warn)] mt-0.5 shrink-0" />
             <div>
-              <div className="text-sm font-medium">Markdown Bundle (.md)</div>
+              <div className="text-sm font-semibold">Markdown Bundle (.md)</div>
               <div className="text-xs text-[var(--bt-text-faint)]">All notes with Obsidian YAML frontmatter.</div>
             </div>
           </a>
@@ -218,11 +227,11 @@ export function SettingsExportPage({
           <a
             href="/api/export/csv/checkins"
             download="braintrust-checkins.csv"
-            className="bt-card-subtle p-3.5 flex items-start gap-3 hover:border-[var(--bt-success)] transition-colors"
+            className="bt-card-subtle bt-card-interactive p-3.5 flex items-start gap-3"
           >
             <Download className="w-4 h-4 text-[var(--bt-success)] mt-0.5 shrink-0" />
             <div>
-              <div className="text-sm font-medium">checkins.csv (Pandas-ready)</div>
+              <div className="text-sm font-semibold">checkins.csv (Pandas-ready)</div>
               <div className="text-xs text-[var(--bt-text-faint)]">Includes track, unit, target, floor, friction tags.</div>
             </div>
           </a>
@@ -230,11 +239,11 @@ export function SettingsExportPage({
           <a
             href="/api/export/csv/focus-sessions"
             download="braintrust-focus-sessions.csv"
-            className="bt-card-subtle p-3.5 flex items-start gap-3 hover:border-[var(--bt-success)] transition-colors"
+            className="bt-card-subtle bt-card-interactive p-3.5 flex items-start gap-3"
           >
             <Download className="w-4 h-4 text-[var(--bt-success)] mt-0.5 shrink-0" />
             <div>
-              <div className="text-sm font-medium">focus-sessions.csv (Pandas-ready)</div>
+              <div className="text-sm font-semibold">focus-sessions.csv (Pandas-ready)</div>
               <div className="text-xs text-[var(--bt-text-faint)]">Pomodoro presets, actual vs overtime mins, outcomes.</div>
             </div>
           </a>

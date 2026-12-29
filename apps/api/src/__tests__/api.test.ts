@@ -175,6 +175,7 @@ describe('BrainTrust API integration', () => {
     expect(reviewRes.status).toBe(200);
     const review = (await reviewRes.json()) as WeeklyReviewResponse;
     expect(review.frictionSummary[0]?.tag).toBe('cs_crunch');
+    expect(review.weekCheckIns.length).toBeGreaterThanOrEqual(1);
     expect(review.trackBalance.length).toBe(4);
 
     const jsonRes = await app.request('/api/export/json');

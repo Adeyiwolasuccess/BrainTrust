@@ -1,42 +1,133 @@
-import { useCallback, useEffect, useState } from 'react';
-import { addDays, formatShortDate, type WeeklyReviewResponse } from '@braintrust/shared';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  addDays,
+  DAY_LABELS,
+  formatShortDate,
+  getDayOfWeek,
+  type CheckInStatus,
+  type CommitmentWithProgress,
+  type WeeklyReviewResponse,
+} from '@braintrust/shared';
 import {
   AlertTriangle,
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Eye,
   Flame,
+  PenLine,
   Save,
   Scale,
 } from 'lucide-react';
+import { MarkdownPreview, toggleMarkdownCheckboxLine } from '../components/MarkdownPreview.js';
 import { api } from '../lib/api.js';
+import { playMicroSound, primeAudio } from '../lib/sound.js';
+
+const STATUS_CYCLE: Array<CheckInStatus | null> = ['done', 'partial', 'skipped', 'rest', null];
+
+function nextStatusInCycle(current: CheckInStatus | null): CheckInStatus {
+  if (!current) return 'done';
+  const idx = STATUS_CYCLE.indexOf(current);
+  const next = STATUS_CYCLE[(idx + 1) % STATUS_CYCLE.length];
+  return next ?? 'done';
+}
+
+function getCellStyle(status: CheckInStatus | null): { bg: string; border: string; text: string; symbol: string } {
+  switch (status) {
+    case 'done':
+      return { bg: 'var(--bt-success)', border: 'var(--bt-success)', text: '#ffffff', symbol: '✓' };
+    case 'partial':
+      return { bg: 'var(--bt-warn)', border: 'var(--bt-warn)', text: '#ffffff', symbol: '½' };
+    case 'skipped':
+      return { bg: 'var(--bt-danger-soft)', border: 'var(--bt-danger)', text: 'var(--bt-danger)', symbol: '×' };
+    case 'rest':
+      return { bg: 'var(--bt-accent-soft)', border: 'var(--bt-accent)', text: 'var(--bt-accent)', symbol: 'R' };
+    default:
+      return { bg: 'var(--bt-surface-2)', border: 'var(--bt-border)', text: 'var(--bt-text-faint)', symbol: '' };
+  }
+}
 
 export function WeeklyReviewPage({
   logicalDate,
   onToast,
+  onCelebrate,
+  soundEnabled,
 }: {
   logicalDate: string;
   onToast: (message: string) => void;
+  onCelebrate: (color?: string) => void;
+  soundEnabled: boolean;
 }) {
   const [weekRef, setWeekRef] = useState<string | undefined>(undefined);
   const [review, setReview] = useState<WeeklyReviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [reflectionBody, setReflectionBody] = useState('');
+  const [reflectionMode, setReflectionMode] = useState<'write' | 'preview'>('write');
   const [saving, setSaving] = useState(false);
+  const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
 
-  const loadReview = useCallback(async (targetWeek?: string) => {
-    setLoading(true);
+  const loadReview = useCallback(async (targetWeek?: string, silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await api.getWeeklyReview(targetWeek);
       setReview(res);
-      setReflectionBody(res.reflectionNote?.body ?? res.reflectionTemplate);
+      if (!silent) {
+        setReflectionBody(res.reflectionNote?.body ?? res.reflectionTemplate);
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void loadReview(weekRef ?? logicalDate);
   }, [weekRef, logicalDate, loadReview]);
+
+  const checkInMap = useMemo(() => {
+    const map = new Map<string, CheckInStatus>();
+    if (!review) return map;
+    for (const ci of review.weekCheckIns) {
+      map.set(`${ci.commitmentId}::${ci.logicalDate}`, ci.status);
+    }
+    return map;
+  }, [review]);
+
+  const matrixCommitments = useMemo(() => {
+    if (!review) return [];
+    if (!selectedTrackId) return review.commitments;
+    return review.commitments.filter((c) => c.track.id === selectedTrackId);
+  }, [review, selectedTrackId]);
+
+  const handleToggleCell = async (row: CommitmentWithProgress, dateStr: string) => {
+    if (!review) return;
+    primeAudio();
+    const key = `${row.commitment.id}::${dateStr}`;
+    const current = checkInMap.get(key) ?? null;
+    const next = nextStatusInCycle(current);
+    const metricValue = next === 'done'
+      ? row.commitment.targetValue
+      : next === 'partial'
+        ? (row.commitment.floorValue ?? Math.round(row.commitment.targetValue / 2))
+        : 0;
+
+    await api.upsertCheckIn({
+      commitmentId: row.commitment.id,
+      logicalDate: dateStr,
+      status: next,
+      metricValue,
+      frictionTag: null,
+      note: '',
+    });
+
+    if (next === 'done') {
+      if (soundEnabled) playMicroSound('done');
+      onCelebrate(row.track.color);
+    } else if (soundEnabled) {
+      playMicroSound('check');
+    }
+
+    await loadReview(review.weekStart, true);
+  };
 
   const handleSaveReflection = async () => {
     if (!review) return;
@@ -47,7 +138,7 @@ export function WeeklyReviewPage({
         body: reflectionBody,
         tags: ['weekly-review'],
       });
-      await loadReview(review.weekStart);
+      await loadReview(review.weekStart, true);
       onToast('Saved Weekly Review reflection to Notes.');
     } finally {
       setSaving(false);
@@ -70,11 +161,11 @@ export function WeeklyReviewPage({
           <div className="text-xs text-[var(--bt-text-muted)] uppercase tracking-wider font-medium">
             Honest Weekly Review
           </div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-1">
             {formatShortDate(review.weekStart)} – {formatShortDate(review.weekEnd)}
           </h1>
           <p className="text-sm text-[var(--bt-text-muted)] mt-1">
-            Spot when CS crowds out Data Science or Writing before a whole month slips by.
+            Click any day square in the matrix to log or cycle status — Track Balance updates instantly.
           </p>
         </div>
 
@@ -104,30 +195,34 @@ export function WeeklyReviewPage({
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bt-card p-3.5">
-          <div className="text-xs text-[var(--bt-text-muted)]">Total Focus</div>
-          <div className="text-2xl font-semibold font-mono tabular-nums mt-1">
+        <div className="bt-card bt-card-interactive p-4 relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-violet-500" />
+          <div className="text-xs text-[var(--bt-text-muted)] font-medium">Total Focus</div>
+          <div className="text-2xl font-bold font-mono tabular-nums mt-1">
             {review.totalFocusMinutes}<span className="text-sm font-normal text-[var(--bt-text-muted)] ml-1">m</span>
           </div>
           <div className="text-xs text-[var(--bt-text-faint)] mt-0.5">{review.sessionsCompleted} sessions</div>
         </div>
-        <div className="bt-card p-3.5">
-          <div className="text-xs text-[var(--bt-text-muted)]">Consistency</div>
-          <div className="text-2xl font-semibold font-mono tabular-nums mt-1">
+        <div className="bt-card bt-card-interactive p-4 relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-400" />
+          <div className="text-xs text-[var(--bt-text-muted)] font-medium">Consistency</div>
+          <div className="text-2xl font-bold font-mono tabular-nums mt-1">
             {review.overallCompletionRate}%
           </div>
           <div className="text-xs text-[var(--bt-text-faint)] mt-0.5">Partial counts as 0.5×</div>
         </div>
-        <div className="bt-card p-3.5">
-          <div className="text-xs text-[var(--bt-text-muted)]">Words Logged</div>
-          <div className="text-2xl font-semibold font-mono tabular-nums mt-1">
+        <div className="bt-card bt-card-interactive p-4 relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 to-orange-400" />
+          <div className="text-xs text-[var(--bt-text-muted)] font-medium">Words Logged</div>
+          <div className="text-2xl font-bold font-mono tabular-nums mt-1">
             {review.wordsLogged}<span className="text-sm font-normal text-[var(--bt-text-muted)] ml-1">w</span>
           </div>
           <div className="text-xs text-[var(--bt-text-faint)] mt-0.5">Across Writing goals</div>
         </div>
-        <div className="bt-card p-3.5">
-          <div className="text-xs text-[var(--bt-text-muted)]">Top Friction</div>
-          <div className="text-lg font-semibold mt-1 truncate">
+        <div className="bt-card bt-card-interactive p-4 relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-500 to-pink-400" />
+          <div className="text-xs text-[var(--bt-text-muted)] font-medium">Top Friction</div>
+          <div className="text-lg font-bold mt-1 truncate">
             {review.frictionSummary[0]?.label ?? 'None'}
           </div>
           <div className="text-xs text-[var(--bt-text-faint)] mt-0.5">
@@ -136,32 +231,121 @@ export function WeeklyReviewPage({
         </div>
       </div>
 
+      {/* Interactive 7-Day Habit Matrix */}
+      <section className="bt-card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 font-semibold text-sm">
+            <CalendarDays className="w-4 h-4 text-[var(--bt-accent)]" />
+            <span>Interactive 7-Day Habit Matrix</span>
+            {selectedTrackId && (
+              <button
+                onClick={() => setSelectedTrackId(null)}
+                className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--bt-accent-soft)] text-[var(--bt-accent)] cursor-pointer"
+              >
+                Clear filter ×
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--bt-text-faint)]">
+            <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-[var(--bt-success)]" /> Done</span>
+            <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-[var(--bt-warn)]" /> Floor</span>
+            <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-[var(--bt-danger-soft)] border border-[var(--bt-danger)]" /> Skip</span>
+            <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-[var(--bt-accent-soft)] border border-[var(--bt-accent)]" /> Rest</span>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="text-[var(--bt-text-faint)]">
+                <th className="text-left font-medium pb-2 pr-3 min-w-[180px]">Commitment</th>
+                {review.weekDates.map((d) => {
+                  const isToday = d === logicalDate;
+                  return (
+                    <th key={d} className="text-center font-medium pb-2 px-1">
+                      <div className={isToday ? 'text-[var(--bt-accent)] font-bold' : ''}>
+                        {DAY_LABELS[getDayOfWeek(d)]}
+                      </div>
+                      <div className="font-mono text-[10px] opacity-75">{d.slice(8)}</div>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--bt-border)]/60">
+              {matrixCommitments.map((row) => (
+                <tr key={row.commitment.id}>
+                  <td className="py-2 pr-3">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: row.track.color }} />
+                      <span className="font-medium truncate max-w-[200px]">{row.commitment.title}</span>
+                    </div>
+                  </td>
+                  {review.weekDates.map((d) => {
+                    const status = checkInMap.get(`${row.commitment.id}::${d}`) ?? null;
+                    const style = getCellStyle(status);
+                    return (
+                      <td key={d} className="py-2 px-1 text-center">
+                        <button
+                          onClick={() => void handleToggleCell(row, d)}
+                          className="w-8 h-8 rounded-lg border font-bold text-xs inline-flex items-center justify-center transition-all hover:scale-110 active:scale-95 cursor-pointer"
+                          style={{
+                            backgroundColor: style.bg,
+                            borderColor: style.border,
+                            color: style.text,
+                          }}
+                          title={`${row.commitment.title} · ${d}: ${status ?? 'unlogged'} (click to cycle)`}
+                        >
+                          {style.symbol}
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       {/* Track Balance Mirror + Friction Breakdown */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
         <section className="xl:col-span-7 bt-card p-5 space-y-4">
-          <div className="flex items-center gap-2 font-medium text-sm">
-            <Scale className="w-4 h-4 text-[var(--bt-accent)]" />
-            <span>Track Balance Mirror (Planned vs. Actual Focus)</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-semibold text-sm">
+              <Scale className="w-4 h-4 text-[var(--bt-accent)]" />
+              <span>Track Balance Mirror (Planned vs. Actual Focus)</span>
+            </div>
+            <span className="text-[11px] text-[var(--bt-text-faint)]">Click track to filter matrix</span>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-2.5">
             {review.trackBalance.map((t) => {
               const focusPct = t.plannedMinutes > 0
                 ? Math.min(100, Math.round((t.actualFocusMinutes / t.plannedMinutes) * 100))
                 : 0;
+              const isSelected = selectedTrackId === t.trackId;
               return (
-                <div key={t.trackId} className="space-y-1.5">
+                <button
+                  key={t.trackId}
+                  onClick={() => setSelectedTrackId(isSelected ? null : t.trackId)}
+                  className="w-full text-left p-3 rounded-xl border transition-all cursor-pointer space-y-1.5"
+                  style={{
+                    borderColor: isSelected ? t.color : 'transparent',
+                    backgroundColor: isSelected ? `${t.color}14` : 'var(--bt-surface-2)',
+                  }}
+                >
                   <div className="flex items-center justify-between text-xs gap-2">
-                    <div className="flex items-center gap-2 font-medium">
+                    <div className="flex items-center gap-2 font-semibold">
                       <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: t.color }} />
                       <span>{t.trackName}</span>
                     </div>
                     <div className="font-mono tabular-nums text-[var(--bt-text-muted)]">
-                      <span className="text-[var(--bt-text)] font-medium">{t.actualFocusMinutes}m</span> / {t.plannedMinutes}m
+                      <span className="text-[var(--bt-text)] font-semibold">{t.actualFocusMinutes}m</span> / {t.plannedMinutes}m
                       <span className="ml-2 text-[var(--bt-text-faint)]">({t.completionRate}% check-in)</span>
                     </div>
                   </div>
-                  <div className="h-2.5 rounded-full bg-[var(--bt-surface-2)] overflow-hidden">
+                  <div className="h-2.5 rounded-full bg-[var(--bt-bg)] overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-300"
                       style={{ width: `${focusPct}%`, backgroundColor: t.color }}
@@ -173,14 +357,14 @@ export function WeeklyReviewPage({
                     <span>{t.skippedCount} skipped</span>
                     {t.wordsLogged > 0 && <span>{t.wordsLogged} words</span>}
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
         </section>
 
         <section className="xl:col-span-5 bt-card p-5 space-y-4">
-          <div className="flex items-center gap-2 font-medium text-sm">
+          <div className="flex items-center gap-2 font-semibold text-sm">
             <AlertTriangle className="w-4 h-4 text-[var(--bt-warn)]" />
             <span>Why Did I Miss? (Friction Tags)</span>
           </div>
@@ -201,7 +385,7 @@ export function WeeklyReviewPage({
                   </div>
                   <div className="h-2 rounded-full bg-[var(--bt-surface-2)] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[var(--bt-warn)]"
+                      className="h-full rounded-full bg-[var(--bt-warn)] transition-all duration-300"
                       style={{ width: `${item.percentage}%` }}
                     />
                   </div>
@@ -211,16 +395,16 @@ export function WeeklyReviewPage({
           )}
 
           <div className="pt-3 border-t border-[var(--bt-border)] space-y-2">
-            <div className="text-xs font-medium text-[var(--bt-text-muted)]">Commitment Scoreboard</div>
+            <div className="text-xs font-semibold text-[var(--bt-text-muted)]">Commitment Scoreboard</div>
             {review.commitments.map((row) => (
               <div key={row.commitment.id} className="flex items-center justify-between text-xs">
                 <span className="truncate pr-2">{row.commitment.title}</span>
                 {row.weeklyQuota ? (
-                  <span className="font-mono shrink-0" style={{ color: row.weeklyQuota.met ? 'var(--bt-success)' : 'var(--bt-text-muted)' }}>
+                  <span className="font-mono font-semibold shrink-0" style={{ color: row.weeklyQuota.met ? 'var(--bt-success)' : 'var(--bt-text-muted)' }}>
                     {row.weeklyQuota.completed + row.weeklyQuota.partial}/{row.weeklyQuota.quota} wk
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-0.5 font-mono text-[var(--bt-warn)] shrink-0">
+                  <span className="inline-flex items-center gap-0.5 font-mono font-semibold text-[var(--bt-warn)] shrink-0">
                     <Flame className="w-3 h-3" /> {row.streak.currentStreak}d
                   </span>
                 )}
@@ -230,31 +414,64 @@ export function WeeklyReviewPage({
         </section>
       </div>
 
-      {/* Weekly Reflection Markdown Editor */}
+      {/* Weekly Reflection Markdown Editor with Write | Preview */}
       <section className="bt-card p-5 space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-medium">Weekly Reflection (Markdown Note)</h2>
+            <h2 className="text-sm font-semibold">Weekly Reflection (Markdown Note)</h2>
             <p className="text-xs text-[var(--bt-text-faint)]">
               Saved directly into your Notes archive and exported with your Obsidian vault.
             </p>
           </div>
-          <button
-            onClick={() => void handleSaveReflection()}
-            disabled={saving}
-            className="bt-btn bt-btn-primary px-3.5 py-1.5 text-xs"
-          >
-            <Save className="w-3.5 h-3.5" />
-            {saving ? 'Saving...' : 'Save Reflection'}
-          </button>
+          <div className="flex items-center gap-2">
+            <div className="inline-flex p-0.5 rounded-lg bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
+              <button
+                onClick={() => setReflectionMode('write')}
+                className="bt-btn px-2.5 py-1 text-xs rounded-md"
+                style={{
+                  backgroundColor: reflectionMode === 'write' ? 'var(--bt-surface)' : 'transparent',
+                  color: reflectionMode === 'write' ? 'var(--bt-text)' : 'var(--bt-text-faint)',
+                }}
+              >
+                <PenLine className="w-3 h-3" /> Write
+              </button>
+              <button
+                onClick={() => setReflectionMode('preview')}
+                className="bt-btn px-2.5 py-1 text-xs rounded-md"
+                style={{
+                  backgroundColor: reflectionMode === 'preview' ? 'var(--bt-surface)' : 'transparent',
+                  color: reflectionMode === 'preview' ? 'var(--bt-text)' : 'var(--bt-text-faint)',
+                }}
+              >
+                <Eye className="w-3 h-3" /> Preview
+              </button>
+            </div>
+            <button
+              onClick={() => void handleSaveReflection()}
+              disabled={saving}
+              className="bt-btn bt-btn-primary px-3.5 py-1.5 text-xs"
+            >
+              <Save className="w-3.5 h-3.5" />
+              {saving ? 'Saving...' : 'Save Reflection'}
+            </button>
+          </div>
         </div>
 
-        <textarea
-          value={reflectionBody}
-          onChange={(e) => setReflectionBody(e.target.value)}
-          rows={12}
-          className="w-full bt-input p-3.5 text-xs font-mono leading-relaxed resize-y"
-        />
+        {reflectionMode === 'write' ? (
+          <textarea
+            value={reflectionBody}
+            onChange={(e) => setReflectionBody(e.target.value)}
+            rows={12}
+            className="w-full bt-input p-3.5 text-xs font-mono leading-relaxed resize-y"
+          />
+        ) : (
+          <div className="min-h-[240px] p-4 rounded-xl border border-[var(--bt-border)] bg-[var(--bt-bg)]">
+            <MarkdownPreview
+              content={reflectionBody}
+              onToggleCheckbox={(idx) => setReflectionBody((prev) => toggleMarkdownCheckboxLine(prev, idx))}
+            />
+          </div>
+        )}
       </section>
     </div>
   );

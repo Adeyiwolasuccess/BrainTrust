@@ -1188,6 +1188,7 @@ export class BrainTrustRepository {
       overallCompletionRate,
       trackBalance,
       frictionSummary,
+      weekCheckIns,
       commitments,
       reflectionNote,
       reflectionTemplate: buildWeeklyReviewTemplate(

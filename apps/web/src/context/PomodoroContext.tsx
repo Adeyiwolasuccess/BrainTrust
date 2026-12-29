@@ -8,7 +8,7 @@ import {
   type Track,
 } from '@braintrust/shared';
 import { api } from '../lib/api.js';
-import { playChime, primeAudio } from '../lib/sound.js';
+import { playChime, playMicroSound, primeAudio } from '../lib/sound.js';
 
 const STORAGE_KEY = 'braintrust_pomodoro_v1';
 
@@ -82,10 +82,12 @@ interface PomodoroContextValue {
   draftTrackId: string | null;
   draftCommitmentId: string | null;
   draftIntention: string;
+  draftAdjustMinutes: number;
   setDraftPreset: (preset: PomodoroPreset) => void;
   setDraftTrackId: (id: string | null) => void;
   setDraftCommitmentId: (id: string | null) => void;
   setDraftIntention: (text: string) => void;
+  adjustPlannedMinutes: (deltaMinutes: number) => void;
   startFocus: (opts?: LaunchFocusOptions) => Promise<void>;
   pauseOrResume: () => void;
   openFinishLog: () => void;
@@ -137,6 +139,7 @@ export function PomodoroProvider({
   const [draftTrackId, setDraftTrackId] = useState<string | null>(null);
   const [draftCommitmentId, setDraftCommitmentId] = useState<string | null>(null);
   const [draftIntention, setDraftIntention] = useState('');
+  const [draftAdjustMinutes, setDraftAdjustMinutes] = useState(0);
   const seededDraftRef = useRef(false);
 
   useEffect(() => {
@@ -225,6 +228,29 @@ export function PomodoroProvider({
     [settings],
   );
 
+  const setDraftPresetWithReset = useCallback((preset: PomodoroPreset) => {
+    setDraftPreset(preset);
+    setDraftAdjustMinutes(0);
+  }, []);
+
+  const adjustPlannedMinutes = useCallback((deltaMinutes: number) => {
+    if (isActive) {
+      setState((prev) => {
+        const nextSeconds = Math.max(5 * 60, Math.min(180 * 60, prev.plannedSeconds + deltaMinutes * 60));
+        return { ...prev, plannedSeconds: nextSeconds, chimePlayed: prev.chimePlayed && nextSeconds <= elapsedSeconds };
+      });
+    } else {
+      const baseFocus = draftPreset === 'custom'
+        ? (settings?.customFocusMinutes ?? 45)
+        : POMODORO_PRESETS[draftPreset].focus;
+      setDraftAdjustMinutes((prev) => {
+        const target = Math.max(5, Math.min(180, baseFocus + prev + deltaMinutes));
+        return target - baseFocus;
+      });
+    }
+    if (settings?.soundEnabled !== false) playMicroSound('bump');
+  }, [isActive, elapsedSeconds, draftPreset, settings]);
+
   const startFocus = useCallback(
     async (opts?: LaunchFocusOptions) => {
       primeAudio();
@@ -236,6 +262,9 @@ export function PomodoroProvider({
       const intention = (opts?.intention !== undefined ? opts.intention : draftIntention).trim();
       const dateToUse = opts?.logicalDate ?? logicalDate ?? undefined;
 
+      if (opts?.preset && opts.preset !== draftPreset) {
+        setDraftAdjustMinutes(0);
+      }
       setDraftPreset(preset);
       setDraftTrackId(trackId);
       setDraftCommitmentId(commitmentId ?? null);
@@ -245,7 +274,10 @@ export function PomodoroProvider({
         return;
       }
 
-      const { focusMinutes, breakMinutes } = resolveDurations(preset);
+      const { focusMinutes: baseFocusMinutes, breakMinutes } = resolveDurations(preset);
+      const focusMinutes = opts?.preset && opts.preset !== draftPreset
+        ? baseFocusMinutes
+        : Math.max(5, Math.min(180, baseFocusMinutes + draftAdjustMinutes));
       const started = await api.startFocusSession({
         trackId,
         commitmentId: commitmentId ?? null,
@@ -258,6 +290,7 @@ export function PomodoroProvider({
 
       const startMs = Date.now();
       setNowMs(startMs);
+      if (settings?.soundEnabled !== false) playMicroSound('check');
       setState({
         mode: 'focus',
         paused: false,
@@ -276,7 +309,7 @@ export function PomodoroProvider({
         showFinishLog: false,
       });
     },
-    [draftPreset, draftTrackId, draftCommitmentId, draftIntention, tracks, logicalDate, resolveDurations],
+    [draftPreset, draftTrackId, draftCommitmentId, draftIntention, draftAdjustMinutes, tracks, logicalDate, settings?.soundEnabled, resolveDurations],
   );
 
   const pauseOrResume = useCallback(() => {
@@ -401,10 +434,12 @@ export function PomodoroProvider({
     draftTrackId,
     draftCommitmentId,
     draftIntention,
-    setDraftPreset,
+    draftAdjustMinutes,
+    setDraftPreset: setDraftPresetWithReset,
     setDraftTrackId,
     setDraftCommitmentId,
     setDraftIntention,
+    adjustPlannedMinutes,
     startFocus,
     pauseOrResume,
     openFinishLog,

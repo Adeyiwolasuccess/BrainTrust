@@ -420,6 +420,7 @@ export interface WeeklyReviewResponse {
   overallCompletionRate: number;
   trackBalance: TrackBalanceItem[];
   frictionSummary: FrictionSummaryItem[];
+  weekCheckIns: CheckIn[];
   commitments: CommitmentWithProgress[];
   reflectionNote: Note | null;
   reflectionTemplate: string;

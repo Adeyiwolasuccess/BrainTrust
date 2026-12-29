@@ -1,24 +1,31 @@
 import { useState } from 'react';
 import {
   DAY_LABELS,
+  type GoalStatus,
   type MetricUnit,
   type ScheduleType,
   type TodayResponse,
 } from '@braintrust/shared';
-import { Archive, Plus, Target } from 'lucide-react';
+import { Archive, CheckCircle2, Minus, PauseCircle, PlayCircle, Plus, Target } from 'lucide-react';
 import { TrackIcon } from '../components/TrackIcon.js';
 import { api } from '../lib/api.js';
+import { playMicroSound, primeAudio } from '../lib/sound.js';
 
 const COLOR_PRESETS = ['#6366F1', '#10B981', '#F59E0B', '#EC4899', '#06B6D4', '#8B5CF6'];
+const GOAL_CYCLE: GoalStatus[] = ['active', 'completed', 'paused'];
 
 export function TracksPage({
   data,
   onRefresh,
   onToast,
+  onCelebrate,
+  soundEnabled,
 }: {
   data: TodayResponse;
   onRefresh: () => void;
   onToast: (message: string) => void;
+  onCelebrate: (color?: string) => void;
+  soundEnabled: boolean;
 }) {
   // New Track form
   const [trackName, setTrackName] = useState('');
@@ -42,6 +49,29 @@ export function TracksPage({
   const [cGrace, setCGrace] = useState('1');
   const [error, setError] = useState<string | null>(null);
 
+  const handleAdjustTrackMinutes = async (trackId: string, current: number, delta: number) => {
+    primeAudio();
+    const next = Math.max(0, Math.min(10080, current + delta));
+    await api.updateTrack(trackId, { weeklyTargetMinutes: next });
+    if (soundEnabled) playMicroSound('bump');
+    onRefresh();
+  };
+
+  const handleCycleGoalStatus = async (goalId: string, current: GoalStatus, trackColor?: string) => {
+    primeAudio();
+    const idx = GOAL_CYCLE.indexOf(current);
+    const next = GOAL_CYCLE[(idx + 1) % GOAL_CYCLE.length] ?? 'active';
+    await api.updateGoal(goalId, { status: next });
+    if (next === 'completed') {
+      if (soundEnabled) playMicroSound('done');
+      onCelebrate(trackColor);
+      onToast('Goal completed!');
+    } else if (soundEnabled) {
+      playMicroSound('check');
+    }
+    onRefresh();
+  };
+
   const handleCreateTrack = async () => {
     if (!trackName.trim()) return;
     setError(null);
@@ -53,6 +83,7 @@ export function TracksPage({
         weeklyTargetMinutes: Math.max(0, Number(trackWeeklyMins) || 180),
       });
       setTrackName('');
+      if (soundEnabled) playMicroSound('check');
       onRefresh();
       onToast('Created new track.');
     } catch (err) {
@@ -72,6 +103,7 @@ export function TracksPage({
         status: 'active',
       });
       setGoalTitle('');
+      if (soundEnabled) playMicroSound('check');
       onRefresh();
       onToast('Created goal.');
     } catch (err) {
@@ -98,6 +130,7 @@ export function TracksPage({
         graceDaysPerWeek: Number(cGrace) || 0,
       });
       setCTitle('');
+      if (soundEnabled) playMicroSound('check');
       onRefresh();
       onToast('Added commitment.');
     } catch (err) {
@@ -117,11 +150,11 @@ export function TracksPage({
         <div className="text-xs text-[var(--bt-text-muted)] uppercase tracking-wider font-medium">
           Structure & Planning
         </div>
-        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight mt-1">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-1">
           Tracks, Goals & Commitments
         </h1>
         <p className="text-sm text-[var(--bt-text-muted)] mt-1">
-          Balance your 2027 pillars with scheduled habits, flexible weekly quotas, and Minimum Viable Day floors.
+          Rebalance weekly targets inline with −30m / +30m, and click any 2027 Goal pill to mark it completed.
         </p>
       </div>
 
@@ -131,23 +164,48 @@ export function TracksPage({
         </div>
       )}
 
-      {/* Tracks Overview */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      {/* Tracks Overview with inline -30m/+30m target steppers */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {data.tracks.map((track) => {
           const trackCommitments = data.commitments.filter((c) => c.track.id === track.id);
           const trackGoals = data.goals.filter((g) => g.trackId === track.id);
           return (
-            <div key={track.id} className="bt-card p-4 space-y-2.5">
+            <div
+              key={track.id}
+              className="bt-card bt-card-interactive p-4 space-y-3 relative overflow-hidden"
+              style={{ borderTop: `3px solid ${track.color}` }}
+            >
               <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2 font-medium text-sm">
+                <div className="flex items-center gap-2 font-semibold text-sm">
                   <TrackIcon name={track.icon} className="w-4 h-4" style={{ color: track.color }} />
                   <span>{track.name}</span>
                 </div>
                 <span className="w-2.5 h-2.5 rounded-full mt-1 shrink-0" style={{ backgroundColor: track.color }} />
               </div>
-              <div className="text-xs text-[var(--bt-text-muted)] space-y-0.5">
-                <div>Target: <span className="font-mono">{track.weeklyTargetMinutes}m</span> / week</div>
-                <div>{trackCommitments.length} active commitment{trackCommitments.length === 1 ? '' : 's'} · {trackGoals.length} goal{trackGoals.length === 1 ? '' : 's'}</div>
+
+              <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
+                <button
+                  onClick={() => void handleAdjustTrackMinutes(track.id, track.weeklyTargetMinutes, -30)}
+                  className="bt-chip p-1"
+                  title="Decrease weekly target by 30m"
+                >
+                  <Minus className="w-3 h-3" />
+                </button>
+                <div className="text-center">
+                  <div className="font-mono text-sm font-bold tabular-nums">{track.weeklyTargetMinutes}m</div>
+                  <div className="text-[10px] text-[var(--bt-text-faint)]">per week</div>
+                </div>
+                <button
+                  onClick={() => void handleAdjustTrackMinutes(track.id, track.weeklyTargetMinutes, 30)}
+                  className="bt-chip p-1"
+                  title="Increase weekly target by 30m"
+                >
+                  <Plus className="w-3 h-3" />
+                </button>
+              </div>
+
+              <div className="text-xs text-[var(--bt-text-muted)]">
+                {trackCommitments.length} commitment{trackCommitments.length === 1 ? '' : 's'} · {trackGoals.length} goal{trackGoals.length === 1 ? '' : 's'}
               </div>
             </div>
           );
@@ -157,7 +215,7 @@ export function TracksPage({
       {/* Existing Commitments Table */}
       <section className="bt-card overflow-hidden">
         <div className="px-4 py-3 border-b border-[var(--bt-border)] bg-[var(--bt-surface-2)]/60 flex items-center justify-between">
-          <h2 className="text-sm font-medium">Active Commitments</h2>
+          <h2 className="text-sm font-semibold">Active Commitments</h2>
           <span className="text-xs text-[var(--bt-text-faint)] font-mono">{data.commitments.length} total</span>
         </div>
         <div className="overflow-x-auto">
@@ -174,14 +232,14 @@ export function TracksPage({
             </thead>
             <tbody className="divide-y divide-[var(--bt-border)]">
               {data.commitments.map((row) => (
-                <tr key={row.commitment.id} className="hover:bg-[var(--bt-surface-2)]/40">
+                <tr key={row.commitment.id} className="hover:bg-[var(--bt-surface-2)]/50 transition-colors">
                   <td className="py-2.5 px-4 whitespace-nowrap">
-                    <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1.5 font-medium">
                       <span className="w-2 h-2 rounded-full" style={{ backgroundColor: row.track.color }} />
                       {row.track.name}
                     </span>
                   </td>
-                  <td className="py-2.5 px-4 font-medium">{row.commitment.title}</td>
+                  <td className="py-2.5 px-4 font-semibold">{row.commitment.title}</td>
                   <td className="py-2.5 px-4 text-[var(--bt-text-muted)]">
                     {row.commitment.scheduleType === 'weekly_quota'
                       ? `${row.commitment.weeklyQuotaCount}× / week`
@@ -201,7 +259,7 @@ export function TracksPage({
                         onRefresh();
                         onToast(`Archived "${row.commitment.title}".`);
                       }}
-                      className="inline-flex items-center gap-1 text-[var(--bt-text-faint)] hover:text-[var(--bt-danger)] cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[var(--bt-text-faint)] hover:text-[var(--bt-danger)] cursor-pointer transition-colors"
                       title="Archive commitment"
                     >
                       <Archive className="w-3.5 h-3.5" /> Archive
@@ -218,7 +276,7 @@ export function TracksPage({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Add Commitment */}
         <section className="lg:col-span-2 bt-card p-4 space-y-3">
-          <h2 className="text-sm font-medium flex items-center gap-1.5">
+          <h2 className="text-sm font-semibold flex items-center gap-1.5">
             <Plus className="w-4 h-4 text-[var(--bt-accent)]" /> New Commitment
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -247,7 +305,7 @@ export function TracksPage({
                       key={label}
                       type="button"
                       onClick={() => toggleDay(idx)}
-                      className="px-2.5 py-1 rounded-md text-xs border cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer transition-all"
                       style={{
                         borderColor: active ? 'var(--bt-accent)' : 'var(--bt-border)',
                         backgroundColor: active ? 'var(--bt-accent-soft)' : 'transparent',
@@ -320,7 +378,7 @@ export function TracksPage({
         {/* Add Track & Goal stacked */}
         <div className="space-y-4">
           <section className="bt-card p-4 space-y-2.5">
-            <h2 className="text-sm font-medium">New Track</h2>
+            <h2 className="text-sm font-semibold">New Track</h2>
             <input
               value={trackName}
               onChange={(e) => setTrackName(e.target.value)}
@@ -333,7 +391,7 @@ export function TracksPage({
                   <button
                     key={c}
                     onClick={() => setTrackColor(c)}
-                    className="w-5 h-5 rounded-full cursor-pointer"
+                    className="w-5 h-5 rounded-full cursor-pointer transition-transform hover:scale-110"
                     style={{
                       backgroundColor: c,
                       outline: trackColor === c ? '2px solid var(--bt-text)' : 'none',
@@ -356,7 +414,7 @@ export function TracksPage({
           </section>
 
           <section className="bt-card p-4 space-y-2.5">
-            <h2 className="text-sm font-medium flex items-center gap-1.5">
+            <h2 className="text-sm font-semibold flex items-center gap-1.5">
               <Target className="w-4 h-4 text-[var(--bt-success)]" /> New 2027 Goal
             </h2>
             <select value={goalTrackId} onChange={(e) => setGoalTrackId(e.target.value)} className="bt-input w-full px-2.5 py-1.5 text-xs">
@@ -383,20 +441,49 @@ export function TracksPage({
         </div>
       </div>
 
-      {/* Active Goals List */}
+      {/* Interactive 2027 Goals List */}
       <section className="bt-card p-4 space-y-3">
-        <h2 className="text-sm font-medium">Active Goals</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold">2027 Goals</h2>
+          <span className="text-[11px] text-[var(--bt-text-faint)]">Click status pill to cycle Active → Completed → Paused</span>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {data.goals.map((g) => {
             const track = data.tracks.find((t) => t.id === g.trackId);
+            const StatusIcon = g.status === 'completed'
+              ? CheckCircle2
+              : g.status === 'paused'
+                ? PauseCircle
+                : PlayCircle;
+            const statusColor = g.status === 'completed'
+              ? 'var(--bt-success)'
+              : g.status === 'paused'
+                ? 'var(--bt-warn)'
+                : 'var(--bt-accent)';
             return (
-              <div key={g.id} className="bt-card-subtle p-3 space-y-1.5">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span style={{ color: track?.color ?? 'var(--bt-text-muted)' }}>{track?.name ?? 'Track'}</span>
-                  {g.targetDate && <span className="font-mono text-[var(--bt-text-faint)]">{g.targetDate}</span>}
+              <div key={g.id} className="bt-card-subtle p-3.5 space-y-2 hover:border-[var(--bt-border-strong)]">
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="font-semibold" style={{ color: track?.color ?? 'var(--bt-text-muted)' }}>
+                    {track?.name ?? 'Track'}
+                  </span>
+                  <button
+                    onClick={() => void handleCycleGoalStatus(g.id, g.status, track?.color)}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold capitalize border cursor-pointer transition-all hover:scale-105"
+                    style={{
+                      color: statusColor,
+                      borderColor: statusColor,
+                      backgroundColor: 'var(--bt-surface)',
+                    }}
+                    title="Click to cycle goal status"
+                  >
+                    <StatusIcon className="w-3 h-3" /> {g.status}
+                  </button>
                 </div>
-                <div className="text-sm font-medium">{g.title}</div>
+                <div className={`text-sm font-semibold ${g.status === 'completed' ? 'line-through text-[var(--bt-text-faint)]' : ''}`}>
+                  {g.title}
+                </div>
                 {g.description && <div className="text-xs text-[var(--bt-text-faint)]">{g.description}</div>}
+                {g.targetDate && <div className="font-mono text-[10px] text-[var(--bt-text-faint)]">Target: {g.targetDate}</div>}
               </div>
             );
           })}

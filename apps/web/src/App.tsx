@@ -1,20 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Settings, TodayResponse } from '@braintrust/shared';
+import type { Settings, Theme, TodayResponse } from '@braintrust/shared';
 import {
   CalendarCheck2,
   FileText,
   Layers,
   Menu,
+  Moon,
   Scale,
   Settings as SettingsIcon,
   Sparkles,
+  Sun,
   Timer,
   X,
 } from 'lucide-react';
+import { CelebrationBurst, type BurstEvent } from './components/CelebrationBurst.js';
 import { PomodoroBar } from './components/PomodoroBar.js';
 import { QuickCaptureModal } from './components/QuickCaptureModal.js';
 import { PomodoroProvider, usePomodoro } from './context/PomodoroContext.js';
 import { api } from './lib/api.js';
+import { playMicroSound, primeAudio } from './lib/sound.js';
 import { FocusPage } from './pages/FocusPage.js';
 import { NotesPage } from './pages/NotesPage.js';
 import { SettingsExportPage } from './pages/SettingsExportPage.js';
@@ -24,145 +28,265 @@ import { WeeklyReviewPage } from './pages/WeeklyReviewPage.js';
 
 type RouteId = 'today' | 'focus' | 'tracks' | 'review' | 'notes' | 'settings';
 
-const NAV_ITEMS: Array<{ id: RouteId; label: string; icon: typeof CalendarCheck2 }> = [
-  { id: 'today', label: 'Today', icon: CalendarCheck2 },
-  { id: 'focus', label: 'Focus Timer', icon: Timer },
-  { id: 'tracks', label: 'Tracks & Goals', icon: Layers },
-  { id: 'review', label: 'Weekly Review', icon: Scale },
-  { id: 'notes', label: 'Notes', icon: FileText },
-  { id: 'settings', label: 'Settings & Export', icon: SettingsIcon },
+const NAV_ITEMS: Array<{ id: RouteId; label: string; icon: typeof CalendarCheck2; shortcut: string }> = [
+  { id: 'today', label: 'Today', icon: CalendarCheck2, shortcut: '1' },
+  { id: 'focus', label: 'Focus Timer', icon: Timer, shortcut: '2' },
+  { id: 'tracks', label: 'Tracks & Goals', icon: Layers, shortcut: '3' },
+  { id: 'review', label: 'Weekly Review', icon: Scale, shortcut: '4' },
+  { id: 'notes', label: 'Notes', icon: FileText, shortcut: '5' },
+  { id: 'settings', label: 'Settings & Export', icon: SettingsIcon, shortcut: '6' },
 ];
+
+function applyDomTheme(theme: Theme): void {
+  const isDark = theme === 'dark';
+  document.documentElement.classList.toggle('dark', isDark);
+  try {
+    localStorage.setItem('braintrust_theme', theme);
+  } catch {
+    // ignore storage quota errors
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute('content', isDark ? '#090b11' : '#f7f9fc');
+  }
+}
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+}
 
 function ShellInner({
   data,
+  theme,
+  onToggleTheme,
   onRefresh,
   onSettingsUpdated,
   onToast,
+  onCelebrate,
 }: {
   data: TodayResponse;
+  theme: Theme;
+  onToggleTheme: (next?: Theme) => void;
   onRefresh: () => void;
   onSettingsUpdated: (next: Settings) => void;
   onToast: (message: string) => void;
+  onCelebrate: (color?: string) => void;
 }) {
   const [route, setRoute] = useState<RouteId>('today');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [captureOpen, setCaptureOpen] = useState(false);
+  const [zenMode, setZenMode] = useState(false);
   const { isActive, isOvertime, remainingSeconds, overtimeSeconds, formatClock } = usePomodoro();
 
-  // Global Ctrl+K / Cmd+K Quick Capture shortcut
+  // Global keyboard shortcuts: Ctrl+K (Capture), Alt+T (Theme), 1-6 (Nav), Esc (exit Zen)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCaptureOpen((prev) => !prev);
+        return;
+      }
+      if (e.altKey && e.key.toLowerCase() === 't') {
+        e.preventDefault();
+        onToggleTheme();
+        return;
+      }
+      if (e.key === 'Escape' && zenMode && !captureOpen) {
+        setZenMode(false);
+        return;
+      }
+      if (!captureOpen && !e.ctrlKey && !e.metaKey && !e.altKey && !isEditableTarget(e.target)) {
+        const match = NAV_ITEMS.find((item) => item.shortcut === e.key);
+        if (match) {
+          e.preventDefault();
+          setRoute(match.id);
+          setMobileMenuOpen(false);
+          if (match.id !== 'focus') setZenMode(false);
+        }
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, []);
+  }, [captureOpen, zenMode, onToggleTheme]);
 
   const navigate = (next: RouteId) => {
     setRoute(next);
     setMobileMenuOpen(false);
+    if (next !== 'focus') setZenMode(false);
   };
 
+  const hideChrome = zenMode && route === 'focus';
+
   return (
-    <div className="min-h-screen flex bg-[var(--bt-bg)] text-[var(--bt-text)]">
+    <div className="min-h-screen flex bt-app-bg text-[var(--bt-text)]">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex md:flex-col w-60 shrink-0 border-r border-[var(--bt-border)] bg-[var(--bt-surface)]">
-        <div className="p-4 flex items-center gap-2.5 border-b border-[var(--bt-border)]">
-          <img src="/icon.svg" alt="BrainTrust" className="w-7 h-7 rounded-lg" />
-          <div>
-            <div className="text-sm font-semibold tracking-tight leading-none">BrainTrust</div>
-            <div className="text-[11px] text-[var(--bt-text-faint)] mt-0.5">2027 Command Center</div>
+      {!hideChrome && (
+        <aside className="hidden md:flex md:flex-col w-64 shrink-0 border-r border-[var(--bt-border)] bt-glass sticky top-0 h-screen">
+          <div className="p-4 flex items-center gap-3 border-b border-[var(--bt-border)]">
+            <div className="p-1 rounded-xl bg-gradient-to-br from-indigo-500/20 to-emerald-500/15 border border-[var(--bt-border)]">
+              <img src="/icon.svg" alt="BrainTrust" className="w-6 h-6 rounded-md" />
+            </div>
+            <div>
+              <div className="text-sm font-bold tracking-tight leading-none">BrainTrust</div>
+              <div className="text-[11px] text-[var(--bt-text-faint)] mt-0.5">2027 Command Center</div>
+            </div>
           </div>
-        </div>
 
-        <div className="p-3">
-          <button
-            onClick={() => setCaptureOpen(true)}
-            className="w-full bt-btn bt-btn-ghost justify-between px-3 py-2 text-xs text-[var(--bt-text-muted)]"
-          >
-            <span className="flex items-center gap-2">
-              <Sparkles className="w-3.5 h-3.5 text-[var(--bt-accent)]" />
-              Quick Capture
-            </span>
-            <kbd className="bt-kbd">Ctrl K</kbd>
-          </button>
-        </div>
+          <div className="p-3">
+            <button
+              onClick={() => setCaptureOpen(true)}
+              className="w-full bt-btn bt-btn-ghost justify-between px-3 py-2 text-xs text-[var(--bt-text-muted)] bg-[var(--bt-surface)]/70"
+            >
+              <span className="flex items-center gap-2">
+                <Sparkles className="w-3.5 h-3.5 text-[var(--bt-accent)]" />
+                Quick Capture
+              </span>
+              <kbd className="bt-kbd">Ctrl K</kbd>
+            </button>
+          </div>
 
-        <nav className="px-2.5 space-y-0.5 flex-1">
-          {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-            const active = route === id;
-            return (
-              <button
-                key={id}
-                onClick={() => navigate(id)}
-                className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer"
-                style={{
-                  backgroundColor: active ? 'var(--bt-accent-soft)' : 'transparent',
-                  color: active ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
-                  fontWeight: active ? 500 : 400,
-                }}
-              >
-                <span className="flex items-center gap-2.5">
-                  <Icon className="w-4 h-4" />
-                  <span>{label}</span>
-                </span>
-                {id === 'focus' && isActive && (
-                  <span
-                    className="font-mono text-[11px] tabular-nums"
-                    style={{ color: isOvertime ? 'var(--bt-warn)' : 'var(--bt-success)' }}
-                  >
-                    {isOvertime ? `+${formatClock(overtimeSeconds)}` : formatClock(remainingSeconds)}
+          <nav className="px-2.5 space-y-1 flex-1 overflow-y-auto">
+            {NAV_ITEMS.map(({ id, label, icon: Icon, shortcut }) => {
+              const active = route === id;
+              return (
+                <button
+                  key={id}
+                  onClick={() => navigate(id)}
+                  className="group w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-sm transition-all cursor-pointer relative"
+                  style={{
+                    backgroundColor: active ? 'var(--bt-accent-soft)' : 'transparent',
+                    color: active ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
+                    fontWeight: active ? 600 : 500,
+                  }}
+                >
+                  {active && (
+                    <span
+                      className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full"
+                      style={{ background: 'linear-gradient(180deg, var(--bt-accent), var(--bt-accent-2))' }}
+                    />
+                  )}
+                  <span className="flex items-center gap-2.5 pl-1">
+                    <Icon className="w-4 h-4 transition-transform group-hover:scale-110" />
+                    <span>{label}</span>
                   </span>
+                  {id === 'focus' && isActive ? (
+                    <span
+                      className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold tabular-nums"
+                      style={{ color: isOvertime ? 'var(--bt-warn)' : 'var(--bt-success)' }}
+                    >
+                      <span
+                        className="w-1.5 h-1.5 rounded-full bt-pulse-dot"
+                        style={{ backgroundColor: isOvertime ? 'var(--bt-warn)' : 'var(--bt-success)' }}
+                      />
+                      {isOvertime ? `+${formatClock(overtimeSeconds)}` : formatClock(remainingSeconds)}
+                    </span>
+                  ) : (
+                    <kbd className="bt-kbd opacity-0 group-hover:opacity-100 transition-opacity">{shortcut}</kbd>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* White / Dark Mode Segmented Switch + Day Info */}
+          <div className="p-3 border-t border-[var(--bt-border)] space-y-3">
+            <div
+              className="grid grid-cols-2 p-1 rounded-xl bg-[var(--bt-surface-2)] border border-[var(--bt-border)]"
+              role="group"
+              aria-label="Color theme"
+            >
+              <button
+                onClick={() => onToggleTheme('light')}
+                className="bt-btn py-1.5 text-xs rounded-lg"
+                style={{
+                  backgroundColor: theme === 'light' ? 'var(--bt-surface)' : 'transparent',
+                  color: theme === 'light' ? 'var(--bt-text)' : 'var(--bt-text-faint)',
+                  boxShadow: theme === 'light' ? '0 1px 4px rgba(15,23,42,0.12)' : 'none',
+                }}
+                title="Switch to White Mode (Alt+T)"
+              >
+                <Sun className="w-3.5 h-3.5 text-amber-500" />
+                White
+              </button>
+              <button
+                onClick={() => onToggleTheme('dark')}
+                className="bt-btn py-1.5 text-xs rounded-lg"
+                style={{
+                  backgroundColor: theme === 'dark' ? 'var(--bt-surface)' : 'transparent',
+                  color: theme === 'dark' ? 'var(--bt-text)' : 'var(--bt-text-faint)',
+                  boxShadow: theme === 'dark' ? '0 1px 4px rgba(0,0,0,0.45)' : 'none',
+                }}
+                title="Switch to Dark Mode (Alt+T)"
+              >
+                <Moon className="w-3.5 h-3.5 text-indigo-400" />
+                Dark
+              </button>
+            </div>
+
+            <div className="px-1 text-[11px] text-[var(--bt-text-faint)] space-y-1">
+              <div className="flex justify-between">
+                <span>Logical Day</span>
+                <span className="font-mono font-medium">{data.logicalDate}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Rollover · Theme</span>
+                <span className="font-mono">
+                  {String(data.settings.dayRolloverHour).padStart(2, '0')}:00 · Alt+T
+                </span>
+              </div>
+            </div>
+          </div>
+        </aside>
+      )}
+
+      {/* Main Column */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {!hideChrome && (
+          <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 border-b border-[var(--bt-border)] bt-glass">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                className="p-1.5 rounded-lg hover:bg-[var(--bt-surface-2)] cursor-pointer"
+                aria-label="Toggle navigation"
+              >
+                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </button>
+              <img src="/icon.svg" alt="BrainTrust" className="w-6 h-6 rounded" />
+              <span className="font-bold text-sm tracking-tight">BrainTrust</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => onToggleTheme()}
+                className="bt-btn bt-btn-ghost p-2"
+                title={theme === 'dark' ? 'Switch to White Mode' : 'Switch to Dark Mode'}
+                aria-label="Toggle White or Dark Mode"
+              >
+                {theme === 'dark' ? (
+                  <Sun className="w-4 h-4 text-amber-400" />
+                ) : (
+                  <Moon className="w-4 h-4 text-indigo-600" />
                 )}
               </button>
-            );
-          })}
-        </nav>
+              <button
+                onClick={() => setCaptureOpen(true)}
+                className="bt-btn bt-btn-ghost px-2.5 py-1.5 text-xs"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[var(--bt-accent)]" />
+                Capture
+              </button>
+            </div>
+          </header>
+        )}
 
-        <div className="p-3.5 border-t border-[var(--bt-border)] text-[11px] text-[var(--bt-text-faint)] space-y-1">
-          <div className="flex justify-between">
-            <span>Logical Day</span>
-            <span className="font-mono">{data.logicalDate}</span>
-          </div>
-          <div className="flex justify-between">
-            <span>Rollover</span>
-            <span className="font-mono">{String(data.settings.dayRolloverHour).padStart(2, '0')}:00</span>
-          </div>
-        </div>
-      </aside>
-
-      {/* Mobile Header + Drawer */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 border-b border-[var(--bt-border)] bg-[var(--bt-surface)]/95 backdrop-blur">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="p-1.5 rounded-md hover:bg-[var(--bt-surface-2)] cursor-pointer"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-            <img src="/icon.svg" alt="BrainTrust" className="w-6 h-6 rounded" />
-            <span className="font-semibold text-sm">BrainTrust</span>
-          </div>
-          <button
-            onClick={() => setCaptureOpen(true)}
-            className="bt-btn bt-btn-ghost px-2.5 py-1.5 text-xs"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[var(--bt-accent)]" />
-            Capture
-          </button>
-        </header>
-
-        {mobileMenuOpen && (
-          <div className="md:hidden border-b border-[var(--bt-border)] bg-[var(--bt-surface)] p-2 grid grid-cols-2 gap-1.5">
+        {!hideChrome && mobileMenuOpen && (
+          <div className="md:hidden border-b border-[var(--bt-border)] bg-[var(--bt-surface)] p-2.5 grid grid-cols-2 gap-1.5 bt-page-in">
             {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 onClick={() => navigate(id)}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs cursor-pointer"
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium cursor-pointer"
                 style={{
                   backgroundColor: route === id ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
                   color: route === id ? 'var(--bt-accent)' : 'var(--bt-text)',
@@ -175,34 +299,63 @@ function ShellInner({
           </div>
         )}
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto pb-24">
-          {route === 'today' && (
-            <TodayPage
-              data={data}
-              onRefresh={onRefresh}
-              onGoToFocus={() => navigate('focus')}
-              onToast={onToast}
-            />
-          )}
-          {route === 'focus' && (
-            <FocusPage data={data} onRefresh={onRefresh} onToast={onToast} />
-          )}
-          {route === 'tracks' && (
-            <TracksPage data={data} onRefresh={onRefresh} onToast={onToast} />
-          )}
-          {route === 'review' && (
-            <WeeklyReviewPage logicalDate={data.logicalDate} onToast={onToast} />
-          )}
-          {route === 'notes' && (
-            <NotesPage tracks={data.tracks} onToast={onToast} />
-          )}
-          {route === 'settings' && (
-            <SettingsExportPage
-              settings={data.settings}
-              onSettingsUpdated={onSettingsUpdated}
-              onToast={onToast}
-            />
-          )}
+        <main
+          className={`flex-1 w-full mx-auto ${
+            hideChrome
+              ? 'p-4 sm:p-8 flex items-center justify-center min-h-screen'
+              : 'p-4 sm:p-6 lg:p-8 max-w-7xl pb-24'
+          }`}
+        >
+          <div key={route} className="bt-page-in w-full">
+            {route === 'today' && (
+              <TodayPage
+                data={data}
+                onRefresh={onRefresh}
+                onGoToFocus={() => navigate('focus')}
+                onToast={onToast}
+                onCelebrate={onCelebrate}
+                soundEnabled={data.settings.soundEnabled}
+              />
+            )}
+            {route === 'focus' && (
+              <FocusPage
+                data={data}
+                zenMode={zenMode}
+                onToggleZen={() => setZenMode((prev) => !prev)}
+                onRefresh={onRefresh}
+                onToast={onToast}
+                onCelebrate={onCelebrate}
+              />
+            )}
+            {route === 'tracks' && (
+              <TracksPage
+                data={data}
+                onRefresh={onRefresh}
+                onToast={onToast}
+                onCelebrate={onCelebrate}
+                soundEnabled={data.settings.soundEnabled}
+              />
+            )}
+            {route === 'review' && (
+              <WeeklyReviewPage
+                logicalDate={data.logicalDate}
+                onToast={onToast}
+                onCelebrate={onCelebrate}
+                soundEnabled={data.settings.soundEnabled}
+              />
+            )}
+            {route === 'notes' && (
+              <NotesPage tracks={data.tracks} onToast={onToast} />
+            )}
+            {route === 'settings' && (
+              <SettingsExportPage
+                settings={{ ...data.settings, theme }}
+                onThemePreview={onToggleTheme}
+                onSettingsUpdated={onSettingsUpdated}
+                onToast={onToast}
+              />
+            )}
+          </div>
         </main>
       </div>
 
@@ -217,6 +370,7 @@ function ShellInner({
         tracks={data.tracks}
         logicalDate={data.logicalDate}
         onCaptured={(msg) => {
+          if (data.settings.soundEnabled) playMicroSound('check');
           onRefresh();
           onToast(msg);
         }}
@@ -227,12 +381,30 @@ function ShellInner({
 
 export function App() {
   const [data, setData] = useState<TodayResponse | null>(null);
+  const [theme, setTheme] = useState<Theme>(() => {
+    try {
+      return localStorage.getItem('braintrust_theme') === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [burst, setBurst] = useState<BurstEvent | null>(null);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
   }, []);
+
+  const triggerCelebrate = useCallback((color?: string) => {
+    setBurst({ id: Date.now() + Math.random(), color });
+  }, []);
+
+  useEffect(() => {
+    if (!burst) return;
+    const t = window.setTimeout(() => setBurst(null), 820);
+    return () => window.clearTimeout(t);
+  }, [burst]);
 
   useEffect(() => {
     if (!toast) return;
@@ -245,7 +417,17 @@ export function App() {
       const res = await api.getToday();
       setData(res);
       setError(null);
-      document.documentElement.classList.toggle('dark', res.settings.theme === 'dark');
+      let savedLocal: string | null = null;
+      try {
+        savedLocal = localStorage.getItem('braintrust_theme');
+      } catch {
+        // ignore
+      }
+      const resolvedTheme: Theme = savedLocal === 'light' || savedLocal === 'dark'
+        ? savedLocal
+        : res.settings.theme;
+      setTheme(resolvedTheme);
+      applyDomTheme(resolvedTheme);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to reach BrainTrust API');
     }
@@ -255,14 +437,31 @@ export function App() {
     void refresh();
   }, [refresh]);
 
+  const handleToggleTheme = useCallback(
+    (explicit?: Theme) => {
+      primeAudio();
+      const next: Theme = explicit ?? (theme === 'dark' ? 'light' : 'dark');
+      setTheme(next);
+      applyDomTheme(next);
+      setData((prev) => (prev ? { ...prev, settings: { ...prev.settings, theme: next } } : prev));
+      if (data?.settings.soundEnabled !== false) {
+        playMicroSound('toggle');
+      }
+      api.updateSettings({ theme: next }).catch(() => {});
+      showToast(next === 'light' ? 'Switched to White Mode' : 'Switched to Dark Mode');
+    },
+    [theme, data?.settings.soundEnabled, showToast],
+  );
+
   const handleSettingsUpdated = useCallback((next: Settings) => {
-    document.documentElement.classList.toggle('dark', next.theme === 'dark');
+    setTheme(next.theme);
+    applyDomTheme(next.theme);
     void refresh();
   }, [refresh]);
 
   if (error && !data) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6">
+      <div className="min-h-screen flex items-center justify-center p-6 bt-app-bg">
         <div className="bt-card max-w-md w-full p-6 space-y-3 text-center">
           <h1 className="text-lg font-semibold">Cannot reach BrainTrust API</h1>
           <p className="text-sm text-[var(--bt-text-muted)]">{error}</p>
@@ -279,8 +478,11 @@ export function App() {
 
   if (!data) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-sm text-[var(--bt-text-muted)]">
-        Loading BrainTrust...
+      <div className="min-h-screen flex items-center justify-center text-sm text-[var(--bt-text-muted)] bt-app-bg">
+        <div className="flex items-center gap-3">
+          <span className="w-2.5 h-2.5 rounded-full bg-[var(--bt-accent)] bt-pulse-dot" />
+          Loading BrainTrust...
+        </div>
       </div>
     );
   }
@@ -295,13 +497,25 @@ export function App() {
     >
       <ShellInner
         data={data}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
         onRefresh={() => void refresh()}
         onSettingsUpdated={handleSettingsUpdated}
         onToast={showToast}
+        onCelebrate={triggerCelebrate}
       />
 
+      <CelebrationBurst burst={burst} />
+
       {toast && (
-        <div className="fixed top-4 right-4 z-50 bt-card px-4 py-2.5 text-xs font-medium shadow-xl border-[var(--bt-accent)]">
+        <div
+          className="fixed top-4 right-4 z-50 bt-card bt-glass px-4 py-2.5 text-xs font-semibold bt-page-in flex items-center gap-2"
+          style={{
+            borderColor: 'var(--bt-accent)',
+            boxShadow: 'var(--bt-shadow-pop)',
+          }}
+        >
+          <span className="w-2 h-2 rounded-full bg-[var(--bt-accent)]" />
           {toast}
         </div>
       )}

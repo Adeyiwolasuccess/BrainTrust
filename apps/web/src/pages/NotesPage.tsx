@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   countWords,
   extractWikilinks,
@@ -8,7 +8,22 @@ import {
   type NoteType,
   type Track,
 } from '@braintrust/shared';
-import { FileText, Link2, Plus, Save, Search, Trash2 } from 'lucide-react';
+import {
+  Bold,
+  CheckSquare,
+  Code2,
+  Columns2,
+  Eye,
+  FileText,
+  Heading2,
+  Link2,
+  PenLine,
+  Plus,
+  Save,
+  Search,
+  Trash2,
+} from 'lucide-react';
+import { MarkdownPreview, toggleMarkdownCheckboxLine } from '../components/MarkdownPreview.js';
 import { api } from '../lib/api.js';
 
 const TYPE_OPTIONS: Array<{ value: '' | NoteType; label: string }> = [
@@ -19,6 +34,8 @@ const TYPE_OPTIONS: Array<{ value: '' | NoteType; label: string }> = [
   { value: 'writing_draft', label: 'Writing' },
   { value: 'weekly_review', label: 'Reviews' },
 ];
+
+type EditorViewMode = 'write' | 'split' | 'preview';
 
 export function NotesPage({
   tracks,
@@ -32,6 +49,7 @@ export function NotesPage({
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'' | NoteType>('');
   const [trackFilter, setTrackFilter] = useState('');
+  const [viewMode, setViewMode] = useState<EditorViewMode>('split');
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [backlinks, setBacklinks] = useState<NoteBacklink[]>([]);
@@ -41,7 +59,8 @@ export function NotesPage({
   const [draftTags, setDraftTags] = useState('');
   const [draftBody, setDraftBody] = useState('');
   const [dirty, setDirty] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [saveState, setSaveState] = useState<'saved' | 'saving' | 'dirty'>('saved');
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const loadList = useCallback(async () => {
     const [filtered, full] = await Promise.all([
@@ -82,6 +101,7 @@ export function NotesPage({
       setDraftBody(res.note.body);
       setBacklinks(res.backlinks);
       setDirty(false);
+      setSaveState('saved');
     }).catch(() => {});
     return () => {
       cancelled = true;
@@ -91,9 +111,9 @@ export function NotesPage({
   const liveWordCount = useMemo(() => countWords(draftBody), [draftBody]);
   const outgoingLinks = useMemo(() => extractWikilinks(draftBody), [draftBody]);
 
-  const handleSave = async () => {
+  const persistNote = useCallback(async (overrideBody?: string, silent = false) => {
     if (!selectedId) return;
-    setSaving(true);
+    setSaveState('saving');
     try {
       const tags = draftTags
         .split(',')
@@ -104,16 +124,40 @@ export function NotesPage({
         type: draftType,
         trackId: draftTrackId || null,
         tags,
-        body: draftBody,
+        body: overrideBody ?? draftBody,
       });
       setDirty(false);
+      setSaveState('saved');
       await loadList();
       const updated = await api.getNote(selectedId);
       setBacklinks(updated.backlinks);
-      onToast('Note saved.');
-    } finally {
-      setSaving(false);
+      if (!silent) onToast('Note saved.');
+    } catch {
+      setSaveState('dirty');
     }
+  }, [selectedId, draftTags, draftTitle, draftType, draftTrackId, draftBody, loadList, onToast]);
+
+  // Debounced auto-save (900ms)
+  useEffect(() => {
+    if (!dirty || !selectedId) return;
+    setSaveState('dirty');
+    const timer = window.setTimeout(() => {
+      void persistNote(undefined, true);
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [dirty, selectedId, draftTitle, draftType, draftTrackId, draftTags, draftBody, persistNote]);
+
+  const insertSnippet = (snippet: string) => {
+    if (viewMode === 'preview') setViewMode('split');
+    setDraftBody((prev) => `${prev}${prev.endsWith('\n') || !prev ? '' : '\n'}${snippet}`);
+    setDirty(true);
+    window.setTimeout(() => textareaRef.current?.focus(), 20);
+  };
+
+  const handleToggleCheckbox = async (lineIndex: number) => {
+    const nextBody = toggleMarkdownCheckboxLine(draftBody, lineIndex);
+    setDraftBody(nextBody);
+    await persistNote(nextBody, true);
   };
 
   const handleCreateNote = async (title = 'Untitled Note') => {
@@ -157,7 +201,7 @@ export function NotesPage({
           <div className="text-xs text-[var(--bt-text-muted)] uppercase tracking-wider font-medium">
             Digital Brain (Obsidian × Notion)
           </div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-1">
             Notes & Wikilinks
           </h1>
         </div>
@@ -187,7 +231,7 @@ export function NotesPage({
               <button
                 key={opt.label}
                 onClick={() => setTypeFilter(opt.value)}
-                className="px-2.5 py-1.5 rounded-md text-xs border cursor-pointer"
+                className="px-2.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-all"
                 style={{
                   borderColor: active ? 'var(--bt-accent)' : 'var(--bt-border)',
                   backgroundColor: active ? 'var(--bt-accent-soft)' : 'transparent',
@@ -212,14 +256,14 @@ export function NotesPage({
       </div>
 
       {/* Split Pane */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[540px]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[560px]">
         {/* Left List */}
-        <aside className="lg:col-span-4 bt-card overflow-hidden flex flex-col">
+        <aside className="lg:col-span-3 bt-card overflow-hidden flex flex-col">
           <div className="px-3 py-2 border-b border-[var(--bt-border)] text-[11px] text-[var(--bt-text-faint)] font-mono flex justify-between">
             <span>{notes.length} note{notes.length === 1 ? '' : 's'}</span>
-            <span>FTS5 indexed</span>
+            <span>FTS5</span>
           </div>
-          <div className="overflow-y-auto divide-y divide-[var(--bt-border)] flex-1 max-h-[600px]">
+          <div className="overflow-y-auto divide-y divide-[var(--bt-border)] flex-1 max-h-[620px]">
             {notes.length === 0 ? (
               <div className="p-6 text-center text-xs text-[var(--bt-text-faint)]">
                 No matching notes yet.
@@ -232,11 +276,14 @@ export function NotesPage({
                   <button
                     key={n.id}
                     onClick={() => setSelectedId(n.id)}
-                    className="w-full text-left p-3 transition-colors cursor-pointer"
+                    className="w-full text-left p-3 transition-colors cursor-pointer relative"
                     style={{
                       backgroundColor: active ? 'var(--bt-accent-soft)' : 'transparent',
                     }}
                   >
+                    {active && (
+                      <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-[var(--bt-accent)]" />
+                    )}
                     <div className="flex items-start justify-between gap-2">
                       <span className="text-sm font-medium truncate">{n.title}</span>
                       <span className="text-[10px] font-mono text-[var(--bt-text-faint)] shrink-0">
@@ -254,8 +301,8 @@ export function NotesPage({
           </div>
         </aside>
 
-        {/* Right Editor */}
-        <section className="lg:col-span-8 bt-card p-4 flex flex-col gap-3">
+        {/* Right Editor / Split / Live Preview */}
+        <section className="lg:col-span-9 bt-card p-4 flex flex-col gap-3">
           {!selectedId ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center text-[var(--bt-text-faint)] gap-2 py-16">
               <FileText className="w-8 h-8 opacity-40" />
@@ -270,17 +317,20 @@ export function NotesPage({
                     setDraftTitle(e.target.value);
                     setDirty(true);
                   }}
-                  className="bt-input flex-1 px-3 py-2 text-base font-semibold"
+                  className="bt-input flex-1 px-3 py-2 text-base font-bold"
                   placeholder="Note title"
                 />
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-[11px] font-mono text-[var(--bt-text-faint)] hidden sm:inline">
+                    {saveState === 'saving' ? 'Saving...' : saveState === 'dirty' ? 'Edited' : 'Saved ✓'}
+                  </span>
                   <button
-                    onClick={() => void handleSave()}
-                    disabled={!dirty || saving}
+                    onClick={() => void persistNote()}
+                    disabled={!dirty || saveState === 'saving'}
                     className="bt-btn bt-btn-primary px-3.5 py-2 text-xs"
                   >
                     <Save className="w-3.5 h-3.5" />
-                    {saving ? 'Saving...' : dirty ? 'Save' : 'Saved'}
+                    {saveState === 'saving' ? 'Saving...' : dirty ? 'Save' : 'Saved'}
                   </button>
                   <button
                     onClick={() => void handleDelete()}
@@ -329,22 +379,78 @@ export function NotesPage({
                 />
               </div>
 
-              <textarea
-                value={draftBody}
-                onChange={(e) => {
-                  setDraftBody(e.target.value);
-                  setDirty(true);
-                }}
-                onKeyDown={(e) => {
-                  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
-                    e.preventDefault();
-                    void handleSave();
-                  }
-                }}
-                rows={16}
-                className="w-full flex-1 bt-input p-3.5 text-sm font-mono leading-relaxed resize-y"
-                placeholder="Write Markdown... Link ideas with [[Another Note]]."
-              />
+              {/* View Mode Switcher + Format Toolbar */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex p-0.5 rounded-lg bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
+                  {([
+                    { id: 'write', label: 'Write', Icon: PenLine },
+                    { id: 'split', label: 'Split', Icon: Columns2 },
+                    { id: 'preview', label: 'Preview', Icon: Eye },
+                  ] as const).map(({ id, label, Icon }) => (
+                    <button
+                      key={id}
+                      onClick={() => setViewMode(id)}
+                      className="bt-btn px-2.5 py-1 text-xs rounded-md"
+                      style={{
+                        backgroundColor: viewMode === id ? 'var(--bt-surface)' : 'transparent',
+                        color: viewMode === id ? 'var(--bt-text)' : 'var(--bt-text-faint)',
+                      }}
+                    >
+                      <Icon className="w-3 h-3" /> {label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <button onClick={() => insertSnippet('## ')} className="bt-chip px-2 py-1 text-[11px]" title="Heading">
+                    <Heading2 className="w-3 h-3" />
+                  </button>
+                  <button onClick={() => insertSnippet('**bold text**')} className="bt-chip px-2 py-1 text-[11px]" title="Bold">
+                    <Bold className="w-3 h-3" />
+                  </button>
+                  <button onClick={() => insertSnippet('- [ ] ')} className="bt-chip px-2 py-1 text-[11px]" title="Checklist">
+                    <CheckSquare className="w-3 h-3" />
+                  </button>
+                  <button onClick={() => insertSnippet('```\n\n```\n')} className="bt-chip px-2 py-1 text-[11px]" title="Code block">
+                    <Code2 className="w-3 h-3" />
+                  </button>
+                  <button onClick={() => insertSnippet('[[Linked Note]]')} className="bt-chip px-2 py-1 text-[11px]" title="Wikilink">
+                    <Link2 className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Editor Body */}
+              <div className={`flex-1 grid gap-3 min-h-[380px] ${viewMode === 'split' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
+                {(viewMode === 'write' || viewMode === 'split') && (
+                  <textarea
+                    ref={textareaRef}
+                    value={draftBody}
+                    onChange={(e) => {
+                      setDraftBody(e.target.value);
+                      setDirty(true);
+                    }}
+                    onKeyDown={(e) => {
+                      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+                        e.preventDefault();
+                        void persistNote();
+                      }
+                    }}
+                    rows={16}
+                    className="w-full h-full bt-input p-3.5 text-sm font-mono leading-relaxed resize-y"
+                    placeholder="Write Markdown... Link ideas with [[Another Note]] or add checklists with - [ ]."
+                  />
+                )}
+                {(viewMode === 'preview' || viewMode === 'split') && (
+                  <div className="h-full overflow-y-auto p-4 rounded-xl border border-[var(--bt-border)] bg-[var(--bt-bg)]">
+                    <MarkdownPreview
+                      content={draftBody}
+                      onToggleCheckbox={(idx) => void handleToggleCheckbox(idx)}
+                      onWikilinkClick={(title) => void handleWikilinkClick(title)}
+                    />
+                  </div>
+                )}
+              </div>
 
               {/* Footer: word count + outgoing wikilinks + backlinks */}
               <div className="pt-2 border-t border-[var(--bt-border)] space-y-2 text-xs">
@@ -361,7 +467,7 @@ export function NotesPage({
                           <button
                             key={target}
                             onClick={() => void handleWikilinkClick(target)}
-                            className="px-2 py-0.5 rounded bg-[var(--bt-surface-2)] border border-[var(--bt-border)] hover:border-[var(--bt-accent)] cursor-pointer"
+                            className="px-2 py-0.5 rounded-md bg-[var(--bt-surface-2)] border border-[var(--bt-border)] hover:border-[var(--bt-accent)] cursor-pointer transition-colors"
                             style={{ color: exists ? 'var(--bt-accent)' : 'var(--bt-warn)' }}
                             title={exists ? 'Open note' : 'Create note'}
                           >
@@ -381,7 +487,7 @@ export function NotesPage({
                       <button
                         key={b.id}
                         onClick={() => setSelectedId(b.id)}
-                        className="px-2 py-0.5 rounded bg-[var(--bt-accent-soft)] text-[var(--bt-accent)] hover:underline cursor-pointer"
+                        className="px-2 py-0.5 rounded-md bg-[var(--bt-accent-soft)] text-[var(--bt-accent)] hover:underline cursor-pointer"
                       >
                         {b.title}
                       </button>
