@@ -47,7 +47,14 @@
 - [x] Added `.github/workflows/ci.yml` on `windows-latest` with Node 24 (`npm ci`, `typecheck`, `test`, `build`, `smoke:desktop`)
 - [x] Conditional NSIS Windows installer build & artifact upload on version tags (`v*`)
 
-## Phase 4 — Sharing, Cloud & Mobile Re-evaluation (Future)
+## Milestone 3 — Digital Brain Power Upgrades (v1.5)
+- [x] Additive SQLite migration `004_brain_upgrades` (`flashcards` table with SM-2 scheduling index)
+- [x] Universal Markdown flashcard extraction (`Term :: Definition` and `Q: / A:` syntax), SM-2 scheduler (`computeNextSm2State`), `/card` slash command, and `FlashcardStudyModal` (`Space` flip, `1–4` rating)
+- [x] Deterministic SVG `KnowledgeGraphView` with zoom/pan, hover neighbor highlight, Track color legend, and 1-click ghost-node creation (`GET /api/notes/graph`)
+- [x] Multi-week momentum bar chart (rolling 8 weeks) and 56-day activity heatmap inside Weekly Review (`GET /api/review/trends`)
+
+## Phase 4 — Sharing, Cloud & Mobile Re-evaluation (Suspended / Parked)
+- *Status: Suspended pending review of Milestones 1–3. Partial uncommitted WIP is safely parked in `git stash` (`wip: milestone 4 cloud sync, auth, and sharing`).*
 - [ ] Hosted Postgres repository adapter implementing `BrainTrustRepository` interface + auth
 - [ ] Privacy-safe accountability sharing (share streaks/weekly balance while keeping private notes local)
 - [ ] Re-evaluate native iOS (Capacitor / React Native) based on real-world PWA usage in 2027
