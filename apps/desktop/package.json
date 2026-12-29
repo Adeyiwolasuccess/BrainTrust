@@ -1,0 +1,25 @@
+{
+  "name": "@braintrust/desktop",
+  "version": "0.2.0",
+  "private": true,
+  "description": "BrainTrust Windows Desktop App (Accountability + Digital Brain + Focus)",
+  "author": "BrainTrust",
+  "type": "module",
+  "main": "dist/main.mjs",
+  "scripts": {
+    "icons": "node scripts/generate-icons.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "node scripts/generate-icons.mjs && node scripts/build.mjs",
+    "start": "electron .",
+    "dist": "npm run build && electron-builder --win dir --config electron-builder.json"
+  },
+  "dependencies": {
+    "@braintrust/api": "*",
+    "@braintrust/shared": "*"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.25.0"
+  }
+}

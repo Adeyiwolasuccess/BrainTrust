@@ -1,0 +1,19 @@
+export interface BrainTrustDesktopBridge {
+  isDesktop: true;
+  platform: string;
+  openMiniWindow: () => Promise<boolean>;
+  closeMiniWindow: () => Promise<boolean>;
+  toggleMiniWindow: () => Promise<boolean>;
+  isMiniWindowOpen: () => Promise<boolean>;
+  focusMainWindow: () => Promise<boolean>;
+  openDataFolder: () => Promise<boolean>;
+  notify: (title: string, body: string) => Promise<boolean>;
+  onMiniWindowChanged: (callback: (isOpen: boolean) => void) => () => void;
+  onOpenQuickCapture: (callback: () => void) => () => void;
+}
+
+export function getDesktopBridge(): BrainTrustDesktopBridge | null {
+  if (typeof window === 'undefined') return null;
+  const candidate = (window as unknown as { braintrustDesktop?: BrainTrustDesktopBridge }).braintrustDesktop;
+  return candidate && candidate.isDesktop === true ? candidate : null;
+}

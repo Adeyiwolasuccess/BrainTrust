@@ -4,7 +4,9 @@ import {
   Database,
   Download,
   FileCode2,
+  FolderOpen,
   FolderOutput,
+  Monitor,
   Moon,
   Save,
   Sun,
@@ -12,6 +14,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { api } from '../lib/api.js';
+import { getDesktopBridge } from '../lib/desktop.js';
 
 export function SettingsExportPage({
   settings,
@@ -34,6 +37,7 @@ export function SettingsExportPage({
 
   const [vaultResult, setVaultResult] = useState<{ vaultDir: string; fileCount: number } | null>(null);
   const [exportingVault, setExportingVault] = useState(false);
+  const desktop = getDesktopBridge();
 
   const handlePickTheme = (next: Theme) => {
     setTheme(next);
@@ -269,6 +273,38 @@ export function SettingsExportPage({
           </div>
         )}
       </section>
+
+      {/* Desktop App Integration Card (visible inside Electron) */}
+      {desktop && (
+        <section className="bt-card p-5 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 font-semibold text-sm">
+              <Monitor className="w-4 h-4 text-[var(--bt-accent)]" />
+              <span>Windows Desktop App</span>
+            </div>
+            <button
+              onClick={() => void desktop.openDataFolder()}
+              className="bt-btn bt-btn-ghost px-3 py-1.5 text-xs"
+            >
+              <FolderOpen className="w-3.5 h-3.5" />
+              Open Data Folder
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-[var(--bt-text-muted)]">
+            <div className="bt-card-subtle p-3 flex items-center justify-between gap-2">
+              <span>Global Quick Capture</span>
+              <span className="font-mono"><kbd className="bt-kbd">Ctrl</kbd>+<kbd className="bt-kbd">Shift</kbd>+<kbd className="bt-kbd">Space</kbd></span>
+            </div>
+            <div className="bt-card-subtle p-3 flex items-center justify-between gap-2">
+              <span>Toggle Always-on-Top Timer</span>
+              <span className="font-mono"><kbd className="bt-kbd">Ctrl</kbd>+<kbd className="bt-kbd">Shift</kbd>+<kbd className="bt-kbd">P</kbd></span>
+            </div>
+          </div>
+          <p className="text-xs text-[var(--bt-text-faint)]">
+            Closing the main window minimizes BrainTrust to your Windows System Tray so your Pomodoro timer and notifications keep running. Right-click the tray icon to quit completely.
+          </p>
+        </section>
+      )}
     </div>
   );
 }

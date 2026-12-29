@@ -8,6 +8,7 @@ import {
   type Track,
 } from '@braintrust/shared';
 import { api } from '../lib/api.js';
+import { getDesktopBridge } from '../lib/desktop.js';
 import { playChime, playMicroSound, primeAudio } from '../lib/sound.js';
 
 const STORAGE_KEY = 'braintrust_pomodoro_v1';
@@ -256,10 +257,15 @@ export function PomodoroProvider({
     if (settings?.soundEnabled !== false) {
       playChime(state.mode === 'focus' ? 'focus_done' : 'break_done');
     }
+    const desktop = getDesktopBridge();
     if (state.mode === 'focus') {
-      onToast('Focus block complete! Ride flow or finish & log when ready.');
+      const msg = 'Focus block complete! Ride flow or finish & log when ready.';
+      onToast(msg);
+      if (desktop) void desktop.notify('BrainTrust — Focus Complete', msg);
     } else {
-      onToast('Break complete — ready for your next block.');
+      const msg = 'Break complete — ready for your next block.';
+      onToast(msg);
+      if (desktop) void desktop.notify('BrainTrust — Break Complete', msg);
     }
   }, [isActive, isOvertime, state.chimePlayed, state.mode, settings?.soundEnabled, onToast]);
 

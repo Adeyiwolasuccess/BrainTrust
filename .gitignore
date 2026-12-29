@@ -2,6 +2,9 @@ node_modules/
 dist/
 apps/api/data/
 exports/
+apps/desktop/release/
+apps/desktop/build/
+apps/desktop/assets/generated/
 .env
 .env.*
 .DS_Store

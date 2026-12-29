@@ -22,6 +22,7 @@ import { QuickCaptureModal } from './components/QuickCaptureModal.js';
 import { PomodoroProvider, usePomodoro } from './context/PomodoroContext.js';
 import { useMiniWindow } from './hooks/useMiniWindow.js';
 import { api } from './lib/api.js';
+import { getDesktopBridge } from './lib/desktop.js';
 import { playMicroSound, primeAudio } from './lib/sound.js';
 import { FocusPage } from './pages/FocusPage.js';
 import { NotesPage } from './pages/NotesPage.js';
@@ -87,6 +88,15 @@ function ShellInner({
     theme,
     onToast,
   });
+
+  // Global desktop Quick Capture hotkey (Ctrl+Shift+Space from anywhere on Windows)
+  useEffect(() => {
+    const desktop = getDesktopBridge();
+    if (!desktop) return;
+    return desktop.onOpenQuickCapture(() => {
+      setCaptureOpen(true);
+    });
+  }, []);
 
   // Global keyboard shortcuts: Ctrl+K (Capture), Alt+T (Theme), 1-6 (Nav), Esc (exit Zen)
   useEffect(() => {

@@ -12,9 +12,12 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "dev:desktop": "node scripts/dev-desktop.mjs",
+    "desktop": "npm run build && npm run start -w @braintrust/desktop",
+    "dist:desktop": "npm run build && npm run dist -w @braintrust/desktop",
     "build:shared": "npm run build -w @braintrust/shared",
-    "build": "npm run build -w @braintrust/shared && npm run build -w @braintrust/api && npm run build -w @braintrust/web",
-    "typecheck": "npm run build -w @braintrust/shared && npm run typecheck -w @braintrust/shared && npm run typecheck -w @braintrust/api && npm run typecheck -w @braintrust/web",
+    "build": "npm run build -w @braintrust/shared && npm run build -w @braintrust/api && npm run build -w @braintrust/web && npm run build -w @braintrust/desktop",
+    "typecheck": "npm run build -w @braintrust/shared && npm run typecheck -w @braintrust/shared && npm run build -w @braintrust/api && npm run typecheck -w @braintrust/api && npm run typecheck -w @braintrust/web && npm run typecheck -w @braintrust/desktop",
     "test": "npm run build -w @braintrust/shared && npm run test -w @braintrust/shared && npm run test -w @braintrust/api",
     "start": "npm run build && node apps/api/dist/index.js"
   },

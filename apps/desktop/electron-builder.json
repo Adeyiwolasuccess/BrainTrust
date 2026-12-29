@@ -1,0 +1,20 @@
+{
+  "appId": "com.braintrust.desktop",
+  "productName": "BrainTrust",
+  "electronVersion": "45.8.2",
+  "directories": {
+    "output": "release",
+    "buildResources": "build"
+  },
+  "files": [
+    "dist/**/*",
+    "package.json"
+  ],
+  "win": {
+    "target": [
+      "dir"
+    ],
+    "icon": "build/icon.ico",
+    "signAndEditExecutable": false
+  }
+}

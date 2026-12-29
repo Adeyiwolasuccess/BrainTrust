@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Theme } from '@braintrust/shared';
+import { getDesktopBridge } from '../lib/desktop.js';
 
 interface DocumentPictureInPictureWindowOptions {
   width?: number;
@@ -49,12 +50,30 @@ export function useMiniWindow({
   theme: Theme;
   onToast: (message: string) => void;
 }) {
+  const desktop = getDesktopBridge();
   const [pipContainer, setPipContainer] = useState<HTMLElement | null>(null);
   const [isPopupOpen, setIsPopupOpen] = useState(false);
+  const [isNativeMiniOpen, setIsNativeMiniOpen] = useState(false);
   const pipWindowRef = useRef<Window | null>(null);
   const popupWindowRef = useRef<Window | null>(null);
-  const isPipSupported = getDocumentPip() !== null;
-  const isMiniOpen = pipContainer !== null || isPopupOpen;
+  const isPipSupported = desktop !== null || getDocumentPip() !== null;
+  const isMiniOpen = desktop ? isNativeMiniOpen : (pipContainer !== null || isPopupOpen);
+
+  // Sync native Electron mini window state
+  useEffect(() => {
+    if (!desktop) return;
+    let active = true;
+    desktop.isMiniWindowOpen().then((open) => {
+      if (active) setIsNativeMiniOpen(open);
+    }).catch(() => {});
+    const unsub = desktop.onMiniWindowChanged((open) => {
+      setIsNativeMiniOpen(open);
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [desktop]);
 
   // Keep PiP document theme synced live with White/Dark Mode
   useEffect(() => {
@@ -66,7 +85,7 @@ export function useMiniWindow({
 
   // Monitor fallback pop-out closure
   useEffect(() => {
-    if (!isPopupOpen) return;
+    if (!isPopupOpen || desktop) return;
     const interval = window.setInterval(() => {
       if (!popupWindowRef.current || popupWindowRef.current.closed) {
         popupWindowRef.current = null;
@@ -74,9 +93,13 @@ export function useMiniWindow({
       }
     }, 600);
     return () => window.clearInterval(interval);
-  }, [isPopupOpen]);
+  }, [isPopupOpen, desktop]);
 
   const closeMiniWindow = useCallback(() => {
+    if (desktop) {
+      void desktop.closeMiniWindow();
+      return;
+    }
     if (pipWindowRef.current && !pipWindowRef.current.closed) {
       pipWindowRef.current.close();
     }
@@ -88,10 +111,11 @@ export function useMiniWindow({
     }
     popupWindowRef.current = null;
     setIsPopupOpen(false);
-  }, []);
+  }, [desktop]);
 
   // Clean up any open PiP window if the main tab closes
   useEffect(() => {
+    if (desktop) return;
     const handleUnload = () => {
       if (pipWindowRef.current && !pipWindowRef.current.closed) {
         pipWindowRef.current.close();
@@ -99,7 +123,7 @@ export function useMiniWindow({
     };
     window.addEventListener('beforeunload', handleUnload);
     return () => window.removeEventListener('beforeunload', handleUnload);
-  }, []);
+  }, [desktop]);
 
   const openPopupFallback = useCallback(() => {
     if (popupWindowRef.current && !popupWindowRef.current.closed) {
@@ -122,6 +146,10 @@ export function useMiniWindow({
   }, [onToast]);
 
   const openMiniWindow = useCallback(() => {
+    if (desktop) {
+      void desktop.openMiniWindow();
+      return;
+    }
     if (pipWindowRef.current && !pipWindowRef.current.closed) {
       pipWindowRef.current.focus();
       return;
@@ -165,15 +193,19 @@ export function useMiniWindow({
       .catch(() => {
         openPopupFallback();
       });
-  }, [theme, openPopupFallback, onToast]);
+  }, [desktop, theme, openPopupFallback, onToast]);
 
   const toggleMiniWindow = useCallback(() => {
+    if (desktop) {
+      void desktop.toggleMiniWindow();
+      return;
+    }
     if (isMiniOpen) {
       closeMiniWindow();
     } else {
       openMiniWindow();
     }
-  }, [isMiniOpen, closeMiniWindow, openMiniWindow]);
+  }, [desktop, isMiniOpen, closeMiniWindow, openMiniWindow]);
 
   return {
     isMiniOpen,

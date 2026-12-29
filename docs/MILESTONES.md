@@ -15,6 +15,12 @@
 - [x] Verification gates green: `typecheck`, `test`, `build`, live HTTP smoke test
 - [x] First Reviewer Pack delivered
 
+## Agreed Execution Order
+1. **Phase 0 + Phase 1 (v0)** — Completed (Accountability, Pomodoro, White Mode, Always-on-Top Mini Window)
+2. **Phase 3 — Windows Desktop App (Electron)** — Current priority
+3. **Phase 2 — Digital Brain & Writing Studio** — Next after Desktop
+4. **v0 Motion Design Video** — After Phase 3 & Phase 2 conclude (**send script to user for approval FIRST before generating video**)
+
 ## Phase 2 — Digital Brain & Writing Studio
 - [ ] Slash-command Markdown editor + live preview
 - [ ] Writing Studio pipeline (`Idea → Outline → Draft → Editing → Published`) auto-feeding Writing accountability
@@ -22,8 +28,9 @@
 - [ ] Backlink preview cards & saved searches
 
 ## Phase 3 — Windows Desktop App
-- [ ] Electron shell wrapping web UI + embedded local SQLite server
-- [ ] System tray, global quick-capture hotkey, desktop Pomodoro reminders
+- [x] Electron shell wrapping web UI + embedded local SQLite server (`apps/desktop`)
+- [x] System tray, global hotkeys (`Ctrl+Shift+Space` Quick Capture, `Ctrl+Shift+P` Mini Timer), native Pomodoro notifications
+- [x] Native always-on-top frameless Mini Pomodoro Window & packaged Windows executable (`BrainTrust.exe`)
 
 ## Phase 4 — Sharing, Cloud & Mobile Re-evaluation
 - [ ] Hosted Postgres repository adapter + auth

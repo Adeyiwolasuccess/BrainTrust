@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { usePomodoro } from '../context/PomodoroContext.js';
 import { api } from '../lib/api.js';
+import { getDesktopBridge } from '../lib/desktop.js';
 import { playMicroSound } from '../lib/sound.js';
 
 const QUICK_STARTS: Array<{ preset: Exclude<PomodoroPreset, 'custom'>; label: string }> = [
@@ -145,7 +146,10 @@ export function PomodoroMiniView({
   };
 
   const handleOpenMain = () => {
-    if (onFocusMainApp) {
+    const desktop = getDesktopBridge();
+    if (desktop) {
+      void desktop.focusMainWindow();
+    } else if (onFocusMainApp) {
       onFocusMainApp();
     } else if (window.opener && !window.opener.closed) {
       (window.opener as Window).focus();
@@ -154,10 +158,16 @@ export function PomodoroMiniView({
     }
   };
 
+  const desktop = getDesktopBridge();
+  const handleClose = onClose ?? (desktop ? () => { void desktop.closeMiniWindow(); } : undefined);
+
   return (
     <div className="min-h-screen h-full w-full flex flex-col justify-between gap-2.5 p-3.5 bt-app-bg text-[var(--bt-text)] select-none overflow-hidden">
-      {/* Top Bar */}
-      <div className="flex items-center justify-between gap-2">
+      {/* Top Bar (draggable region for frameless Electron Mini Window) */}
+      <div
+        className="flex items-center justify-between gap-2"
+        style={desktop ? ({ WebkitAppRegion: 'drag' } as React.CSSProperties) : undefined}
+      >
         <div className="flex items-center gap-2 min-w-0">
           <span
             className={`w-2.5 h-2.5 rounded-full shrink-0 ${isActive && !state.paused ? 'bt-pulse-dot' : ''}`}
@@ -166,7 +176,10 @@ export function PomodoroMiniView({
           <span className="text-xs font-semibold truncate">{statusLabel}</span>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div
+          className="flex items-center gap-1 shrink-0"
+          style={desktop ? ({ WebkitAppRegion: 'no-drag' } as React.CSSProperties) : undefined}
+        >
           <button
             onClick={onToggleTheme}
             className="p-1.5 rounded-lg hover:bg-[var(--bt-surface-2)] text-[var(--bt-text-muted)] cursor-pointer transition-colors"
@@ -183,9 +196,9 @@ export function PomodoroMiniView({
           >
             <ExternalLink className="w-3.5 h-3.5" />
           </button>
-          {onClose && (
+          {handleClose && (
             <button
-              onClick={onClose}
+              onClick={handleClose}
               className="p-1.5 rounded-lg hover:bg-[var(--bt-surface-2)] text-[var(--bt-text-muted)] cursor-pointer transition-colors"
               title="Close mini window"
               aria-label="Close mini window"

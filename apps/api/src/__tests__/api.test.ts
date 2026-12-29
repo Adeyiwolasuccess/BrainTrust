@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -12,6 +12,7 @@ import type {
   WeeklyReviewResponse,
 } from '@braintrust/shared';
 import { createApp } from '../app.js';
+import { createBrainTrustAppWithStatic } from '../server.js';
 import { openDatabase } from '../db/connection.js';
 import { runMigrations } from '../db/migrations.js';
 import { BrainTrustRepository } from '../db/repository.js';
@@ -190,5 +191,35 @@ describe('BrainTrust API integration', () => {
     expect(vaultJson.fileCount).toBeGreaterThanOrEqual(2);
     const welcomeFile = readFileSync(join(vaultJson.vaultDir, 'notes', 'welcome-to-braintrust-2027.md'), 'utf8');
     expect(welcomeFile).toContain('title: Welcome to BrainTrust (2027)');
+  });
+
+  it('serves static web bundle and SPA fallback alongside API routes', async () => {
+    const webDir = join(tempDir, 'web');
+    mkdirSync(join(webDir, 'assets'), { recursive: true });
+    writeFileSync(join(webDir, 'index.html'), '<!doctype html><html><body>BrainTrust SPA</body></html>', 'utf8');
+    writeFileSync(join(webDir, 'assets', 'app.js'), 'console.log("ok");', 'utf8');
+
+    const db = openDatabase(':memory:');
+    runMigrations(db);
+    seedIfEmpty(db);
+    const staticApp = createBrainTrustAppWithStatic(new BrainTrustRepository(db), {
+      vaultExportDir: join(tempDir, 'vault2'),
+      webDistDir: webDir,
+    });
+
+    const health = await staticApp.request('/api/health');
+    expect(health.status).toBe(200);
+
+    const spa = await staticApp.request('/?mini=1');
+    expect(spa.status).toBe(200);
+    expect(await spa.text()).toContain('BrainTrust SPA');
+
+    const js = await staticApp.request('/assets/app.js');
+    expect(js.status).toBe(200);
+    expect(js.headers.get('content-type')).toContain('javascript');
+    expect(await js.text()).toContain('console.log');
+
+    const missingApi = await staticApp.request('/api/does-not-exist');
+    expect(missingApi.status).toBe(404);
   });
 });
