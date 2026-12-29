@@ -116,7 +116,10 @@ The packaged Windows installer (`BrainTrust Setup 0.3.0.exe`) and unpacked execu
 npm run typecheck   # Builds shared/api and typechecks shared, api, web, desktop
 npm test            # Builds shared and runs Vitest unit + API integration suites
 npm run build       # Builds all four workspaces (shared, api, web, desktop)
+npm run smoke:desktop # Timeout-bounded Electron smoke check (unsets ELECTRON_RUN_AS_NODE)
 ```
+
+Every push and PR to `main` runs these checks automatically on `windows-latest` via [`.github/workflows/ci.yml`](./.github/workflows/ci.yml), and pushing a version tag (`v*`) also packages and uploads the Windows NSIS installer artifact.
 
 > **Windows PowerShell 5.1 note:** Chain commands with `;` and check `$LASTEXITCODE` instead of `&&` / `||`.
 

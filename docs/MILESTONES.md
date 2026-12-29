@@ -43,6 +43,10 @@
 - [x] Live background two-way Markdown vault sync (`VaultSyncController` with debounced `fs.watch`, outbound auto-sync, `GET /api/vault/status`, UI toggle & status indicator)
 - [x] Windows NSIS Installer (`BrainTrust Setup 0.3.0.exe` with Desktop + Start Menu shortcuts) and **Launch with Windows** login-item toggle
 
+## Milestone 2 — GitHub Actions CI & Automated Windows Release Workflow
+- [x] Added `.github/workflows/ci.yml` on `windows-latest` with Node 24 (`npm ci`, `typecheck`, `test`, `build`, `smoke:desktop`)
+- [x] Conditional NSIS Windows installer build & artifact upload on version tags (`v*`)
+
 ## Phase 4 — Sharing, Cloud & Mobile Re-evaluation (Future)
 - [ ] Hosted Postgres repository adapter implementing `BrainTrustRepository` interface + auth
 - [ ] Privacy-safe accountability sharing (share streaks/weekly balance while keeping private notes local)
