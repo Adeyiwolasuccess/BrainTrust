@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 import wave
 from pathlib import Path
 
@@ -259,6 +260,33 @@ def synth_shutter_snap(rng: np.random.Generator) -> np.ndarray:
     return out
 
 
+def synth_lead(freq: float, dur: float) -> np.ndarray:
+    """Bright plucky saw lead with fast filter envelope + light vibrato (instrumental hook)."""
+    n = int(SR * (dur + 0.12))
+    t = np.arange(n, dtype=np.float32) / SR
+    vib = 1.0 + 0.0035 * np.sin(2.0 * np.pi * 5.5 * t) * np.clip((t - 0.08) / 0.1, 0.0, 1.0)
+    phase = 2.0 * np.pi * np.cumsum(freq * vib) / SR
+    out = np.zeros(n, dtype=np.float32)
+    for k in range(1, 8):
+        filt = math.exp(-0.32 * (k - 1)) * (0.35 + 0.65 * np.exp(-t * (14.0 + k * 3.0)))
+        out += (np.sin(k * phase) / k) * filt
+    gate = np.clip((dur - t) / 0.03, 0.0, 1.0)
+    env = np.clip(t / 0.004, 0.0, 1.0) * (0.55 + 0.45 * np.exp(-t * 9.0)) * gate
+    return np.tanh(out * env * 1.4)
+
+
+def synth_crash(rng: np.random.Generator, dur: float = 1.6) -> tuple[np.ndarray, np.ndarray]:
+    n = int(SR * dur)
+    t = np.arange(n, dtype=np.float32) / SR
+    nl = rng.standard_normal(n).astype(np.float32)
+    nr = rng.standard_normal(n).astype(np.float32)
+    hl = nl - smooth_lowpass(nl, 4)
+    hr = nr - smooth_lowpass(nr, 4)
+    metal = sum(np.sin(2.0 * np.pi * f * t) for f in (3150.0, 4470.0, 5830.0, 7210.0)) * 0.08
+    env = np.clip(t / 0.002, 0.0, 1.0) * np.exp(-t * 2.6)
+    return (hl + metal) * env, (hr + metal) * env
+
+
 def load_wav_mono(path: Path) -> np.ndarray:
     with wave.open(str(path), "rb") as wf:
         assert wf.getnchannels() == 1 and wf.getsampwidth() == 2 and wf.getframerate() == SR
@@ -266,12 +294,15 @@ def load_wav_mono(path: Path) -> np.ndarray:
     return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
 
 
-def build_soundtrack(root: Path) -> None:
+def build_soundtrack(root: Path, no_vo: bool = False) -> None:
     manifest_path = root / "temp" / "vo_manifest.json"
-    out_path = root / "temp" / "soundtrack.wav"
-    if not manifest_path.exists():
-        raise FileNotFoundError(f"Missing voiceover manifest: {manifest_path}")
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    out_path = root / "temp" / ("soundtrack-novo.wav" if no_vo else "soundtrack.wav")
+    if no_vo:
+        manifest = {"clips": []}
+    else:
+        if not manifest_path.exists():
+            raise FileNotFoundError(f"Missing voiceover manifest: {manifest_path}")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
     music_bus = np.zeros((N, 2), dtype=np.float32)
     sfx_bus = np.zeros((N, 2), dtype=np.float32)
@@ -450,6 +481,35 @@ def build_soundtrack(root: Path) -> None:
                 gain=(0.13 if is_open else 0.085 * vel),
             )
 
+    # ---- Crash cymbals on every major drop ----
+    for ct in [1.875, 13.125, 30.000, 41.250, 54.375]:
+        cl, cr = synth_crash(rng, 1.6)
+        ci0 = int(round(ct * SR))
+        cln = min(len(cl), N - ci0)
+        music_bus[ci0 : ci0 + cln, 0] += cl[:cln] * 0.15
+        music_bus[ci0 : ci0 + cln, 1] += cr[:cln] * 0.15
+
+    # ---- Instrumental-only: catchy lead hook with dotted-8th stereo delay ----
+    if no_vo:
+        motif_a = [(0, 3, 2), (3, 2, 1), (4, 1, 2), (6, 2, 2), (8, 3, 3), (11, 2, 1), (12, 0, 2), (14, 1, 2)]
+        motif_b = [(0, 2, 2), (2, 3, 2), (4, 2, 1), (6, 1, 2), (8, 0, 4), (12, 1, 1), (13, 2, 1), (14, 3, 2)]
+        delay_s = SIXTEENTH * 3.0
+        for bar_idx in range(1, 31):
+            _, _, arp_notes = BAR_CHORDS[bar_idx]
+            motif = motif_a if bar_idx % 2 == 1 else motif_b
+            lift = 1.25 if 16 <= bar_idx <= 21 else 1.0
+            for step, note_idx, length in motif:
+                ts = bar_idx * BAR + step * SIXTEENTH
+                if in_breakdown(ts):
+                    continue
+                note = synth_lead(arp_notes[note_idx], length * SIXTEENTH * 0.92)
+                add_stereo(music_bus, ts, note, pan=0.0, gain=0.10 * lift)
+                add_stereo(music_bus, ts + delay_s, note, pan=-0.55, gain=0.035 * lift)
+                add_stereo(music_bus, ts + delay_s * 2.0, note, pan=0.55, gain=0.014 * lift)
+        # Final sustained resolving note on the outro hit
+        add_stereo(music_bus, 31 * BAR, synth_lead(1046.5, 1.4), pan=0.0, gain=0.09)
+        add_stereo(music_bus, 31 * BAR + delay_s, synth_lead(1046.5, 1.0), pan=-0.5, gain=0.03)
+
     # ---- Energetic 16th-Note Snare Build Rolls & Rising Sweeps Before Drops ----
     roll_windows = [
         (1.40625, 1.875),    # Into Bar 1 Brand Drop
@@ -552,7 +612,7 @@ def build_soundtrack(root: Path) -> None:
 
     # ---- Load, EQ, Compress & Place Neural Voiceover Clips ----
     vo_mono = np.zeros(N, dtype=np.float32)
-    for clip in manifest["clips"]:
+    for clip in manifest["clips"]:  # empty in --no-vo mode -> no ducking applied
         wav_path = Path(clip["wav"])
         samples = load_wav_mono(wav_path)
         samples = fft_eq_voice(samples, SR)
@@ -603,7 +663,12 @@ def build_soundtrack(root: Path) -> None:
     mix *= (fade_in * fade_out)[:, None]
 
     # Gentle soft limiter & peak normalize to -0.9 dBFS (0.90)
-    mix = np.tanh(mix * 1.12)
+    if no_vo:
+        # Instrumental cut: no voice to protect, so drive the soft limiter harder for a loud, punchy master
+        mix /= max(1e-6, float(np.max(np.abs(mix))))
+        mix = np.tanh(mix * 2.6)
+    else:
+        mix = np.tanh(mix * 1.12)
     peak = float(np.max(np.abs(mix)))
     if peak > 0:
         mix *= 0.90 / peak
@@ -627,4 +692,4 @@ def build_soundtrack(root: Path) -> None:
 
 
 if __name__ == "__main__":
-    build_soundtrack(Path(__file__).resolve().parent)
+    build_soundtrack(Path(__file__).resolve().parent, no_vo="--no-vo" in sys.argv)

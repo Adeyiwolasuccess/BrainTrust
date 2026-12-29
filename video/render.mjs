@@ -28,8 +28,12 @@ const DURATION = Number(process.env.VIDEO_DURATION ?? manifestDuration);
 const TOTAL_FRAMES = Math.round(FPS * DURATION);
 
 const sceneUrl = pathToFileURL(resolve(videoDir, 'scene.html')).href;
-const audioPath = resolve(videoDir, 'temp', 'soundtrack.wav');
-const outputPath = resolve(repoRoot, 'BrainTrust-v0-Launch.mp4');
+const audioPath = process.env.VIDEO_AUDIO
+  ? resolve(repoRoot, process.env.VIDEO_AUDIO)
+  : resolve(videoDir, 'temp', 'soundtrack.wav');
+const outputPath = process.env.VIDEO_OUTPUT
+  ? resolve(repoRoot, process.env.VIDEO_OUTPUT)
+  : resolve(repoRoot, 'BrainTrust-v0-Launch.mp4');
 const ffmpegPath = process.env.FFMPEG_PATH;
 
 if (!ffmpegPath || !existsSync(ffmpegPath)) {

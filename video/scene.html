@@ -150,6 +150,32 @@
       color: #0f172a;
       white-space: nowrap;
     }
+    .lt-word { display: inline-block; will-change: transform, opacity; }
+    #fx-edge {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      z-index: 60;
+      pointer-events: none;
+      box-shadow: inset 0 0 180px 10px rgba(99,102,241,0.85);
+    }
+    #hud {
+      position: absolute;
+      top: 14px;
+      right: 36px;
+      z-index: 65;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      white-space: nowrap;
+      opacity: 0;
+    }
     /* Beat-synced chrome bar at very top */
     #beat-bar {
       position: absolute;
@@ -611,7 +637,7 @@
   <!-- ==================== SCENE 5: ALWAYS-ON-TOP MINI WINDOW (24.375 - 30.000s) ==================== -->
   <section id="s5" class="scene dark-bg">
     <!-- Authentic VS Code Backdrop -->
-    <div style="position:absolute;left:130px;top:66px;width:1660px;height:800px;border-radius:24px;overflow:hidden;border:1.5px solid #262e42;background:#10141f;box-shadow:0 36px 90px -24px rgba(0,0,0,0.88);">
+    <div id="s5-wrap" style="position:absolute;left:130px;top:66px;width:1660px;height:800px;border-radius:24px;overflow:hidden;border:1.5px solid #262e42;background:#10141f;box-shadow:0 36px 90px -24px rgba(0,0,0,0.88);">
       <!-- Title bar -->
       <div style="height:48px;background:#0b0e17;border-bottom:1px solid #1e2638;display:flex;align-items:center;padding:0 22px;gap:12px;">
         <span style="width:13px;height:13px;border-radius:999px;background:#ef4444;"></span>
@@ -1071,7 +1097,7 @@
     <div id="s10-aura" class="orb" style="width:860px;height:860px;left:530px;top:110px;background:radial-gradient(circle,#6366f1 0%,#10b981 55%,transparent 75%);opacity:0.28;"></div>
 
     <!-- Desktop Shortcuts & Features (54.375 - 57.65s) -->
-    <div id="s10-desk" style="position:absolute;left:150px;top:135px;width:1620px;display:flex;flex-direction:column;align-items:center;gap:38px;">
+    <div id="s10-desk" style="position:absolute;left:150px;top:330px;width:1620px;display:flex;flex-direction:column;align-items:center;gap:38px;">
       <div style="display:flex;gap:38px;justify-content:center;">
         <!-- Hotkey 1 -->
         <div id="s10-hk1" class="glass-card" style="padding:36px 46px;text-align:center;min-width:560px;border-color:rgba(129,140,248,0.55);">
@@ -1126,6 +1152,8 @@
   </section>
 
   <!-- Kinetic Transition Overlays -->
+  <div id="fx-edge"></div>
+  <div id="hud"><span id="hud-num"></span><span style="opacity:0.45;">/</span><span id="hud-name"></span></div>
   <div id="fx-streak"></div>
   <div id="fx-hstreak"></div>
   <div id="fx-blade"></div>
@@ -1138,6 +1166,7 @@
   const BPM = 128.0;
   const BEAT = 60.0 / BPM;     // 0.46875 s
   const SIXTEENTH = BEAT / 4.0;
+  const BAR = BEAT * 4.0;      // 1.875 s
   const DURATION = 60.0;
 
   const CUTS = [0, 5.625, 13.125, 18.750, 24.375, 30.000, 35.625, 41.250, 48.750, 54.375, 60.000];
@@ -1227,6 +1256,96 @@
     matrixEl.appendChild(line);
   });
 
+  // ---- Kinetic typography: split every lower-third headline into beat-staggered words ----
+  function wrapWords(text, parent) {
+    text.split(/(\s+)/).forEach(part => {
+      if (!part) return;
+      if (/^\s+$/.test(part)) { parent.appendChild(document.createTextNode(' ')); return; }
+      const w = document.createElement('span');
+      w.className = 'lt-word';
+      w.textContent = part;
+      parent.appendChild(w);
+    });
+  }
+  const lowerThirds = scenes.map(sc => {
+    const lt = sc.querySelector('.lower-third');
+    if (!lt) return null;
+    const title = lt.querySelector('.lt-title');
+    const nodes = Array.from(title.childNodes);
+    title.innerHTML = '';
+    nodes.forEach(n => {
+      if (n.nodeType === 3) wrapWords(n.textContent, title);
+      else { const c = n.cloneNode(false); wrapWords(n.textContent, c); title.appendChild(c); }
+    });
+    return { eyebrow: lt.querySelector('.lt-eyebrow'), words: Array.from(title.querySelectorAll('.lt-word')) };
+  });
+  const CAMERA_WRAPS = [null, 's2-wrap', 's3-wrap', 's4-wrap', 's5-wrap', 's6-wrap', 's7-wrap', 's8-wrap', 's9-wrap', null]
+    .map(id => id ? document.getElementById(id) : null);
+  const HUD_NAMES = ['', 'TODAY', 'TRACKS & GOALS', 'FOCUS STUDIO', 'MINI WINDOW', 'WHITE MODE', 'WEEKLY REVIEW', 'DIGITAL BRAIN', 'WRITING STUDIO', ''];
+  const WHITE_SCENES = new Set([5, 6]);
+  const hudEl = document.getElementById('hud');
+  const hudNum = document.getElementById('hud-num');
+  const hudName = document.getElementById('hud-name');
+  const fxEdge = document.getElementById('fx-edge');
+
+  function sceneIndexAt(t) {
+    for (let i = 0; i < SCENE_IDS.length; i++) if (t >= CUTS[i] && t < CUTS[i + 1]) return i;
+    return SCENE_IDS.length - 1;
+  }
+
+  function animateKinetics(t) {
+    // Vertically center shorter chapter layouts in the area above the lower-third (y 0..910)
+    ['s2-wrap', 's3-wrap', 's6-wrap', 's7-wrap', 's9-wrap'].forEach(id => {
+      const el = document.getElementById(id);
+      el.style.top = `${Math.max(56, Math.round((900 - el.offsetHeight) / 2))}px`;
+    });
+    const idx = sceneIndexAt(t);
+    // Lower-third: eyebrow slides in, headline words snap up one after another (32nd-note stagger)
+    lowerThirds.forEach((lt, i) => {
+      if (!lt) return;
+      const local = t - CUTS[i];
+      const ep = easeOutQuint(prog(local, 0.04, 0.26));
+      lt.eyebrow.style.opacity = String(ep);
+      lt.eyebrow.style.transform = `translateX(${lerp(-70, 0, ep)}px)`;
+      lt.words.forEach((w, j) => {
+        const d = 0.16 + j * (SIXTEENTH * 0.5);
+        const wp = prog(local, d, d + 0.24);
+        w.style.opacity = String(clamp01(wp * 3));
+        w.style.transform = `translateY(${lerp(52, 0, easeOutBack(wp))}px) scale(${lerp(0.86, 1, easeOutQuint(wp))})`;
+      });
+    });
+    // Slow camera push-in across each chapter + tiny kick bounce
+    const bp = beatPulse(t);
+    CAMERA_WRAPS.forEach((w, i) => {
+      if (!w) return;
+      const p = prog(t, CUTS[i], CUTS[i + 1]);
+      w.style.transform = `scale(${(lerp(1.0, 1.035, p) + bp * 0.0035).toFixed(5)})`;
+      w.style.transformOrigin = '50% 45%';
+    });
+    // Bar-downbeat edge glow (skips breakdown bars before drops)
+    const bar = Math.floor(t / BAR);
+    const phase = t - bar * BAR;
+    const quiet = bar < 1 || bar >= 31 || [15, 21, 28].includes(bar) && phase > BAR * 0.5;
+    const isWhite = WHITE_SCENES.has(idx);
+    fxEdge.style.boxShadow = isWhite
+      ? 'inset 0 0 180px 10px rgba(79,70,229,0.45)'
+      : 'inset 0 0 180px 10px rgba(99,102,241,0.85)';
+    fxEdge.style.opacity = quiet ? '0' : String(Math.exp(-phase * 5.5) * (isWhite ? 0.55 : 0.42));
+    // Chapter HUD
+    const name = HUD_NAMES[idx];
+    if (name) {
+      const local = t - CUTS[idx];
+      hudEl.style.opacity = String(easeOutQuint(prog(local, 0.1, 0.3)));
+      hudNum.textContent = `CH ${String(idx).padStart(2, '0')}`;
+      hudName.textContent = name;
+      hudEl.style.background = isWhite ? 'rgba(255,255,255,0.92)' : 'rgba(17,21,33,0.85)';
+      hudEl.style.border = isWhite ? '1px solid #c7d2fe' : '1px solid rgba(129,140,248,0.45)';
+      hudEl.style.color = isWhite ? '#4338ca' : '#c7d2fe';
+    } else {
+      hudEl.style.opacity = '0';
+    }
+  }
+
   const s9StageEls = Array.from(document.querySelectorAll('.s9-st'));
   const fxStreak = document.getElementById('fx-streak');
   const fxHStreak = document.getElementById('fx-hstreak');
@@ -1282,12 +1401,12 @@
 
       const r1 = prog(t, 1.875, 2.75);
       const ring1 = document.getElementById('s1-ring');
-      ring1.style.opacity = String((1 - r1) * 0.9);
+      ring1.style.opacity = t >= 1.875 ? String((1 - r1) * 0.9) : '0';
       ring1.style.transform = `scale(${lerp(0.6, 3.6, easeOutQuint(r1))})`;
 
       const r2 = prog(t, 1.98, 2.95);
       const ring2 = document.getElementById('s1-ring2');
-      ring2.style.opacity = String((1 - r2) * 0.75);
+      ring2.style.opacity = t >= 1.98 ? String((1 - r2) * 0.75) : '0';
       ring2.style.transform = `scale(${lerp(0.5, 4.1, easeOutQuint(r2))})`;
 
       document.getElementById('s1-tg1').style.opacity = String(prog(t, 2.45, 2.72));
@@ -1579,6 +1698,7 @@
     ];
 
     animateSceneContents(t);
+    animateKinetics(t);
 
     // Check if inside any sharp transition window
     let inTrans = false;
