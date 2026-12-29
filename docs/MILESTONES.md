@@ -7,32 +7,35 @@
 - [x] Write living specs (`docs/DELEGATION_AND_WORKFLOW.md`, `docs/PRODUCT_SPEC.md`, `docs/DATA_MODEL.md`, `docs/MILESTONES.md`)
 - [x] Install dependencies & verify toolchain scripts
 
-## Phase 1 — Minimal Testable v0 (Accountability Core + Pomodoro Focus Studio)
-- [x] `packages/shared`: Zod schemas, date/rollover math, streak/quota/balance/friction math, markdown/wikilink utils, unit tests
-- [x] `apps/api`: SQLite + FTS5 migrations, idempotent 2027 seed, repository, Hono REST routes, exports, integration tests
-- [x] `apps/web`: Design tokens (Obsidian dark + Notion light), persistent Pomodoro engine + floating bar + Web Audio chime, `Ctrl+K` Quick Capture, PWA manifest
-- [x] Views: Today, Focus Studio, Tracks & Commitments, Weekly Review, Notes (with `[[wikilinks]]` + backlinks), Settings & Export
-- [x] Verification gates green: `typecheck`, `test`, `build`, live HTTP smoke test
-- [x] First Reviewer Pack delivered
+## Phase 1 — v0 Accountability Core & Pomodoro Focus Studio
+- [x] `packages/shared`: Zod schemas, DST-proof logical date/rollover math, streak/grace/quota/balance/friction algorithms, Markdown/wikilink utils, unit tests
+- [x] `apps/api`: SQLite (WAL) + FTS5 migrations, idempotent 2027 seed, `BrainTrustRepository` with nested savepoints, Hono REST routes, CSV/JSON/Markdown exports, integration tests
+- [x] `apps/web`: Design tokens, persistent wall-clock Pomodoro engine (`localStorage` + `BroadcastChannel`) + floating bar + Web Audio chime, `Ctrl+K` Quick Capture, PWA manifest
+- [x] Views: Today, Focus Timer, Tracks & Goals, Weekly Review, Notes (with `[[wikilinks]]` + backlinks), Settings & Export
+- [x] Interactive design overhaul (`v0.2`): Studio White Mode (`Alt+T`), offline ambient soundscapes (`Brown Noise`, `Soft Rain`, `Warm Drone`), Celebration Bursts, interactive 7-Day Habit Matrix, rich Markdown preview
+- [x] Always-on-top Mini Pomodoro Window (Document Picture-in-Picture + synchronized `/?mini=1` popup fallback)
 
-## Agreed Execution Order
-1. **Phase 0 + Phase 1 (v0)** — Completed (Accountability, Pomodoro, White Mode, Always-on-Top Mini Window)
-2. **Phase 3 — Windows Desktop App (Electron)** — Completed (`BrainTrust.exe` + native tray/hotkeys/mini window)
-3. **Phase 2 — Digital Brain & Writing Studio** — Completed (synced into Web & rebuilt `BrainTrust.exe`)
-4. **v0 Motion Design Video** — Script drafted for user approval FIRST before creating video
+## Phase 3 — Windows Desktop App (Electron)
+- [x] Electron `45.8.2` shell wrapping web UI + embedded loopback SQLite server (`apps/desktop`, port `34731`)
+- [x] Windows System Tray (close-to-tray), global hotkeys (`Ctrl+Shift+Space` Quick Capture, `Ctrl+Shift+P` Mini Timer), native OS notifications, single-instance lock
+- [x] Native always-on-top frameless Mini Pomodoro Window (`368×264`)
+- [x] Packaged Windows unpacked executable (`BrainTrust.exe` via `electron-builder`) + headless smoke test (`BRAINTRUST_DESKTOP_SMOKE_MS`)
 
-## Phase 2 — Digital Brain & Writing Studio
-- [x] Slash-command (`/`) Markdown editor + `[[` wikilink autocomplete + Obsidian callouts & tables + live preview
-- [x] Writing Studio pipeline (`Idea → Outline → Draft → Editing → Published`) auto-feeding Writing accountability (positive word-delta crediting)
-- [x] Two-way sync with a local Markdown vault folder (Obsidian/VS Code interoperable + native Electron folder picker)
-- [x] Rich backlink context cards (excerpts), note pinning & saved searches
+## Phase 2 — Digital Brain & Serious Writing Studio
+- [x] Additive SQLite migration `002_phase2_digital_brain` (`vault_sync_dir`, `writing_stage`, `word_target`, `pinned`, `vault_path`, `saved_searches`)
+- [x] Slash-command (`/`) Markdown editor (10 commands) + `[[` wikilink autocomplete + Obsidian callouts (`NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`) & GFM tables + XSS-safe live preview
+- [x] 5-stage Writing Studio pipeline (`Idea → Outline → Draft → Editing → Published`) with automatic positive word-delta crediting
+- [x] Two-way sync with a local Markdown vault folder (Obsidian/VS Code interoperable, `2000ms` mtime tolerance, `utimesSync` alignment + native Electron folder picker)
+- [x] Rich backlink excerpt cards, note pinning & saved searches
+- [x] Rebuilt Phase 2 desktop package (`BrainTrust.exe`)
 
-## Phase 3 — Windows Desktop App
-- [x] Electron shell wrapping web UI + embedded local SQLite server (`apps/desktop`)
-- [x] System tray, global hotkeys (`Ctrl+Shift+Space` Quick Capture, `Ctrl+Shift+P` Mini Timer), native Pomodoro notifications
-- [x] Native always-on-top frameless Mini Pomodoro Window & packaged Windows executable (`BrainTrust.exe`)
+## v0 Polish — Launch Videos & Full Documentation Suite
+- [x] Reproducible `1920×1080 @ 60fps` motion design video studio (`video/scene.html`, `video/generate-voiceover.py`, `video/generate-audio.py`, `video/render.mjs`)
+- [x] Narrated launch cut (`BrainTrust-v0-Launch.mp4` — 128 BPM soundtrack, sidechain-ducked neural voiceover, 10 kinetic chapters)
+- [x] Instrumental launch cut (`BrainTrust-v0-Launch-NoVO.mp4` — saw lead hook, crashes, louder master, word-staggered kinetic captions, camera push-ins, chapter HUD)
+- [x] Comprehensive v0 documentation suite (`README.md`, `docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`, `docs/API_REFERENCE.md`, refreshed `docs/PRODUCT_SPEC.md`, `docs/DATA_MODEL.md`, `docs/MILESTONES.md`, `docs/DELEGATION_AND_WORKFLOW.md`)
 
-## Phase 4 — Sharing, Cloud & Mobile Re-evaluation
-- [ ] Hosted Postgres repository adapter + auth
-- [ ] Privacy-safe accountability sharing (share streaks/weekly stats while keeping notes private)
-- [ ] Re-evaluate native iOS (Capacitor / React Native) based on PWA usage
+## Phase 4 — Sharing, Cloud & Mobile Re-evaluation (Future)
+- [ ] Hosted Postgres repository adapter implementing `BrainTrustRepository` interface + auth
+- [ ] Privacy-safe accountability sharing (share streaks/weekly balance while keeping private notes local)
+- [ ] Re-evaluate native iOS (Capacitor / React Native) based on real-world PWA usage in 2027

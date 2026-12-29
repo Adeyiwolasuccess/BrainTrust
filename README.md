@@ -1,0 +1,149 @@
+# BrainTrust (v0)
+
+> Personal, local-first **Accountability + Pomodoro Focus Studio + Digital Brain + Serious Writing Studio + Windows Desktop App** for 2027.
+
+BrainTrust brings **Notion-style structured accountability** and **Obsidian-style plain-text Markdown ownership** (`[[wikilinks]]`, callouts, YAML frontmatter, local folder sync) into one calm, fast, local-first workspace built around four core pillars:
+
+1. **CS Degree (Y2)** — coursework, problem sets, debugging, and exam prep
+2. **Data Science** — advancing from almost-intermediate into applied modeling and analysis
+3. **Writing** — serious, consistent essays tracked by real positive word output
+4. **Personal / Other** — health, movement, reset habits, and life administration
+
+Zero cloud lock-in. Zero accounts or subscriptions. Zero noisy gamification (no XP, badges, or leaderboards). Your data stays in a single local **SQLite** database (with **FTS5** full-text search) and exports cleanly to **JSON**, **Pandas-ready CSV**, and **Obsidian-compatible Markdown**.
+
+---
+
+## What Ships in v0
+
+| Area | Highlights |
+| :--- | :--- |
+| **Today Command Center** | Configurable **3:00 AM logical day rollover**, **Daily Momentum Ring**, **Top 3 Launchpad** with 1-click Focus launch, **Floor vs. Target ("Minimum Viable Day")** quick-log chips, embedded **Daily Note** (`YYYY-MM-DD`) with interactive checklists & auto-logging, and **60-Second "Plan Tomorrow"**. |
+| **Pomodoro Focus Studio** | `15/3`, `25/5`, `50/10`, and `custom` presets, wall-clock persistent timer synced across tabs/windows, **Zen Mode** (`Esc` to exit), offline **Web Audio Ambient Soundscapes** (`Brown Noise`, `Soft Rain`, `Warm Drone`), **Flow Overtime** (`+MM:SS`), **In-Timer Distraction Parking Lot**, and **10-Second End-of-Session Micro-Log** auto-crediting check-ins & Daily Notes. |
+| **Always-on-Top Mini Window** | Pop-out compact timer with 3-tier support: native frameless Electron window (`368×264`) on Windows Desktop, Chromium **Document Picture-in-Picture** (`364×256`), and synchronized `/?mini=1` popup fallback. |
+| **Tracks, Goals & Commitments** | Create/edit/archive Tracks (color, icon, weekly minute target), 2027 Goal milestones (`active` / `completed` / `paused`), **scheduled habits** (specific weekdays) and **flexible weekly quotas** (`1–7×/week`), `graceDaysPerWeek` (`0–3`), and `rest` days. |
+| **Honest Weekly Review** | Mon–Sun week switcher, **7-Day Interactive Habit Matrix**, **Track Balance Mirror** (planned vs. actual focus minutes + completion rate), ranked **"Why Did I Miss?" friction tags**, commitment scoreboard, and Markdown weekly reflection saved as a `weekly_review` note. |
+| **Digital Brain (Notes)** | Global **Quick Capture** (`Ctrl+K` in-app, `Ctrl+Shift+Space` system-wide on Windows), punctuation-safe **SQLite FTS5** instant search (e.g., `C++`, `2027-01`), **Pinned Notes**, **Saved Searches**, **10 `/` slash commands**, **`[[` wikilink autocomplete**, Obsidian callouts (`NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`), GFM tables, XSS-safe live preview, and **Rich Backlink Excerpt Cards**. |
+| **Serious Writing Studio** | 5-stage pipeline (`Idea → Outline → Draft → Editing → Published`), per-piece `wordTarget` progress bars, and **positive word-delta auto-crediting** (adding words credits Writing; editing cuts never subtract credit). |
+| **Data Ownership & Vault Sync** | Full JSON backup (`braintrust-backup.json`), Pandas-ready CSVs (`braintrust-checkins.csv`, `braintrust-focus-sessions.csv`), Markdown bundle export, and **non-destructive two-way local Markdown vault sync** (Obsidian / VS Code interoperable + native Electron folder picker). |
+| **Dual Theme & PWA** | First-class **Obsidian Dark Mode** (`#090b11`) and **Studio White Mode** (`#f7f9fc`), switchable anytime via `Alt+T`, plus responsive layout and web app manifest for mobile home-screen pinning. |
+| **Windows Desktop App** | Electron `45.8.2` shell (`apps/desktop`) with embedded loopback API (`127.0.0.1:34731`), close-to-tray **System Tray**, global hotkeys (`Ctrl+Shift+Space`, `Ctrl+Shift+P`), native Windows notifications, single-instance lock, and unpacked `BrainTrust.exe` build. |
+| **1080p60 Launch Film Studio** | Reproducible HTML/SVG + Python + Electron/ffmpeg motion design pipeline (`video/`) producing both the narrated (`BrainTrust-v0-Launch.mp4`) and instrumental (`BrainTrust-v0-Launch-NoVO.mp4`) `1920×1080 @ 60fps` videos. |
+
+---
+
+## Monorepo Layout
+
+```text
+BrainTrust/
+├── packages/
+│   └── shared/              # @braintrust/shared — Zod schemas, date/rollover math,
+│                            #   streak/quota/balance/friction algorithms, Markdown &
+│                            #   YAML frontmatter helpers, Vitest unit tests
+├── apps/
+│   ├── api/                 # @braintrust/api — Hono REST API, Node 24 node:sqlite (WAL),
+│   │                        #   FTS5 search, migrations, seed, two-way vault sync,
+│   │                        #   CSV/JSON/Markdown exports, static SPA host, integration tests
+│   ├── web/                 # @braintrust/web — React 19 + Vite + Tailwind CSS v4,
+│   │                        #   wall-clock Pomodoro engine, offline Web Audio soundscapes,
+│   │                        #   RichMarkdownEditor, MarkdownPreview, PWA manifest
+│   └── desktop/             # @braintrust/desktop — Electron 45.8.2 Windows shell,
+│                            #   embedded server, frameless Mini Timer, Tray, global hotkeys
+├── scripts/
+│   ├── dev.mjs              # Runs shared build + API (:3001) + Vite web (:5173)
+│   └── dev-desktop.mjs      # Builds shared/api/desktop, runs dev servers + Electron shell
+├── video/                   # Reproducible 60s 1080p60 launch video studio (scene.html,
+│                            #   generate-voiceover.py, generate-audio.py, render.mjs)
+└── docs/                    # Complete v0 documentation suite
+```
+
+---
+
+## Prerequisites
+
+- **Node.js `>= 24.0.0`** (required for built-in `node:sqlite` + FTS5 — no `node-gyp` or C++ compiler needed)
+- **npm `>= 11`**
+- *(Optional, for `video/` only)*: **Python 3.13+** with `numpy`, `imageio-ffmpeg`, and `edge-tts` (for voiceover synthesis)
+
+---
+
+## Quickstart
+
+### 1. Install dependencies
+
+```powershell
+npm install
+```
+
+### 2. Run in development (Web + API)
+
+```powershell
+npm run dev
+```
+
+This builds `@braintrust/shared` and launches:
+- API server: `http://127.0.0.1:3001`
+- Web UI (Vite): `http://localhost:5173` (proxies `/api/*` to `http://127.0.0.1:3001`)
+
+### 3. Run in development (Desktop Electron shell + hot reload)
+
+```powershell
+npm run dev:desktop
+```
+
+Builds `@braintrust/shared`, `@braintrust/api`, and `@braintrust/desktop`, starts API + Vite, waits for `http://127.0.0.1:5173`, and opens the Electron shell wired to the live dev server (`BRAINTRUST_DEV_URL`).
+
+### 4. Run production Web + API
+
+```powershell
+npm run start
+```
+
+Builds all workspaces and starts the standalone API server via `node apps/api/dist/index.js` on `http://127.0.0.1:3001` (override with `PORT` and `HOST`).
+
+### 5. Run or package the Windows Desktop app
+
+```powershell
+# Build all packages and launch Electron with embedded local SQLite API (port 34731)
+npm run desktop
+
+# Build and package Windows unpacked directory via electron-builder
+npm run dist:desktop
+```
+
+The packaged executable is written to `apps/desktop/release/win-unpacked/BrainTrust.exe` (output directory configured in `apps/desktop/electron-builder.json`).
+
+### 6. Run quality gates
+
+```powershell
+npm run typecheck   # Builds shared/api and typechecks shared, api, web, desktop
+npm test            # Builds shared and runs Vitest unit + API integration suites
+npm run build       # Builds all four workspaces (shared, api, web, desktop)
+```
+
+> **Windows PowerShell 5.1 note:** Chain commands with `;` and check `$LASTEXITCODE` instead of `&&` / `||`.
+
+---
+
+## Where Your Data Lives
+
+| Mode | SQLite Database Path | Default Vault Export / Sync Directory |
+| :--- | :--- | :--- |
+| **Dev & Standalone Web (`npm run dev` / `npm run start`)** | `apps/api/data/braintrust.db` | `exports/vault/` (repo root) |
+| **Packaged Windows Desktop (`BrainTrust.exe`)** | `<userData>/braintrust.db` (typically `%APPDATA%\@braintrust\desktop\braintrust.db` or app's Electron `userData` folder) | `%USERPROFILE%\Documents\BrainTrustVault` |
+| **Custom Override (env vars)** | `BRAINTRUST_DB_PATH` | `VAULT_EXPORT_DIR` (or per-user `vaultSyncDir` saved in Settings) |
+
+All runtime data, exports (`exports/`), desktop releases (`apps/desktop/release*/`), rendered videos (`*.mp4`), and `video/temp/` are gitignored so your personal 2027 notes and logs stay out of Git history.
+
+On first run against an empty database, `seedIfEmpty()` creates the singleton `settings` row, four starter 2027 tracks, three sample goals, four commitments, a welcome study note (`Welcome to BrainTrust (2027)`), and a starter Writing Studio draft (`Why Systems Thinking Improves Both CS and Writing`). Everything can be edited or archived immediately.
+
+---
+
+## Documentation Index
+
+- **[User Guide](./docs/USER_GUIDE.md)** — Daily loop, 3:00 AM rollover, accountability rules, screen-by-screen guide (all 7 views), slash commands, wikilinks, two-way vault sync, Pandas recipes, keyboard shortcuts, Desktop & PWA tips.
+- **[Product Spec](./docs/PRODUCT_SPEC.md)** — Vision, shipped v0 capabilities across Phases 1–3, design principles, and explicit Phase 4+ non-goals.
+- **[Architecture](./docs/ARCHITECTURE.md)** — System diagrams, workspace deep dives, SQLite WAL + nested savepoints, FTS5 safety, vault sync algorithm, Pomodoro cross-window sync, Web Audio synthesis, Electron shell, video pipeline, and environment variables.
+- **[Data Model & Invariants](./docs/DATA_MODEL.md)** — Complete ER diagram, SQLite table schemas (Migrations `001` & `002`), accountability formulas, CSV export columns, and YAML frontmatter format.
+- **[API & IPC Reference](./docs/API_REFERENCE.md)** — Every Hono REST endpoint (query params, Zod schemas, validation constraints, side effects, responses) and Electron `window.braintrustDesktop` IPC methods.
+- **[Milestones](./docs/MILESTONES.md)** — Completed Phases 0–3, v0.2 design overhaul, mini timer, launch motion videos, docs suite, and Phase 4 roadmap.
+- **[Delegation & Workflow](./docs/DELEGATION_AND_WORKFLOW.md)** — Reviewer-first human/AI ownership model, automated quality gates, and Review Pack format.
