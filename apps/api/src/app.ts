@@ -14,6 +14,7 @@ import {
   LogicalDateSchema,
   NoteTypeSchema,
   QuickCaptureSchema,
+  ReviewFlashcardSchema,
   SaveIntentionsSchema,
   SaveWeeklyReflectionSchema,
   StartFocusSessionSchema,
@@ -199,6 +200,7 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
     const q = c.req.query('q') || undefined;
     return c.json(repo.listNotes({ type, trackId, q, writingStage }));
   });
+  app.get('/api/notes/graph', (c) => c.json(repo.getNoteGraph()));
   app.get('/api/notes/daily/:date', (c) => {
     const date = LogicalDateSchema.parse(c.req.param('date'));
     return c.json(repo.ensureDailyNote(date));
@@ -230,6 +232,18 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
     repo.deleteNote(c.req.param('id'));
     options.vaultController?.scheduleOutboundSync();
     return c.json({ ok: true });
+  });
+
+  // ---- Flashcards (Spaced Repetition / SM-2) ----
+  app.get('/api/flashcards', (c) => {
+    const dueOnly = c.req.query('dueOnly') === 'true';
+    const trackId = c.req.query('trackId') || undefined;
+    const noteId = c.req.query('noteId') || undefined;
+    return c.json(repo.listFlashcards({ dueOnly, trackId, noteId }));
+  });
+  app.post('/api/flashcards/:id/review', async (c) => {
+    const input = await parseJson(c, ReviewFlashcardSchema);
+    return c.json(repo.reviewFlashcard(c.req.param('id'), input.rating, input.logicalDate));
   });
 
   // ---- Saved Searches ----
@@ -277,7 +291,14 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
     return c.json(result);
   });
 
-  // ---- Weekly Review ----
+  // ---- Weekly Review & Trends ----
+  app.get('/api/review/trends', (c) => {
+    const rawWeeks = Number(c.req.query('weeks') ?? 8);
+    const weeks = Number.isFinite(rawWeeks) ? rawWeeks : 8;
+    const refDateParam = c.req.query('refDate');
+    const refDate = refDateParam ? LogicalDateSchema.parse(refDateParam) : undefined;
+    return c.json(repo.getHabitTrends(weeks, refDate));
+  });
   app.get('/api/review/weekly', (c) => {
     const weekStartParam = c.req.query('weekStart');
     const weekStart = weekStartParam ? LogicalDateSchema.parse(weekStartParam) : undefined;

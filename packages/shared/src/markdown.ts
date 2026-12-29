@@ -1,12 +1,14 @@
 import {
   NoteTypeSchema,
   WritingStageSchema,
+  type FlashcardRating,
   type FrictionSummaryItem,
   type Note,
   type NoteType,
   type TrackBalanceItem,
   type WritingStage,
 } from './schemas.js';
+import { addDays } from './date.js';
 
 export function countWords(text: string): number {
   const stripped = text
@@ -267,4 +269,136 @@ export function buildWeeklyReviewTemplate(
     '- ',
     '',
   ].join('\n');
+}
+
+export interface ExtractedFlashcard {
+  front: string;
+  back: string;
+}
+
+/**
+ * Extracts universal Markdown flashcards outside YAML frontmatter and fenced code blocks.
+ * Supports:
+ *   1) Inline `Term :: Definition`
+ *   2) Adjacent `Q: Question` followed by `A: Answer`
+ */
+export function extractFlashcardsFromMarkdown(markdown: string): ExtractedFlashcard[] {
+  const normalized = markdown
+    .replace(/\r\n/g, '\n')
+    .replace(/^---\n[\s\S]*?\n---\n?/, '');
+
+  const lines = normalized.split('\n');
+  const results: ExtractedFlashcard[] = [];
+  const seen = new Set<string>();
+  let inCode = false;
+
+  const pushCard = (rawFront: string, rawBack: string) => {
+    const front = rawFront.trim().slice(0, 300);
+    const back = rawBack.trim().slice(0, 1000);
+    if (!front || !back) return;
+    const key = front.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    results.push({ front, back });
+  };
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const rawLine = lines[i] ?? '';
+    const trimmed = rawLine.trim();
+    if (trimmed.startsWith('```')) {
+      inCode = !inCode;
+      continue;
+    }
+    if (inCode || !trimmed) continue;
+
+    // Syntax 2: Q: ... followed by A: ...
+    const qMatch = /^Q:\s*(.+)$/i.exec(trimmed);
+    if (qMatch && i + 1 < lines.length) {
+      const nextTrim = (lines[i + 1] ?? '').trim();
+      const aMatch = /^A:\s*(.+)$/i.exec(nextTrim);
+      if (aMatch) {
+        pushCard(qMatch[1] ?? '', aMatch[1] ?? '');
+        i += 1;
+        continue;
+      }
+    }
+
+    // Syntax 1: Inline `Term :: Definition` (also allow leading bullet `- `)
+    const cleaned = trimmed.replace(/^[-*]\s+/, '');
+    const sepIdx = cleaned.indexOf('::');
+    if (sepIdx > 0 && sepIdx < cleaned.length - 2) {
+      const front = cleaned.slice(0, sepIdx);
+      const back = cleaned.slice(sepIdx + 2);
+      if (front.trim().length > 0 && back.trim().length > 0) {
+        pushCard(front, back);
+      }
+    }
+  }
+
+  return results;
+}
+
+export interface Sm2State {
+  easeFactor: number;
+  intervalDays: number;
+  repetitions: number;
+}
+
+export interface Sm2Result extends Sm2State {
+  dueDate: string;
+}
+
+/**
+ * Deterministic SM-2 spaced-repetition scheduler.
+ */
+export function computeNextSm2State(
+  prev: Sm2State,
+  rating: FlashcardRating,
+  todayDate: string,
+): Sm2Result {
+  const ease = Number.isFinite(prev.easeFactor) ? Math.max(1.3, prev.easeFactor) : 2.5;
+  const interval = Math.max(0, Math.round(prev.intervalDays));
+  const reps = Math.max(0, Math.round(prev.repetitions));
+
+  if (rating === 'again') {
+    const nextEase = Math.max(1.3, Math.round((ease - 0.2) * 100) / 100);
+    return {
+      easeFactor: nextEase,
+      intervalDays: 1,
+      repetitions: 0,
+      dueDate: addDays(todayDate, 1),
+    };
+  }
+
+  if (rating === 'hard') {
+    const nextInterval = reps === 0 ? 1 : Math.max(interval + 1, Math.round(interval * 1.2));
+    const nextEase = Math.max(1.3, Math.round((ease - 0.15) * 100) / 100);
+    return {
+      easeFactor: nextEase,
+      intervalDays: nextInterval,
+      repetitions: reps + 1,
+      dueDate: addDays(todayDate, nextInterval),
+    };
+  }
+
+  if (rating === 'easy') {
+    const base = reps === 0 ? 4 : reps === 1 ? 7 : Math.round(interval * ease * 1.3);
+    const nextInterval = Math.max(interval + 1, base);
+    const nextEase = Math.round((ease + 0.15) * 100) / 100;
+    return {
+      easeFactor: nextEase,
+      intervalDays: nextInterval,
+      repetitions: reps + 1,
+      dueDate: addDays(todayDate, nextInterval),
+    };
+  }
+
+  // 'good'
+  const nextInterval = reps === 0 ? 1 : reps === 1 ? 6 : Math.max(interval + 1, Math.round(interval * ease));
+  return {
+    easeFactor: Math.round(ease * 100) / 100,
+    intervalDays: nextInterval,
+    repetitions: reps + 1,
+    dueDate: addDays(todayDate, nextInterval),
+  };
 }

@@ -6,6 +6,7 @@ import {
   getDayOfWeek,
   type CheckInStatus,
   type CommitmentWithProgress,
+  type HabitTrendsResponse,
   type WeeklyReviewResponse,
 } from '@braintrust/shared';
 import {
@@ -60,6 +61,7 @@ export function WeeklyReviewPage({
 }) {
   const [weekRef, setWeekRef] = useState<string | undefined>(undefined);
   const [review, setReview] = useState<WeeklyReviewResponse | null>(null);
+  const [trends, setTrends] = useState<HabitTrendsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [reflectionBody, setReflectionBody] = useState('');
   const [reflectionMode, setReflectionMode] = useState<'write' | 'preview'>('write');
@@ -69,8 +71,12 @@ export function WeeklyReviewPage({
   const loadReview = useCallback(async (targetWeek?: string, silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const res = await api.getWeeklyReview(targetWeek);
+      const [res, trendRes] = await Promise.all([
+        api.getWeeklyReview(targetWeek),
+        api.getHabitTrends(8, targetWeek),
+      ]);
       setReview(res);
+      setTrends(trendRes);
       if (!silent) {
         setReflectionBody(res.reflectionNote?.body ?? res.reflectionTemplate);
       }
@@ -473,6 +479,88 @@ export function WeeklyReviewPage({
           </div>
         )}
       </section>
+
+      {/* Multi-Week Momentum Trends & 56-Day Activity Heatmap */}
+      {trends && (
+        <section className="bt-card p-5 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold">Multi-Week Trends & Activity Heatmap</h2>
+              <p className="text-xs text-[var(--bt-text-faint)]">
+                Rolling 8-week focus hours and 56-day check-in consistency.
+              </p>
+            </div>
+            <span className="text-[11px] font-mono text-[var(--bt-text-faint)]">
+              Last 8 weeks
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {/* 8-week bar chart */}
+            <div className="space-y-2">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--bt-text-faint)]">
+                Weekly Focus Minutes
+              </div>
+              <div className="h-36 flex items-end gap-2 pt-3 px-2 rounded-xl bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
+                {(() => {
+                  const maxMins = Math.max(60, ...trends.weeks.map((w) => w.focusMinutes));
+                  return trends.weeks.map((w) => {
+                    const pct = Math.round((w.focusMinutes / maxMins) * 100);
+                    return (
+                      <div key={w.weekStart} className="flex-1 flex flex-col items-center gap-1 h-full justify-end pb-2">
+                        <span className="text-[10px] font-mono text-[var(--bt-text-muted)] tabular-nums">
+                          {w.focusMinutes > 0 ? w.focusMinutes : ''}
+                        </span>
+                        <div className="w-full flex-1 flex items-end">
+                          <div
+                            className="w-full rounded-t-md transition-all"
+                            style={{
+                              height: `${Math.max(w.focusMinutes > 0 ? 8 : 2, pct)}%`,
+                              backgroundColor: w.focusMinutes > 0 ? 'var(--bt-accent)' : 'var(--bt-border-strong)',
+                              opacity: w.focusMinutes > 0 ? 0.9 : 0.45,
+                            }}
+                            title={`${w.weekStart}: ${w.focusMinutes}m focus · ${w.completionRate}% completion`}
+                          />
+                        </div>
+                        <span className="text-[9px] font-mono text-[var(--bt-text-faint)]">
+                          {w.weekStart.slice(5)}
+                        </span>
+                      </div>
+                    );
+                  });
+                })()}
+              </div>
+            </div>
+
+            {/* 56-day heatmap */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--bt-text-faint)]">
+                  56-Day Consistency Heatmap
+                </span>
+                <span className="text-[10px] text-[var(--bt-text-faint)]">Light → Active</span>
+              </div>
+              <div className="p-3 rounded-xl bg-[var(--bt-surface-2)] border border-[var(--bt-border)] grid grid-cols-14 gap-1.5">
+                {trends.heatmap.map((d) => {
+                  const score = (d.completedCount * 2) + d.partialCount + (d.focusMinutes > 0 ? 1 : 0);
+                  const opacity = score === 0 ? 0.14 : score === 1 ? 0.35 : score <= 3 ? 0.62 : 0.95;
+                  return (
+                    <div
+                      key={d.date}
+                      className="aspect-square rounded-[4px] transition-transform hover:scale-125"
+                      style={{
+                        backgroundColor: score === 0 ? 'var(--bt-border-strong)' : 'var(--bt-success)',
+                        opacity,
+                      }}
+                      title={`${d.date}: ${d.focusMinutes}m · ${d.completedCount} done · ${d.partialCount} partial`}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

@@ -5,8 +5,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type {
   ApplyOnboardingResponse,
   CompleteFocusSessionResponse,
+  Flashcard,
   FocusSession,
+  HabitTrendsResponse,
   Note,
+  NoteGraphResponse,
   NoteWithBacklinks,
   QuickCaptureResponse,
   SavedSearch,
@@ -385,5 +388,48 @@ describe('BrainTrust API integration', () => {
     expect(status.enabled).toBe(true);
     expect(status.watching).toBe(true);
     expect(status.vaultDir).toBe(watchDir);
+  });
+
+  it('extracts flashcards from Markdown, schedules SM-2 reviews, builds knowledge graph, and computes habit trends', async () => {
+    const noteRes = await app.request('/api/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Learning Concepts',
+        type: 'study_note',
+        body: 'Active recall :: Retrieving information strengthens memory.\n\nQ: What pairs with recall?\nA: Spaced repetition.\n\nSee [[Unresolved Future Topic]].',
+      }),
+    });
+    expect(noteRes.status).toBe(201);
+    const note = (await noteRes.json()) as Note;
+
+    const cardsRes = await app.request(`/api/flashcards?noteId=${note.id}`);
+    expect(cardsRes.status).toBe(200);
+    const cards = (await cardsRes.json()) as Flashcard[];
+    expect(cards.length).toBe(2);
+
+    const reviewRes = await app.request(`/api/flashcards/${cards[0]!.id}/review`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rating: 'good', logicalDate: '2027-01-04' }),
+    });
+    expect(reviewRes.status).toBe(200);
+    const reviewed = (await reviewRes.json()) as Flashcard;
+    expect(reviewed.repetitions).toBe(1);
+    expect(reviewed.intervalDays).toBe(1);
+    expect(reviewed.dueDate).toBe('2027-01-05');
+
+    const graphRes = await app.request('/api/notes/graph');
+    expect(graphRes.status).toBe(200);
+    const graph = (await graphRes.json()) as NoteGraphResponse;
+    expect(graph.nodes.some((n) => n.id === note.id)).toBe(true);
+    expect(graph.nodes.some((n) => n.type === 'unresolved' && n.title === 'Unresolved Future Topic')).toBe(true);
+    expect(graph.edges.some((e) => e.sourceId === note.id && !e.resolved)).toBe(true);
+
+    const trendsRes = await app.request('/api/review/trends?weeks=8&refDate=2027-01-04');
+    expect(trendsRes.status).toBe(200);
+    const trends = (await trendsRes.json()) as HabitTrendsResponse;
+    expect(trends.weeks.length).toBe(8);
+    expect(trends.heatmap.length).toBe(56);
   });
 });

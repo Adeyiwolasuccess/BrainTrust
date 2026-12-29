@@ -6,10 +6,12 @@ import {
   buildWeeklyReviewTemplate,
   calculateScheduledStreak,
   calculateWeeklyQuotaProgress,
+  computeNextSm2State,
   computeWeeklyTrackBalance,
   countWords,
   evaluateMetricStatus,
   extractBacklinkSnippet,
+  extractFlashcardsFromMarkdown,
   extractWikilinks,
   formatLocalTimeHHMM,
   getLogicalDate,
@@ -33,11 +35,19 @@ import {
   type CreateSavedSearchInput,
   type CreateTrackInput,
   type DailyIntention,
+  type Flashcard,
+  type FlashcardRating,
   type FocusSession,
   type FrictionTag,
   type Goal,
+  type HabitHeatmapDay,
+  type HabitTrendsResponse,
+  type HabitTrendsWeek,
   type Note,
   type NoteBacklink,
+  type NoteGraphEdge,
+  type NoteGraphNode,
+  type NoteGraphResponse,
   type NoteType,
   type NoteWithBacklinks,
   type QuickCaptureInput,
@@ -444,6 +454,272 @@ export class BrainTrustRepository {
     for (const target of links) {
       insert.run(randomUUID(), noteId, target, target.toLowerCase());
     }
+  }
+
+  private syncNoteFlashcards(noteId: string, body: string): void {
+    const extracted = extractFlashcardsFromMarkdown(body);
+    const { logicalDate } = this.getCurrentLogicalDate();
+    const now = new Date().toISOString();
+    const existingRows = this.db.prepare(
+      'SELECT id, front FROM flashcards WHERE note_id = ?',
+    ).all(noteId) as Array<{ id: string; front: string }>;
+    const existingByFront = new Map(existingRows.map((r) => [r.front.toLowerCase(), r.id]));
+    const keepIds = new Set<string>();
+
+    const insertStmt = this.db.prepare(`
+      INSERT INTO flashcards (id, note_id, front, back, ease_factor, interval_days, repetitions, due_date, last_reviewed_at, created_at)
+      VALUES (?, ?, ?, ?, 2.5, 0, 0, ?, NULL, ?)
+    `);
+    const updateBackStmt = this.db.prepare(
+      'UPDATE flashcards SET front = ?, back = ? WHERE id = ?',
+    );
+
+    for (const card of extracted) {
+      const existingId = existingByFront.get(card.front.toLowerCase());
+      if (existingId) {
+        updateBackStmt.run(card.front, card.back, existingId);
+        keepIds.add(existingId);
+      } else {
+        const id = randomUUID();
+        insertStmt.run(id, noteId, card.front, card.back, logicalDate, now);
+        keepIds.add(id);
+      }
+    }
+
+    const deleteStmt = this.db.prepare('DELETE FROM flashcards WHERE id = ?');
+    for (const row of existingRows) {
+      if (!keepIds.has(row.id)) {
+        deleteStmt.run(row.id);
+      }
+    }
+  }
+
+  listFlashcards(filters: { dueOnly?: boolean; trackId?: string; noteId?: string } = {}): Flashcard[] {
+    const clauses: string[] = [];
+    const params: string[] = [];
+    if (filters.dueOnly) {
+      const { logicalDate } = this.getCurrentLogicalDate();
+      clauses.push('f.due_date <= ?');
+      params.push(logicalDate);
+    }
+    if (filters.trackId) {
+      clauses.push('n.track_id = ?');
+      params.push(filters.trackId);
+    }
+    if (filters.noteId) {
+      clauses.push('f.note_id = ?');
+      params.push(filters.noteId);
+    }
+    const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
+    const rows = this.db.prepare(`
+      SELECT f.*, n.title AS note_title, n.track_id AS track_id
+      FROM flashcards f
+      JOIN notes n ON n.id = f.note_id
+      ${whereSql}
+      ORDER BY f.due_date ASC, f.created_at ASC
+    `).all(...params) as Array<{
+      id: string;
+      note_id: string;
+      note_title: string;
+      track_id: string | null;
+      front: string;
+      back: string;
+      ease_factor: number;
+      interval_days: number;
+      repetitions: number;
+      due_date: string;
+      last_reviewed_at: string | null;
+      created_at: string;
+    }>;
+
+    return rows.map((r) => ({
+      id: r.id,
+      noteId: r.note_id,
+      noteTitle: r.note_title,
+      trackId: r.track_id,
+      front: r.front,
+      back: r.back,
+      easeFactor: r.ease_factor,
+      intervalDays: r.interval_days,
+      repetitions: r.repetitions,
+      dueDate: r.due_date,
+      lastReviewedAt: r.last_reviewed_at,
+      createdAt: r.created_at,
+    }));
+  }
+
+  reviewFlashcard(id: string, rating: FlashcardRating, requestedDate?: string): Flashcard {
+    const existing = this.db.prepare(`
+      SELECT f.*, n.title AS note_title, n.track_id AS track_id
+      FROM flashcards f
+      JOIN notes n ON n.id = f.note_id
+      WHERE f.id = ?
+    `).get(id) as {
+      id: string;
+      note_id: string;
+      note_title: string;
+      track_id: string | null;
+      front: string;
+      back: string;
+      ease_factor: number;
+      interval_days: number;
+      repetitions: number;
+      due_date: string;
+      last_reviewed_at: string | null;
+      created_at: string;
+    } | undefined;
+    if (!existing) throw new NotFoundError(`Flashcard not found: ${id}`);
+
+    const todayDate = requestedDate ?? this.getCurrentLogicalDate().logicalDate;
+    const next = computeNextSm2State(
+      {
+        easeFactor: existing.ease_factor,
+        intervalDays: existing.interval_days,
+        repetitions: existing.repetitions,
+      },
+      rating,
+      todayDate,
+    );
+    const now = new Date().toISOString();
+    this.db.prepare(`
+      UPDATE flashcards
+      SET ease_factor = ?, interval_days = ?, repetitions = ?, due_date = ?, last_reviewed_at = ?
+      WHERE id = ?
+    `).run(next.easeFactor, next.intervalDays, next.repetitions, next.dueDate, now, id);
+
+    return {
+      id: existing.id,
+      noteId: existing.note_id,
+      noteTitle: existing.note_title,
+      trackId: existing.track_id,
+      front: existing.front,
+      back: existing.back,
+      easeFactor: next.easeFactor,
+      intervalDays: next.intervalDays,
+      repetitions: next.repetitions,
+      dueDate: next.dueDate,
+      lastReviewedAt: now,
+      createdAt: existing.created_at,
+    };
+  }
+
+  getNoteGraph(): NoteGraphResponse {
+    const notes = this.listNotes();
+    const tracks = new Map(this.listTracks(true).map((t) => [t.id, t]));
+    const noteByTitleLower = new Map(notes.map((n) => [n.title.toLowerCase(), n]));
+    const nodeMap = new Map<string, NoteGraphNode>();
+
+    for (const n of notes) {
+      nodeMap.set(n.id, {
+        id: n.id,
+        title: n.title,
+        type: n.type,
+        trackId: n.trackId,
+        color: n.trackId ? (tracks.get(n.trackId)?.color ?? null) : null,
+        pinned: n.pinned,
+        wordCount: n.wordCount,
+        degree: 0,
+      });
+    }
+
+    const linkRows = this.db.prepare(
+      'SELECT source_note_id, target_title, target_title_lower FROM note_links',
+    ).all() as Array<{ source_note_id: string; target_title: string; target_title_lower: string }>;
+
+    const edges: NoteGraphEdge[] = [];
+    for (const row of linkRows) {
+      const sourceNode = nodeMap.get(row.source_note_id);
+      if (!sourceNode) continue;
+      const resolvedNote = noteByTitleLower.get(row.target_title_lower);
+      if (resolvedNote) {
+        if (resolvedNote.id === row.source_note_id) continue;
+        edges.push({ sourceId: row.source_note_id, targetId: resolvedNote.id, resolved: true });
+        sourceNode.degree += 1;
+        const targetNode = nodeMap.get(resolvedNote.id);
+        if (targetNode) targetNode.degree += 1;
+      } else {
+        const ghostId = `ghost:${row.target_title_lower}`;
+        if (!nodeMap.has(ghostId)) {
+          nodeMap.set(ghostId, {
+            id: ghostId,
+            title: row.target_title,
+            type: 'unresolved',
+            trackId: null,
+            color: null,
+            pinned: false,
+            wordCount: 0,
+            degree: 0,
+          });
+        }
+        edges.push({ sourceId: row.source_note_id, targetId: ghostId, resolved: false });
+        sourceNode.degree += 1;
+        const ghostNode = nodeMap.get(ghostId)!;
+        ghostNode.degree += 1;
+      }
+    }
+
+    return {
+      nodes: [...nodeMap.values()],
+      edges,
+    };
+  }
+
+  getHabitTrends(weeksCount = 8, refDate?: string): HabitTrendsResponse {
+    const safeWeeks = Math.max(1, Math.min(26, Math.round(weeksCount)));
+    const endDate = refDate ?? this.getCurrentLogicalDate().logicalDate;
+    const currentWeekStart = getWeekStart(endDate);
+    const earliestWeekStart = addDays(currentWeekStart, -(safeWeeks - 1) * 7);
+    const weekEnd = addDays(currentWeekStart, 6);
+
+    const tracks = this.listTracks(false);
+    const commitments = this.listCommitments(false);
+    const checkIns = this.listCheckIns(earliestWeekStart, weekEnd);
+    const sessions = this.listFocusSessions(undefined, earliestWeekStart, weekEnd);
+
+    const weeks: HabitTrendsWeek[] = [];
+    for (let i = 0; i < safeWeeks; i += 1) {
+      const ws = addDays(earliestWeekStart, i * 7);
+      const dates = getWeekDates(ws);
+      const balance = computeWeeklyTrackBalance(tracks, commitments, checkIns, sessions, dates);
+      const focusMinutes = balance.reduce((acc, b) => acc + b.actualFocusMinutes, 0);
+      const wordsLogged = balance.reduce((acc, b) => acc + b.wordsLogged, 0);
+      const scheduledTotal = balance.reduce((acc, b) => acc + b.scheduledTotal, 0);
+      const effectiveCompleted = balance.reduce((acc, b) => acc + b.completedCount + b.partialCount * 0.5, 0);
+      const completionRate = scheduledTotal > 0 ? Math.min(100, Math.round((effectiveCompleted / scheduledTotal) * 100)) : 0;
+
+      weeks.push({
+        weekStart: ws,
+        focusMinutes,
+        wordsLogged,
+        completionRate,
+        byTrack: balance.map((b) => ({
+          trackId: b.trackId,
+          trackName: b.trackName,
+          color: b.color,
+          focusMinutes: b.actualFocusMinutes,
+        })),
+      });
+    }
+
+    const heatmapDays = 56;
+    const heatStart = addDays(endDate, -(heatmapDays - 1));
+    const heatCheckIns = this.listCheckIns(heatStart, endDate);
+    const heatSessions = this.listFocusSessions(undefined, heatStart, endDate);
+
+    const heatmap: HabitHeatmapDay[] = [];
+    for (let i = 0; i < heatmapDays; i += 1) {
+      const d = addDays(heatStart, i);
+      const focusMinutes = Math.round(
+        heatSessions
+          .filter((s) => s.logicalDate === d && s.status === 'completed')
+          .reduce((acc, s) => acc + s.actualMinutes, 0),
+      );
+      const completedCount = heatCheckIns.filter((ci) => ci.logicalDate === d && ci.status === 'done').length;
+      const partialCount = heatCheckIns.filter((ci) => ci.logicalDate === d && ci.status === 'partial').length;
+      heatmap.push({ date: d, focusMinutes, completedCount, partialCount });
+    }
+
+    return { weeks, heatmap };
   }
 
   private makeUniqueTrackSlug(name: string, excludeId?: string): string {
@@ -1010,6 +1286,7 @@ export class BrainTrustRepository {
         now,
       );
       this.syncNoteLinks(id, input.body);
+      this.syncNoteFlashcards(id, input.body);
     });
     const created = this.getNoteById(id);
     if (!created) throw new Error('Failed to create note');
@@ -1053,6 +1330,7 @@ export class BrainTrustRepository {
         id,
       );
       this.syncNoteLinks(id, body);
+      this.syncNoteFlashcards(id, body);
 
       let creditedWordsDelta: number | undefined;
       if (input.creditWordDelta === true) {
@@ -1119,6 +1397,7 @@ export class BrainTrustRepository {
         id,
       );
       this.syncNoteLinks(id, payload.body);
+      this.syncNoteFlashcards(id, payload.body);
     });
     const updated = this.getNoteById(id);
     if (!updated) throw new NotFoundError(`Note not found: ${id}`);

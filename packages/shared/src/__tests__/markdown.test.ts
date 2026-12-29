@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeNextSm2State,
   countWords,
   extractBacklinkSnippet,
+  extractFlashcardsFromMarkdown,
   extractWikilinks,
   parseMarkdownWithFrontmatter,
   serializeNoteToMarkdown,
@@ -78,5 +80,40 @@ describe('markdown utilities', () => {
     expect(extractBacklinkSnippet(md, 'Gradient Boosting Notes')).toBe(
       'Remember to compare baselines against [[Gradient Boosting Notes|XGBoost]] before tuning.',
     );
+  });
+
+  it('extracts flashcards from :: and Q:/A: syntax while ignoring code blocks', () => {
+    const md = [
+      '---',
+      'title: Study Notes',
+      '---',
+      '- Spaced repetition :: Reviewing concepts at increasing intervals',
+      '```txt',
+      'Ignored :: Inside code fence',
+      '```',
+      'Q: What is idempotency?',
+      'A: Repeating an operation produces the same state.',
+    ].join('\n');
+    expect(extractFlashcardsFromMarkdown(md)).toEqual([
+      { front: 'Spaced repetition', back: 'Reviewing concepts at increasing intervals' },
+      { front: 'What is idempotency?', back: 'Repeating an operation produces the same state.' },
+    ]);
+  });
+
+  it('schedules SM-2 intervals deterministically across ratings', () => {
+    const g1 = computeNextSm2State({ easeFactor: 2.5, intervalDays: 0, repetitions: 0 }, 'good', '2027-01-04');
+    expect(g1).toEqual({ easeFactor: 2.5, intervalDays: 1, repetitions: 1, dueDate: '2027-01-05' });
+
+    const g2 = computeNextSm2State(g1, 'good', '2027-01-05');
+    expect(g2).toEqual({ easeFactor: 2.5, intervalDays: 6, repetitions: 2, dueDate: '2027-01-11' });
+
+    const e = computeNextSm2State(g2, 'easy', '2027-01-11');
+    expect(e.intervalDays).toBeGreaterThan(g2.intervalDays);
+    expect(e.easeFactor).toBe(2.65);
+
+    const a = computeNextSm2State(e, 'again', '2027-01-20');
+    expect(a.repetitions).toBe(0);
+    expect(a.intervalDays).toBe(1);
+    expect(a.dueDate).toBe('2027-01-21');
   });
 });

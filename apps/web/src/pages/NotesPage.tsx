@@ -5,6 +5,7 @@ import {
   NOTE_TYPE_LABELS,
   type Note,
   type NoteBacklink,
+  type NoteGraphResponse,
   type NoteType,
   type SavedSearch,
   type Track,
@@ -13,6 +14,7 @@ import {
   Bold,
   Bookmark,
   BookmarkPlus,
+  Brain,
   CheckSquare,
   Code2,
   Columns2,
@@ -20,6 +22,7 @@ import {
   FileText,
   Heading2,
   Link2,
+  Network,
   PenLine,
   Pin,
   Plus,
@@ -28,6 +31,8 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
+import { FlashcardStudyModal } from '../components/FlashcardStudyModal.js';
+import { KnowledgeGraphView } from '../components/KnowledgeGraphView.js';
 import { MarkdownPreview, toggleMarkdownCheckboxLine } from '../components/MarkdownPreview.js';
 import { RichMarkdownEditor } from '../components/RichMarkdownEditor.js';
 import { api } from '../lib/api.js';
@@ -57,6 +62,10 @@ export function NotesPage({
   const [notes, setNotes] = useState<Note[]>([]);
   const [allNotesIndex, setAllNotesIndex] = useState<Note[]>([]);
   const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([]);
+  const [pageView, setPageView] = useState<'editor' | 'graph'>('editor');
+  const [graphData, setGraphData] = useState<NoteGraphResponse | null>(null);
+  const [flashcardsOpen, setFlashcardsOpen] = useState(false);
+  const [dueCardCount, setDueCardCount] = useState(0);
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'' | NoteType>('');
   const [trackFilter, setTrackFilter] = useState('');
@@ -76,7 +85,7 @@ export function NotesPage({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const loadList = useCallback(async () => {
-    const [filtered, full, searches] = await Promise.all([
+    const [filtered, full, searches, graph, dueCards] = await Promise.all([
       api.listNotes({
         type: typeFilter || undefined,
         trackId: trackFilter || undefined,
@@ -84,10 +93,14 @@ export function NotesPage({
       }),
       api.listNotes(),
       api.listSavedSearches(),
+      api.getNoteGraph(),
+      api.listFlashcards({ dueOnly: true }),
     ]);
     setNotes(filtered);
     setAllNotesIndex(full);
     setSavedSearches(searches);
+    setGraphData(graph);
+    setDueCardCount(dueCards.length);
     setSelectedId((prev) => {
       if (prev && filtered.some((n) => n.id === prev)) return prev;
       return filtered[0]?.id ?? null;
@@ -257,7 +270,41 @@ export function NotesPage({
             Notes & Wikilinks
           </h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex p-0.5 rounded-lg bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
+            <button
+              onClick={() => setPageView('editor')}
+              className="bt-btn px-2.5 py-1.5 text-xs rounded-md"
+              style={{
+                backgroundColor: pageView === 'editor' ? 'var(--bt-surface)' : 'transparent',
+                color: pageView === 'editor' ? 'var(--bt-text)' : 'var(--bt-text-faint)',
+              }}
+            >
+              <FileText className="w-3.5 h-3.5" /> Notes
+            </button>
+            <button
+              onClick={() => setPageView('graph')}
+              className="bt-btn px-2.5 py-1.5 text-xs rounded-md"
+              style={{
+                backgroundColor: pageView === 'graph' ? 'var(--bt-surface)' : 'transparent',
+                color: pageView === 'graph' ? 'var(--bt-text)' : 'var(--bt-text-faint)',
+              }}
+            >
+              <Network className="w-3.5 h-3.5" /> Graph
+            </button>
+          </div>
+          <button
+            onClick={() => setFlashcardsOpen(true)}
+            className="bt-btn bt-btn-ghost px-3 py-2 text-xs"
+          >
+            <Brain className="w-3.5 h-3.5 text-[var(--bt-accent)]" />
+            Flashcards
+            {dueCardCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-[var(--bt-accent-soft)] text-[var(--bt-accent)] font-mono text-[10px]">
+                {dueCardCount}
+              </span>
+            )}
+          </button>
           {vaultSyncDir && (
             <button
               onClick={() => void handleQuickVaultSync()}
@@ -367,7 +414,20 @@ export function NotesPage({
         )}
       </div>
 
-      {/* Split Pane */}
+      {/* Knowledge Graph View or Split Pane Editor */}
+      {pageView === 'graph' ? (
+        <KnowledgeGraphView
+          graph={graphData ?? { nodes: [], edges: [] }}
+          tracks={tracks}
+          onSelectNote={(noteId) => {
+            setSelectedId(noteId);
+            setPageView('editor');
+          }}
+          onCreateNote={(title) => {
+            void handleCreateNote(title).then(() => setPageView('editor'));
+          }}
+        />
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[560px]">
         {/* Left List */}
         <aside className="lg:col-span-3 bt-card overflow-hidden flex flex-col">
@@ -638,6 +698,14 @@ export function NotesPage({
           )}
         </section>
       </div>
+      )}
+
+      <FlashcardStudyModal
+        open={flashcardsOpen}
+        logicalDate={logicalDate}
+        onClose={() => setFlashcardsOpen(false)}
+        onReviewed={() => void loadList()}
+      />
     </div>
   );
 }

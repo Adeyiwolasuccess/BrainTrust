@@ -10,13 +10,17 @@ import type {
   CreateNoteInput,
   CreateTrackInput,
   DailyIntention,
+  Flashcard,
   FocusSession,
   Goal,
+  HabitTrendsResponse,
   Note,
+  NoteGraphResponse,
   NoteType,
   NoteWithBacklinks,
   QuickCaptureInput,
   QuickCaptureResponse,
+  ReviewFlashcardInput,
   SaveIntentionsInput,
   SaveWeeklyReflectionInput,
   SavedSearch,
@@ -145,6 +149,23 @@ export const api = {
     request<SavedSearch>('/api/saved-searches', { method: 'POST', body: JSON.stringify(input) }),
   deleteSavedSearch: (id: string) =>
     request<{ ok: boolean }>(`/api/saved-searches/${id}`, { method: 'DELETE' }),
+
+  getNoteGraph: () => request<NoteGraphResponse>('/api/notes/graph'),
+  listFlashcards: (params: { dueOnly?: boolean; trackId?: string; noteId?: string } = {}) => {
+    const sp = new URLSearchParams();
+    if (params.dueOnly) sp.set('dueOnly', 'true');
+    if (params.trackId) sp.set('trackId', params.trackId);
+    if (params.noteId) sp.set('noteId', params.noteId);
+    const qs = sp.toString();
+    return request<Flashcard[]>(`/api/flashcards${qs ? `?${qs}` : ''}`);
+  },
+  reviewFlashcard: (id: string, input: ReviewFlashcardInput) =>
+    request<Flashcard>(`/api/flashcards/${id}/review`, { method: 'POST', body: JSON.stringify(input) }),
+  getHabitTrends: (weeks = 8, refDate?: string) => {
+    const sp = new URLSearchParams({ weeks: String(weeks) });
+    if (refDate) sp.set('refDate', refDate);
+    return request<HabitTrendsResponse>(`/api/review/trends?${sp.toString()}`);
+  },
 
   getVaultStatus: () => request<VaultWatcherStatus>('/api/vault/status'),
   syncVault: (vaultDir?: string) =>

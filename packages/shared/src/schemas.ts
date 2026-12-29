@@ -652,6 +652,80 @@ export interface ApplyOnboardingResponse {
   commitments: Commitment[];
 }
 
+// ---- Milestone 3: Flashcards (SM-2), Knowledge Graph & Habit Trends ----
+
+export const FlashcardRatingSchema = z.enum(['again', 'hard', 'good', 'easy']);
+export type FlashcardRating = z.infer<typeof FlashcardRatingSchema>;
+
+export const FlashcardSchema = z.object({
+  id: z.string(),
+  noteId: z.string(),
+  noteTitle: z.string(),
+  trackId: z.string().nullable(),
+  front: z.string(),
+  back: z.string(),
+  easeFactor: z.number(),
+  intervalDays: z.number().int().min(0),
+  repetitions: z.number().int().min(0),
+  dueDate: LogicalDateSchema,
+  lastReviewedAt: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type Flashcard = z.infer<typeof FlashcardSchema>;
+
+export const ReviewFlashcardSchema = z.object({
+  rating: FlashcardRatingSchema,
+  logicalDate: LogicalDateSchema.optional(),
+});
+export type ReviewFlashcardInput = z.infer<typeof ReviewFlashcardSchema>;
+
+export interface NoteGraphNode {
+  id: string;
+  title: string;
+  type: NoteType | 'unresolved';
+  trackId: string | null;
+  color: string | null;
+  pinned: boolean;
+  wordCount: number;
+  degree: number;
+}
+
+export interface NoteGraphEdge {
+  sourceId: string;
+  targetId: string;
+  resolved: boolean;
+}
+
+export interface NoteGraphResponse {
+  nodes: NoteGraphNode[];
+  edges: NoteGraphEdge[];
+}
+
+export interface HabitTrendsWeek {
+  weekStart: string;
+  focusMinutes: number;
+  wordsLogged: number;
+  completionRate: number;
+  byTrack: Array<{
+    trackId: string;
+    trackName: string;
+    color: string;
+    focusMinutes: number;
+  }>;
+}
+
+export interface HabitHeatmapDay {
+  date: string;
+  focusMinutes: number;
+  completedCount: number;
+  partialCount: number;
+}
+
+export interface HabitTrendsResponse {
+  weeks: HabitTrendsWeek[];
+  heatmap: HabitHeatmapDay[];
+}
+
 export type UpdateNoteResponse = Note & { creditedWordsDelta?: number };
 
 export const QuickCaptureSchema = z.object({

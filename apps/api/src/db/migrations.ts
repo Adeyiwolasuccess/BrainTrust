@@ -185,6 +185,26 @@ const MIGRATIONS: Migration[] = [
       ALTER TABLE settings ADD COLUMN onboarding_completed INTEGER NOT NULL DEFAULT 0;
     `,
   },
+  {
+    version: 4,
+    name: '004_brain_upgrades',
+    sql: `
+      CREATE TABLE IF NOT EXISTS flashcards (
+        id TEXT PRIMARY KEY,
+        note_id TEXT NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+        front TEXT NOT NULL,
+        back TEXT NOT NULL,
+        ease_factor REAL NOT NULL DEFAULT 2.5,
+        interval_days INTEGER NOT NULL DEFAULT 0,
+        repetitions INTEGER NOT NULL DEFAULT 0,
+        due_date TEXT NOT NULL,
+        last_reviewed_at TEXT,
+        created_at TEXT NOT NULL,
+        UNIQUE(note_id, front)
+      );
+      CREATE INDEX IF NOT EXISTS idx_flashcards_due ON flashcards(due_date);
+    `,
+  },
 ];
 
 export function runMigrations(db: DatabaseSync): void {

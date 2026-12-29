@@ -33,6 +33,7 @@ const SLASH_COMMANDS: SlashItem[] = [
   { id: 'quote', label: 'Blockquote', hint: 'Highlighted excerpt', keywords: 'quote blockquote', Icon: Quote, snippet: () => ({ text: '> ' }) },
   { id: 'table', label: 'Table', hint: '2-column Markdown table', keywords: 'table grid columns', Icon: Table2, snippet: () => ({ text: '| Column A | Column B |\n| --- | --- |\n|  |  |' }) },
   { id: 'divider', label: 'Divider', hint: 'Horizontal rule', keywords: 'hr divider line rule', Icon: Minus, snippet: () => ({ text: '\n---\n' }) },
+  { id: 'card', label: 'Flashcard', hint: 'Term :: Definition (SM-2 card)', keywords: 'card flashcard recall study sm2', Icon: Link2, snippet: () => ({ text: 'Term :: Definition' }) },
   { id: 'date', label: "Today's Date", hint: 'Insert logical YYYY-MM-DD', keywords: 'date today day', Icon: Calendar, snippet: (d) => ({ text: d ?? new Date().toISOString().slice(0, 10) }) },
 ];
 
