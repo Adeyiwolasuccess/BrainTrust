@@ -16,6 +16,7 @@ import {
   Minimize2,
   Minus,
   Pause,
+  PictureInPicture2,
   Play,
   Plus,
   RotateCcw,
@@ -36,14 +37,18 @@ const TICK_ANGLES = Array.from({ length: 60 }, (_, i) => i * 6);
 export function FocusPage({
   data,
   zenMode,
+  isMiniOpen,
   onToggleZen,
+  onToggleMiniWindow,
   onRefresh,
   onToast,
   onCelebrate,
 }: {
   data: TodayResponse;
   zenMode: boolean;
+  isMiniOpen: boolean;
   onToggleZen: () => void;
+  onToggleMiniWindow: () => void;
   onRefresh: () => void;
   onToast: (message: string) => void;
   onCelebrate: (color?: string) => void;
@@ -111,20 +116,25 @@ export function FocusPage({
     ambientRef.current?.setVolume(vol);
   };
 
-  // Space hotkey to Pause / Resume while timer is active
+  // Space hotkey to Pause / Resume while timer is active; P to pop out Mini Window
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || !isActive || state.showFinishLog) return;
       const t = e.target;
       if (t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) {
         return;
       }
+      if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        onToggleMiniWindow();
+        return;
+      }
+      if (e.code !== 'Space' || !isActive || state.showFinishLog) return;
       e.preventDefault();
       pauseOrResume();
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [isActive, state.showFinishLog, pauseOrResume]);
+  }, [isActive, state.showFinishLog, pauseOrResume, onToggleMiniWindow]);
 
   const activeTrackId = isActive ? state.trackId : draftTrackId;
   const activeTrack = data.tracks.find((t) => t.id === activeTrackId) ?? data.tracks[0];
@@ -209,18 +219,34 @@ export function FocusPage({
             Deep Focus, Zero Double-Logging
           </h1>
           <p className="text-sm text-[var(--bt-text-muted)] mt-1">
-            Press <kbd className="bt-kbd">Space</kbd> to pause/resume anytime. Completed minutes auto-credit your check-in.
+            Press <kbd className="bt-kbd">Space</kbd> to pause/resume or <kbd className="bt-kbd">P</kbd> for Mini Window. Completed minutes auto-credit your check-in.
           </p>
         </div>
 
-        <button
-          onClick={onToggleZen}
-          className="bt-btn bt-btn-ghost px-3.5 py-2 text-xs shrink-0"
-          title={zenMode ? 'Exit Zen Mode (Esc)' : 'Enter distraction-free Zen Mode'}
-        >
-          {zenMode ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          {zenMode ? 'Exit Zen' : 'Zen Mode'}
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={onToggleMiniWindow}
+            className="bt-btn bt-btn-ghost px-3.5 py-2 text-xs"
+            style={{
+              borderColor: isMiniOpen ? 'var(--bt-accent)' : undefined,
+              backgroundColor: isMiniOpen ? 'var(--bt-accent-soft)' : undefined,
+              color: isMiniOpen ? 'var(--bt-accent)' : undefined,
+            }}
+            title="Pop out floating always-on-top Mini Timer (P)"
+          >
+            <PictureInPicture2 className="w-4 h-4" />
+            {isMiniOpen ? 'Close Mini' : 'Mini Window'}
+          </button>
+
+          <button
+            onClick={onToggleZen}
+            className="bt-btn bt-btn-ghost px-3.5 py-2 text-xs"
+            title={zenMode ? 'Exit Zen Mode (Esc)' : 'Enter distraction-free Zen Mode'}
+          >
+            {zenMode ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            {zenMode ? 'Exit Zen' : 'Zen Mode'}
+          </button>
+        </div>
       </div>
 
       {/* Timer Hero Card */}

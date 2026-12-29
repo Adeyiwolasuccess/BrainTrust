@@ -11,6 +11,11 @@ import { api } from '../lib/api.js';
 import { playChime, playMicroSound, primeAudio } from '../lib/sound.js';
 
 const STORAGE_KEY = 'braintrust_pomodoro_v1';
+const SYNC_CHANNEL_NAME = 'braintrust_pomodoro_sync';
+
+type SyncMessage =
+  | { type: 'state'; state: PersistedTimerState }
+  | { type: 'refresh' };
 
 export type TimerMode = 'idle' | 'focus' | 'break';
 
@@ -101,6 +106,7 @@ interface PomodoroContextValue {
   startBreak: (minutes?: number) => void;
   abandonSession: () => Promise<void>;
   resetIdle: () => void;
+  notifyDataRefresh: () => void;
   formatClock: (totalSeconds: number) => string;
 }
 
@@ -141,6 +147,10 @@ export function PomodoroProvider({
   const [draftIntention, setDraftIntention] = useState('');
   const [draftAdjustMinutes, setDraftAdjustMinutes] = useState(0);
   const seededDraftRef = useRef(false);
+  const skipNextBroadcastRef = useRef(false);
+  const channelRef = useRef<BroadcastChannel | null>(null);
+  const onDataChangedRef = useRef(onDataChanged);
+  onDataChangedRef.current = onDataChanged;
 
   useEffect(() => {
     if (!seededDraftRef.current && settings && tracks.length > 0) {
@@ -150,13 +160,70 @@ export function PomodoroProvider({
     }
   }, [settings, tracks]);
 
+  // Cross-window real-time sync (Document PiP / pop-out fallback / multiple tabs)
   useEffect(() => {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel(SYNC_CHANNEL_NAME);
+      channelRef.current = ch;
+      ch.onmessage = (event: MessageEvent<SyncMessage>) => {
+        const msg = event.data;
+        if (!msg) return;
+        if (msg.type === 'state') {
+          skipNextBroadcastRef.current = true;
+          setNowMs(Date.now());
+          setState({ ...DEFAULT_STATE, ...msg.state });
+        } else if (msg.type === 'refresh') {
+          onDataChangedRef.current();
+        }
+      };
+    }
+
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY || !e.newValue) return;
+      try {
+        const parsed = JSON.parse(e.newValue) as Partial<PersistedTimerState>;
+        skipNextBroadcastRef.current = true;
+        setNowMs(Date.now());
+        setState({ ...DEFAULT_STATE, ...parsed });
+      } catch {
+        // ignore malformed payload
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      if (channelRef.current) {
+        channelRef.current.close();
+        channelRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (skipNextBroadcastRef.current) {
+      skipNextBroadcastRef.current = false;
+      return;
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       // ignore storage quota errors
     }
+    try {
+      channelRef.current?.postMessage({ type: 'state', state } satisfies SyncMessage);
+    } catch {
+      // ignore closed channel
+    }
   }, [state]);
+
+  const notifyDataRefresh = useCallback(() => {
+    try {
+      channelRef.current?.postMessage({ type: 'refresh' } satisfies SyncMessage);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const isActive = state.mode === 'focus' || state.mode === 'break';
 
@@ -389,6 +456,7 @@ export function PomodoroProvider({
       }
 
       onDataChanged();
+      notifyDataRefresh();
       if (res?.creditedCheckIn) {
         onToast(`Logged ${Math.round(actualMinutes)}m & auto-credited your commitment!`);
       } else {
@@ -403,7 +471,7 @@ export function PomodoroProvider({
       }
       return res;
     },
-    [elapsedSeconds, overtimeSeconds, state.sessionId, state.breakSeconds, onDataChanged, onToast, startBreak],
+    [elapsedSeconds, overtimeSeconds, state.sessionId, state.breakSeconds, onDataChanged, notifyDataRefresh, onToast, startBreak],
   );
 
   const abandonSession = useCallback(async () => {
@@ -416,8 +484,9 @@ export function PomodoroProvider({
     }
     setState((prev) => ({ ...DEFAULT_STATE, preset: prev.preset, trackId: prev.trackId, breakSeconds: prev.breakSeconds }));
     onDataChanged();
+    notifyDataRefresh();
     onToast('Focus session cancelled.');
-  }, [state.sessionId, onDataChanged, onToast]);
+  }, [state.sessionId, onDataChanged, notifyDataRefresh, onToast]);
 
   const resetIdle = useCallback(() => {
     setState((prev) => ({ ...DEFAULT_STATE, preset: prev.preset, trackId: prev.trackId, breakSeconds: prev.breakSeconds }));
@@ -448,6 +517,7 @@ export function PomodoroProvider({
     startBreak,
     abandonSession,
     resetIdle,
+    notifyDataRefresh,
     formatClock,
   };
 

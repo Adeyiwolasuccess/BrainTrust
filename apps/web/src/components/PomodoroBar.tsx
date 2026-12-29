@@ -1,12 +1,16 @@
-import { CheckCircle2, Pause, Play, Timer, X } from 'lucide-react';
+import { CheckCircle2, Pause, PictureInPicture2, Play, Timer, X } from 'lucide-react';
 import type { Track } from '@braintrust/shared';
 import { usePomodoro } from '../context/PomodoroContext.js';
 
 export function PomodoroBar({
   tracks,
+  isMiniOpen,
+  onToggleMiniWindow,
   onOpenFocus,
 }: {
   tracks: Track[];
+  isMiniOpen: boolean;
+  onToggleMiniWindow: () => void;
   onOpenFocus: () => void;
 }) {
   const {
@@ -67,6 +71,16 @@ export function PomodoroBar({
           title={state.paused ? 'Resume' : 'Pause'}
         >
           {state.paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+        </button>
+
+        <button
+          onClick={onToggleMiniWindow}
+          className="p-1.5 rounded-lg hover:bg-[var(--bt-surface-2)] cursor-pointer transition-colors"
+          style={{ color: isMiniOpen ? 'var(--bt-accent)' : 'var(--bt-text-muted)' }}
+          title={isMiniOpen ? 'Close Mini Window' : 'Pop out always-on-top Mini Timer'}
+          aria-label="Toggle Mini Timer window"
+        >
+          <PictureInPicture2 className="w-3.5 h-3.5" />
         </button>
 
         {state.mode === 'focus' ? (

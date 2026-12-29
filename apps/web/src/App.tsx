@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Settings, Theme, TodayResponse } from '@braintrust/shared';
 import {
   CalendarCheck2,
@@ -6,6 +7,7 @@ import {
   Layers,
   Menu,
   Moon,
+  PictureInPicture2,
   Scale,
   Settings as SettingsIcon,
   Sparkles,
@@ -15,8 +17,10 @@ import {
 } from 'lucide-react';
 import { CelebrationBurst, type BurstEvent } from './components/CelebrationBurst.js';
 import { PomodoroBar } from './components/PomodoroBar.js';
+import { PomodoroMiniView } from './components/PomodoroMiniView.js';
 import { QuickCaptureModal } from './components/QuickCaptureModal.js';
 import { PomodoroProvider, usePomodoro } from './context/PomodoroContext.js';
+import { useMiniWindow } from './hooks/useMiniWindow.js';
 import { api } from './lib/api.js';
 import { playMicroSound, primeAudio } from './lib/sound.js';
 import { FocusPage } from './pages/FocusPage.js';
@@ -79,6 +83,10 @@ function ShellInner({
   const [captureOpen, setCaptureOpen] = useState(false);
   const [zenMode, setZenMode] = useState(false);
   const { isActive, isOvertime, remainingSeconds, overtimeSeconds, formatClock } = usePomodoro();
+  const { isMiniOpen, pipContainer, closeMiniWindow, toggleMiniWindow } = useMiniWindow({
+    theme,
+    onToast,
+  });
 
   // Global keyboard shortcuts: Ctrl+K (Capture), Alt+T (Theme), 1-6 (Nav), Esc (exit Zen)
   useEffect(() => {
@@ -181,6 +189,27 @@ function ShellInner({
                         style={{ backgroundColor: isOvertime ? 'var(--bt-warn)' : 'var(--bt-success)' }}
                       />
                       {isOvertime ? `+${formatClock(overtimeSeconds)}` : formatClock(remainingSeconds)}
+                    </span>
+                  ) : id === 'focus' ? (
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleMiniWindow();
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          toggleMiniWindow();
+                        }
+                      }}
+                      className="p-1 rounded-md opacity-70 group-hover:opacity-100 hover:bg-[var(--bt-surface)] transition-all"
+                      style={{ color: isMiniOpen ? 'var(--bt-accent)' : 'var(--bt-text-faint)' }}
+                      title={isMiniOpen ? 'Close Mini Timer' : 'Pop out Mini Timer'}
+                    >
+                      <PictureInPicture2 className="w-3.5 h-3.5" />
                     </span>
                   ) : (
                     <kbd className="bt-kbd opacity-0 group-hover:opacity-100 transition-opacity">{shortcut}</kbd>
@@ -321,7 +350,9 @@ function ShellInner({
               <FocusPage
                 data={data}
                 zenMode={zenMode}
+                isMiniOpen={isMiniOpen}
                 onToggleZen={() => setZenMode((prev) => !prev)}
+                onToggleMiniWindow={toggleMiniWindow}
                 onRefresh={onRefresh}
                 onToast={onToast}
                 onCelebrate={onCelebrate}
@@ -361,7 +392,28 @@ function ShellInner({
 
       {/* Persistent floating mini-bar when timer runs outside Focus Studio */}
       {route !== 'focus' && (
-        <PomodoroBar tracks={data.tracks} onOpenFocus={() => navigate('focus')} />
+        <PomodoroBar
+          tracks={data.tracks}
+          isMiniOpen={isMiniOpen}
+          onToggleMiniWindow={toggleMiniWindow}
+          onOpenFocus={() => navigate('focus')}
+        />
+      )}
+
+      {/* Always-on-top Document Picture-in-Picture Portal */}
+      {pipContainer && createPortal(
+        <PomodoroMiniView
+          tracks={data.tracks}
+          theme={theme}
+          logicalDate={data.logicalDate}
+          soundEnabled={data.settings.soundEnabled}
+          onToggleTheme={() => onToggleTheme()}
+          onFocusMainApp={() => window.focus()}
+          onClose={closeMiniWindow}
+          onRefresh={onRefresh}
+          onCelebrate={onCelebrate}
+        />,
+        pipContainer,
       )}
 
       <QuickCaptureModal
@@ -433,9 +485,25 @@ export function App() {
     }
   }, []);
 
+  const isStandaloneMini = typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('mini') === '1';
+
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // Keep White/Dark Mode synced across main tab and pop-out mini window
+  useEffect(() => {
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key !== 'braintrust_theme') return;
+      if (e.newValue === 'light' || e.newValue === 'dark') {
+        setTheme(e.newValue);
+        applyDomTheme(e.newValue);
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   const handleToggleTheme = useCallback(
     (explicit?: Theme) => {
@@ -484,6 +552,29 @@ export function App() {
           Loading BrainTrust...
         </div>
       </div>
+    );
+  }
+
+  if (isStandaloneMini) {
+    return (
+      <PomodoroProvider
+        settings={data.settings}
+        tracks={data.tracks}
+        logicalDate={data.logicalDate}
+        onDataChanged={() => void refresh()}
+        onToast={showToast}
+      >
+        <PomodoroMiniView
+          tracks={data.tracks}
+          theme={theme}
+          logicalDate={data.logicalDate}
+          soundEnabled={data.settings.soundEnabled}
+          onToggleTheme={() => handleToggleTheme()}
+          onRefresh={() => void refresh()}
+          onCelebrate={triggerCelebrate}
+        />
+        <CelebrationBurst burst={burst} />
+      </PomodoroProvider>
     );
   }
 
