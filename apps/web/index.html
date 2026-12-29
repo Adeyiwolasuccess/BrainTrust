@@ -22,8 +22,12 @@
         var savedTheme = localStorage.getItem('braintrust_theme');
         var isDark = savedTheme !== 'light';
         document.documentElement.classList.toggle('dark', isDark);
+        var savedAccent = localStorage.getItem('braintrust_accent') || 'indigo';
+        document.documentElement.setAttribute('data-accent', savedAccent);
+        var savedDensity = localStorage.getItem('braintrust_density') || 'comfortable';
+        document.documentElement.setAttribute('data-density', savedDensity);
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', isDark ? '#090b11' : '#f7f9fc');
+        if (meta) meta.setAttribute('content', isDark ? '#0a0b0f' : '#f8f8f6');
       } catch (e) {
         document.documentElement.classList.add('dark');
       }

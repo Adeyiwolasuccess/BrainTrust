@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type {
+  ApplyOnboardingResponse,
   CompleteFocusSessionResponse,
   FocusSession,
   Note,
@@ -12,6 +13,7 @@ import type {
   TodayResponse,
   UpdateNoteResponse,
   VaultSyncResult,
+  VaultWatcherStatus,
   WeeklyReviewResponse,
 } from '@braintrust/shared';
 import { createApp } from '../app.js';
@@ -20,10 +22,12 @@ import { openDatabase } from '../db/connection.js';
 import { runMigrations } from '../db/migrations.js';
 import { BrainTrustRepository } from '../db/repository.js';
 import { seedIfEmpty } from '../db/seed.js';
+import { VaultSyncController } from '../db/vaultWatcher.js';
 
 describe('BrainTrust API integration', () => {
   let tempDir: string;
   let app: ReturnType<typeof createApp>;
+  let vaultController: VaultSyncController;
 
   beforeEach(() => {
     tempDir = mkdtempSync(join(tmpdir(), 'braintrust-test-'));
@@ -31,41 +35,47 @@ describe('BrainTrust API integration', () => {
     runMigrations(db);
     seedIfEmpty(db);
     const repo = new BrainTrustRepository(db);
-    app = createApp(repo, { vaultExportDir: join(tempDir, 'vault') });
+    const vaultDir = join(tempDir, 'vault');
+    vaultController = new VaultSyncController(repo, vaultDir);
+    app = createApp(repo, { vaultExportDir: vaultDir, vaultController });
   });
 
   afterEach(() => {
+    vaultController.close();
     rmSync(tempDir, { recursive: true, force: true });
   });
 
-  it('seeds 4 starter 2027 tracks and returns today snapshot', async () => {
+  it('seeds 4 universal starter tracks and returns today snapshot', async () => {
     const res = await app.request('/api/today?date=2027-01-04');
     expect(res.status).toBe(200);
     const data = (await res.json()) as TodayResponse;
     expect(data.tracks.map((t) => t.name)).toEqual([
-      'CS Degree (Y2)',
-      'Data Science',
-      'Writing',
-      'Personal / Other',
+      'Deep Work',
+      'Learning & Craft',
+      'Writing & Ideas',
+      'Health & Recharge',
     ]);
     expect(data.commitments.length).toBe(4);
     expect(data.dailyNote.type).toBe('daily_note');
     expect(data.settings.dayRolloverHour).toBe(3);
+    expect(data.settings.onboardingCompleted).toBe(false);
+    expect(data.settings.accentColor).toBe('indigo');
+    expect(data.settings.uiDensity).toBe('comfortable');
   });
 
   it('starts and completes a Pomodoro session, auto-crediting commitment minutes and Daily Note', async () => {
     const todayRes = await app.request('/api/today?date=2027-01-04');
     const today = (await todayRes.json()) as TodayResponse;
-    const ds = today.commitments.find((c) => c.track.name === 'Data Science')!;
+    const learn = today.commitments.find((c) => c.track.name === 'Learning & Craft')!;
 
     const startRes = await app.request('/api/focus-sessions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        trackId: ds.track.id,
-        commitmentId: ds.commitment.id,
+        trackId: learn.track.id,
+        commitmentId: learn.commitment.id,
         logicalDate: '2027-01-04',
-        intention: 'Finish Pandas EDA notebook',
+        intention: 'Finish practice notebook',
         preset: '25/5',
         plannedMinutes: 25,
       }),
@@ -80,24 +90,24 @@ describe('BrainTrust API integration', () => {
         actualMinutes: 30,
         overtimeMinutes: 5,
         outcome: 'hit',
-        reflection: 'Cleaned missing values cleanly.',
+        reflection: 'Worked through examples cleanly.',
       }),
     });
     expect(completeRes.status).toBe(200);
     const completed = (await completeRes.json()) as CompleteFocusSessionResponse;
 
     expect(completed.creditedCheckIn).not.toBeNull();
-    // 30m >= 15m floor and < 50m target -> partial!
+    // 30m >= 15m floor and < 45m target -> partial!
     expect(completed.creditedCheckIn?.status).toBe('partial');
     expect(completed.creditedCheckIn?.metricValue).toBe(30);
-    expect(completed.dailyNote.body).toContain('Finish Pandas EDA notebook');
+    expect(completed.dailyNote.body).toContain('Finish practice notebook');
     expect(completed.dailyNote.body).toContain('+5m flow');
   });
 
   it('captures parked thoughts to Notes + Daily Note and optionally credits Writing words', async () => {
     const todayRes = await app.request('/api/today?date=2027-01-04');
     const today = (await todayRes.json()) as TodayResponse;
-    const writingTrack = today.tracks.find((t) => t.name === 'Writing')!;
+    const writingTrack = today.tracks.find((t) => t.name === 'Writing & Ideas')!;
 
     const captureRes = await app.request('/api/notes/capture', {
       method: 'POST',
@@ -161,18 +171,18 @@ describe('BrainTrust API integration', () => {
 
   it('computes Weekly Review track balance, friction tags, and exports JSON/CSV/vault', async () => {
     const today = (await (await app.request('/api/today?date=2027-01-04')).json()) as TodayResponse;
-    const cs = today.commitments.find((c) => c.track.name === 'CS Degree (Y2)')!;
+    const deepWork = today.commitments.find((c) => c.track.name === 'Deep Work')!;
 
     await app.request('/api/checkins', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        commitmentId: cs.commitment.id,
+        commitmentId: deepWork.commitment.id,
         logicalDate: '2027-01-04',
         status: 'skipped',
         metricValue: 0,
         frictionTag: 'cs_crunch',
-        note: 'Midterm prep took over',
+        note: 'Deadline week took over',
       }),
     });
 
@@ -193,8 +203,8 @@ describe('BrainTrust API integration', () => {
     expect(vaultRes.status).toBe(200);
     const vaultJson = (await vaultRes.json()) as { fileCount: number; vaultDir: string };
     expect(vaultJson.fileCount).toBeGreaterThanOrEqual(2);
-    const welcomeFile = readFileSync(join(vaultJson.vaultDir, 'notes', 'welcome-to-braintrust-2027.md'), 'utf8');
-    expect(welcomeFile).toContain('title: Welcome to BrainTrust (2027)');
+    const welcomeFile = readFileSync(join(vaultJson.vaultDir, 'notes', 'welcome-to-braintrust.md'), 'utf8');
+    expect(welcomeFile).toContain('title: Welcome to BrainTrust');
   });
 
   it('serves static web bundle and SPA fallback alongside API routes', async () => {
@@ -283,7 +293,7 @@ describe('BrainTrust API integration', () => {
     writeFileSync(externalNotePath, '# External Idea\nCreated straight inside Obsidian.', 'utf8');
 
     // Edit exported welcome note with newer mtime (+10s)
-    const welcomePath = join(syncDir, 'notes', 'welcome-to-braintrust-2027.md');
+    const welcomePath = join(syncDir, 'notes', 'welcome-to-braintrust.md');
     expect(existsSync(welcomePath)).toBe(true);
     const oldWelcome = readFileSync(welcomePath, 'utf8');
     writeFileSync(welcomePath, `${oldWelcome}\nEdited from Obsidian!\n`, 'utf8');
@@ -308,5 +318,72 @@ describe('BrainTrust API integration', () => {
     expect(sync3.pulled).toBe(0);
     expect(sync3.pushed).toBe(0);
     expect(sync3.exported).toBe(0);
+  });
+
+  it('applies onboarding template/custom tracks safely and exposes live vault watcher status', async () => {
+    // Apply engineer_maker template with displayName, accentColor, uiDensity
+    const res1 = await app.request('/api/onboarding/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        displayName: 'Alex',
+        templateId: 'engineer_maker',
+        accentColor: 'emerald',
+        uiDensity: 'compact',
+        theme: 'light',
+        replaceStarterData: true,
+      }),
+    });
+    expect(res1.status).toBe(200);
+    const onboarded = (await res1.json()) as ApplyOnboardingResponse;
+    expect(onboarded.settings.onboardingCompleted).toBe(true);
+    expect(onboarded.settings.displayName).toBe('Alex');
+    expect(onboarded.settings.accentColor).toBe('emerald');
+    expect(onboarded.settings.uiDensity).toBe('compact');
+    expect(onboarded.settings.theme).toBe('light');
+    expect(onboarded.tracks.map((t) => t.name)).toEqual([
+      'Building & Shipping',
+      'Learning & R&D',
+      'Writing & Logs',
+    ]);
+
+    // Log a real check-in, then confirm re-running onboarding never deletes user history
+    const firstCommitment = onboarded.commitments[0]!;
+    await app.request('/api/checkins', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        commitmentId: firstCommitment.id,
+        logicalDate: '2027-01-04',
+        status: 'done',
+        metricValue: firstCommitment.targetValue,
+      }),
+    });
+    const res2 = await app.request('/api/onboarding/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        displayName: 'Alex',
+        templateId: 'blank',
+        replaceStarterData: true,
+      }),
+    });
+    const afterReapply = (await res2.json()) as ApplyOnboardingResponse;
+    expect(afterReapply.tracks.length).toBe(3);
+
+    // Enable live auto vault sync and check watcher status
+    const watchDir = join(tempDir, 'live-vault');
+    const patchRes = await app.request('/api/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vaultSyncDir: watchDir, autoVaultSync: true }),
+    });
+    expect(patchRes.status).toBe(200);
+    const statusRes = await app.request('/api/vault/status');
+    expect(statusRes.status).toBe(200);
+    const status = (await statusRes.json()) as VaultWatcherStatus;
+    expect(status.enabled).toBe(true);
+    expect(status.watching).toBe(true);
+    expect(status.vaultDir).toBe(watchDir);
   });
 });

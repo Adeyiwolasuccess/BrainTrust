@@ -1,4 +1,6 @@
 import type {
+  ApplyOnboardingInput,
+  ApplyOnboardingResponse,
   CheckIn,
   Commitment,
   CompleteFocusSessionInput,
@@ -31,6 +33,7 @@ import type {
   UpdateTrackInput,
   UpsertCheckInInput,
   VaultSyncResult,
+  VaultWatcherStatus,
   WeeklyReviewResponse,
   WritingStage,
 } from '@braintrust/shared';
@@ -67,6 +70,8 @@ export const api = {
   getSettings: () => request<Settings>('/api/settings'),
   updateSettings: (input: UpdateSettingsInput) =>
     request<Settings>('/api/settings', { method: 'PATCH', body: JSON.stringify(input) }),
+  applyOnboarding: (input: ApplyOnboardingInput) =>
+    request<ApplyOnboardingResponse>('/api/onboarding/apply', { method: 'POST', body: JSON.stringify(input) }),
 
   listTracks: (includeArchived = false) =>
     request<Track[]>(`/api/tracks${includeArchived ? '?includeArchived=true' : ''}`),
@@ -141,6 +146,7 @@ export const api = {
   deleteSavedSearch: (id: string) =>
     request<{ ok: boolean }>(`/api/saved-searches/${id}`, { method: 'DELETE' }),
 
+  getVaultStatus: () => request<VaultWatcherStatus>('/api/vault/status'),
   syncVault: (vaultDir?: string) =>
     request<VaultSyncResult>('/api/vault/sync', {
       method: 'POST',

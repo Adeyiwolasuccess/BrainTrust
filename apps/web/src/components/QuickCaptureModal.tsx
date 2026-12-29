@@ -108,7 +108,7 @@ export function QuickCaptureModal({
               }
             }}
             rows={5}
-            placeholder="Capture a CS idea, Data Science insight, writing paragraph, or task... Supports [[wikilinks]]."
+            placeholder="Capture an idea, study note, draft paragraph, or task... Supports [[wikilinks]]."
             className="w-full bt-input px-3 py-2.5 text-sm resize-none leading-relaxed"
           />
 

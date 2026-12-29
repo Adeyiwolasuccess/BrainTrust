@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('braintrustDesktop', {
   focusMainWindow: () => ipcRenderer.invoke('braintrust:main:focus'),
   openDataFolder: () => ipcRenderer.invoke('braintrust:data:open'),
   pickDirectory: () => ipcRenderer.invoke('braintrust:dialog:pick-dir'),
+  getAutoLaunch: () => ipcRenderer.invoke('braintrust:autolaunch:get'),
+  setAutoLaunch: (enabled) => ipcRenderer.invoke('braintrust:autolaunch:set', Boolean(enabled)),
   notify: (title, body) => ipcRenderer.invoke('braintrust:notify', { title, body }),
   onMiniWindowChanged: (callback) => {
     const listener = (_event, isOpen) => callback(Boolean(isOpen));

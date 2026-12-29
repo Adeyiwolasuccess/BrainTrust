@@ -44,6 +44,16 @@ function getQuickBumps(unit: CommitmentWithProgress['commitment']['metricUnit'])
   return [];
 }
 
+function getGreeting(inRolloverWindow: boolean, displayName: string): string {
+  const hour = new Date().getHours();
+  let prefix = 'Good evening';
+  if (inRolloverWindow || hour < 5) prefix = 'Late-night flow';
+  else if (hour < 12) prefix = 'Good morning';
+  else if (hour < 17) prefix = 'Good afternoon';
+  const name = displayName.trim();
+  return name ? `${prefix}, ${name}` : prefix;
+}
+
 function getMomentumMessage(pct: number): string {
   if (pct === 0) return 'Pick your first domino to get rolling';
   if (pct < 35) return 'Good start — momentum is building';
@@ -401,6 +411,10 @@ export function TodayPage({
 
           <div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--bt-text-muted)] font-medium">
+              <span className="font-semibold text-[var(--bt-text)]">
+                {getGreeting(data.inRolloverWindow, data.settings.displayName)}
+              </span>
+              <span className="opacity-40">·</span>
               <span className="uppercase tracking-wider">{getMomentumMessage(momentum.pct)}</span>
               {data.inRolloverWindow && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--bt-accent-soft)] text-[var(--bt-accent)]">

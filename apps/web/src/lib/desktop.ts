@@ -8,6 +8,8 @@ export interface BrainTrustDesktopBridge {
   focusMainWindow: () => Promise<boolean>;
   openDataFolder: () => Promise<boolean>;
   pickDirectory: () => Promise<string | null>;
+  getAutoLaunch: () => Promise<{ supported: boolean; enabled: boolean }>;
+  setAutoLaunch: (enabled: boolean) => Promise<{ supported: boolean; enabled: boolean }>;
   notify: (title: string, body: string) => Promise<boolean>;
   onMiniWindowChanged: (callback: (isOpen: boolean) => void) => () => void;
   onOpenQuickCapture: (callback: () => void) => () => void;

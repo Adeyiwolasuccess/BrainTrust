@@ -4,6 +4,7 @@ import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import { ZodError, type ZodTypeAny, type z } from 'zod';
 import {
+  ApplyOnboardingSchema,
   CompleteFocusSessionSchema,
   CreateCommitmentSchema,
   CreateGoalSchema,
@@ -28,6 +29,7 @@ import {
 } from '@braintrust/shared';
 import { NotFoundError, type BrainTrustRepository } from './db/repository.js';
 import { syncVaultFolder } from './db/vaultSync.js';
+import type { VaultSyncController } from './db/vaultWatcher.js';
 
 async function parseJson<S extends ZodTypeAny>(c: Context, schema: S): Promise<z.output<S>> {
   const body = await c.req.json();
@@ -36,6 +38,7 @@ async function parseJson<S extends ZodTypeAny>(c: Context, schema: S): Promise<z
 
 export interface CreateAppOptions {
   vaultExportDir?: string;
+  vaultController?: VaultSyncController;
 }
 
 export function createApp(repo: BrainTrustRepository, options: CreateAppOptions = {}): Hono {
@@ -69,11 +72,19 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
     return c.json({ ok: true, service: 'braintrust-api', version: '0.1.0', ...current });
   });
 
-  // ---- Settings ----
+  // ---- Settings & Onboarding ----
   app.get('/api/settings', (c) => c.json(repo.getSettings()));
   app.patch('/api/settings', async (c) => {
     const input = await parseJson(c, UpdateSettingsSchema);
-    return c.json(repo.updateSettings(input));
+    const updated = repo.updateSettings(input);
+    if (options.vaultController && (input.vaultSyncDir !== undefined || input.autoVaultSync !== undefined)) {
+      options.vaultController.reconfigure(updated.vaultSyncDir, updated.autoVaultSync);
+    }
+    return c.json(updated);
+  });
+  app.post('/api/onboarding/apply', async (c) => {
+    const input = await parseJson(c, ApplyOnboardingSchema);
+    return c.json(repo.applyOnboarding(input));
   });
 
   // ---- Tracks ----
@@ -194,7 +205,9 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
   });
   app.post('/api/notes/capture', async (c) => {
     const input = await parseJson(c, QuickCaptureSchema);
-    return c.json(repo.quickCapture(input), 201);
+    const result = repo.quickCapture(input);
+    options.vaultController?.scheduleOutboundSync();
+    return c.json(result, 201);
   });
   app.get('/api/notes/:id', (c) => {
     const result = repo.getNoteWithBacklinks(c.req.param('id'));
@@ -203,14 +216,19 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
   });
   app.post('/api/notes', async (c) => {
     const input = await parseJson(c, CreateNoteSchema);
-    return c.json(repo.createNote(input), 201);
+    const created = repo.createNote(input);
+    options.vaultController?.scheduleOutboundSync();
+    return c.json(created, 201);
   });
   app.patch('/api/notes/:id', async (c) => {
     const input = await parseJson(c, UpdateNoteSchema);
-    return c.json(repo.updateNote(c.req.param('id'), input));
+    const updated = repo.updateNote(c.req.param('id'), input);
+    options.vaultController?.scheduleOutboundSync();
+    return c.json(updated);
   });
   app.delete('/api/notes/:id', (c) => {
     repo.deleteNote(c.req.param('id'));
+    options.vaultController?.scheduleOutboundSync();
     return c.json({ ok: true });
   });
 
@@ -226,6 +244,21 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
   });
 
   // ---- Two-Way Markdown Vault Sync ----
+  app.get('/api/vault/status', (c) => {
+    const defaultDir = options.vaultExportDir ?? resolve(process.cwd(), '..', '..', 'exports', 'vault');
+    if (options.vaultController) {
+      return c.json(options.vaultController.getStatus());
+    }
+    const settings = repo.getSettings();
+    return c.json({
+      enabled: settings.autoVaultSync,
+      watching: false,
+      vaultDir: settings.vaultSyncDir.trim() || defaultDir,
+      lastSyncAt: null,
+      lastResult: null,
+      lastError: null,
+    });
+  });
   app.post('/api/vault/sync', async (c) => {
     const rawBody = await c.req.text();
     const input = rawBody.trim() ? VaultSyncRequestSchema.parse(JSON.parse(rawBody)) : {};
@@ -235,7 +268,12 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
     if (input.vaultDir?.trim() && input.vaultDir.trim() !== settings.vaultSyncDir) {
       repo.updateSettings({ vaultSyncDir: input.vaultDir.trim() });
     }
-    const result = syncVaultFolder(repo, targetDir);
+    const result = options.vaultController
+      ? options.vaultController.syncNow(targetDir)
+      : syncVaultFolder(repo, targetDir);
+    if (options.vaultController && repo.getSettings().autoVaultSync) {
+      options.vaultController.reconfigure(targetDir, true);
+    }
     return c.json(result);
   });
 
@@ -247,7 +285,9 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
   });
   app.put('/api/review/weekly/reflection', async (c) => {
     const input = await parseJson(c, SaveWeeklyReflectionSchema);
-    return c.json(repo.saveWeeklyReflection(input));
+    const saved = repo.saveWeeklyReflection(input);
+    options.vaultController?.scheduleOutboundSync();
+    return c.json(saved);
   });
 
   // ---- Exports ----

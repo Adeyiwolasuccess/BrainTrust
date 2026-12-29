@@ -47,11 +47,16 @@ Returns the singleton `Settings` object (`id = 1`).
   {
     "dayRolloverHour": 3,
     "theme": "dark",
+    "displayName": "",
+    "accentColor": "indigo",
+    "uiDensity": "comfortable",
     "defaultPomodoroPreset": "25/5",
     "customFocusMinutes": 45,
     "customBreakMinutes": 10,
     "soundEnabled": true,
-    "vaultSyncDir": ""
+    "vaultSyncDir": "",
+    "autoVaultSync": false,
+    "onboardingCompleted": false
   }
   ```
 
@@ -60,12 +65,21 @@ Partially updates settings (`UpdateSettingsSchema`).
 - **Body fields (all optional)**:
   - `dayRolloverHour`: integer `0..6`
   - `theme`: `'dark' | 'light'`
+  - `displayName`: string
+  - `accentColor`: `'indigo' | 'emerald' | 'amber' | 'rose' | 'sky' | 'graphite'`
+  - `uiDensity`: `'comfortable' | 'compact'`
   - `defaultPomodoroPreset`: `'15/3' | '25/5' | '50/10' | 'custom'`
   - `customFocusMinutes`: integer `1..180`
   - `customBreakMinutes`: integer `1..60`
   - `soundEnabled`: boolean
   - `vaultSyncDir`: string
+  - `autoVaultSync`: boolean (reconfigures live `VaultSyncController` watcher immediately)
+  - `onboardingCompleted`: boolean
 - **Response `200`**: Updated `Settings` object.
+
+### `POST /api/onboarding/apply`
+Applies first-run setup wizard choices (`ApplyOnboardingSchema`) inside a transaction: updates settings (`onboardingCompleted = true`), and if `replaceStarterData` is `true` and **no** `check_ins` or `focus_sessions` exist yet, replaces starter tracks/goals/commitments with either `customTracks` or the selected template (`balanced_life`, `builder_student`, `creator_writer`, `engineer_maker`, `blank`). Never deletes existing user history.
+- **Response `200` (`ApplyOnboardingResponse`)**: `{ settings, tracks, goals, commitments }`.
 
 ---
 
@@ -211,7 +225,18 @@ Aggregates everything needed to render the Today Command Center in one call. Def
 ## 7. Two-Way Vault Sync, Weekly Review & Exports
 
 ### Two-Way Markdown Vault Sync
-- **`POST /api/vault/sync`** (`200`) — Runs `syncVaultFolder(repo, targetDir)`.
+- **`GET /api/vault/status`** (`200`) — Returns live background watcher status (`VaultWatcherStatus`):
+  ```json
+  {
+    "enabled": true,
+    "watching": true,
+    "vaultDir": "C:\\Users\\you\\Documents\\BrainTrustVault",
+    "lastSyncAt": "2027-01-04T20:15:00.000Z",
+    "lastResult": { "vaultDir": "...", "imported": 0, "pulled": 0, "pushed": 0, "exported": 0, "unchanged": 4, "syncedAt": "..." },
+    "lastError": null
+  }
+  ```
+- **`POST /api/vault/sync`** (`200`) — Runs `syncVaultFolder(repo, targetDir)` (via `VaultSyncController` when active).
   - **Body (optional)**: `{ "vaultDir": "C:\\path\\to\\Vault" }` (may also be empty `{}` or blank body). Uses `input.vaultDir` (persisting it to `settings.vaultSyncDir`), falling back to `settings.vaultSyncDir`, then default `vaultExportDir`.
   - **Response `200` (`VaultSyncResult`)**:
     ```json
@@ -263,6 +288,8 @@ Exposed securely via `contextBridge` in `apps/desktop/src/preload.cjs` (`context
 | `focusMainWindow()` | `braintrust:main:focus` | Renderer → Main | Restores (if minimized/hidden) and focuses the main window. Returns `Promise<true>`. |
 | `openDataFolder()` | `braintrust:data:open` | Renderer → Main | Opens the folder containing `braintrust.db` in the OS file explorer. Returns `Promise<boolean>`. |
 | `pickDirectory()` | `braintrust:dialog:pick-dir` | Renderer → Main | Opens native OS directory picker (`openDirectory`, `createDirectory`). Returns `Promise<string \| null>`. |
+| `getAutoLaunch()` | `braintrust:autolaunch:get` | Renderer → Main | Queries Windows login item status (`{ supported, enabled }`, supported on packaged Windows builds). |
+| `setAutoLaunch(enabled)` | `braintrust:autolaunch:set` | Renderer → Main | Enables or disables launching BrainTrust at Windows login (`{ supported, enabled }`). |
 | `notify(title, body)` | `braintrust:notify` | Renderer → Main | Displays a native OS notification (`com.braintrust.desktop`); clicking it focuses the main window. |
 | `onMiniWindowChanged(cb)` | `braintrust:mini-changed` | Main → Renderer | Subscribes to Mini Timer open/close state changes; returns an unsubscribe cleanup function. |
 | `onOpenQuickCapture(cb)` | `braintrust:open-quick-capture` | Main → Renderer | Fired when global `Ctrl+Shift+Space` or tray *Quick Capture* is triggered; returns an unsubscribe function. |

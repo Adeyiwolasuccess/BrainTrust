@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { Settings, Theme, TodayResponse } from '@braintrust/shared';
+import type { AccentColor, Settings, Theme, TodayResponse, UiDensity } from '@braintrust/shared';
 import {
   CalendarCheck2,
   Feather,
@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { CelebrationBurst, type BurstEvent } from './components/CelebrationBurst.js';
+import { OnboardingModal } from './components/OnboardingModal.js';
 import { PomodoroBar } from './components/PomodoroBar.js';
 import { PomodoroMiniView } from './components/PomodoroMiniView.js';
 import { QuickCaptureModal } from './components/QuickCaptureModal.js';
@@ -45,9 +46,25 @@ const NAV_ITEMS: Array<{ id: RouteId; label: string; icon: typeof CalendarCheck2
   { id: 'settings', label: 'Settings & Export', icon: SettingsIcon, shortcut: '7' },
 ];
 
-function applyDomTheme(theme: Theme): void {
+function applyDomTheme(theme: Theme, accent?: AccentColor, density?: UiDensity): void {
   const isDark = theme === 'dark';
   document.documentElement.classList.toggle('dark', isDark);
+  if (accent) {
+    document.documentElement.setAttribute('data-accent', accent);
+    try {
+      localStorage.setItem('braintrust_accent', accent);
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+  if (density) {
+    document.documentElement.setAttribute('data-density', density);
+    try {
+      localStorage.setItem('braintrust_density', density);
+    } catch {
+      // ignore storage quota errors
+    }
+  }
   try {
     localStorage.setItem('braintrust_theme', theme);
   } catch {
@@ -55,7 +72,7 @@ function applyDomTheme(theme: Theme): void {
   }
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', isDark ? '#090b11' : '#f7f9fc');
+    meta.setAttribute('content', isDark ? '#0a0b0f' : '#f8f8f6');
   }
 }
 
@@ -68,7 +85,12 @@ function isEditableTarget(target: EventTarget | null): boolean {
 function ShellInner({
   data,
   theme,
+  accent,
+  density,
   onToggleTheme,
+  onPreviewAccent,
+  onPreviewDensity,
+  onOpenOnboarding,
   onRefresh,
   onSettingsUpdated,
   onToast,
@@ -76,7 +98,12 @@ function ShellInner({
 }: {
   data: TodayResponse;
   theme: Theme;
+  accent: AccentColor;
+  density: UiDensity;
   onToggleTheme: (next?: Theme) => void;
+  onPreviewAccent: (next: AccentColor) => void;
+  onPreviewDensity: (next: UiDensity) => void;
+  onOpenOnboarding: () => void;
   onRefresh: () => void;
   onSettingsUpdated: (next: Settings) => void;
   onToast: (message: string) => void;
@@ -151,7 +178,9 @@ function ShellInner({
             </div>
             <div>
               <div className="text-sm font-bold tracking-tight leading-none">BrainTrust</div>
-              <div className="text-[11px] text-[var(--bt-text-faint)] mt-0.5">2027 Command Center</div>
+              <div className="text-[11px] text-[var(--bt-text-faint)] mt-0.5 truncate max-w-[160px]">
+                {data.settings.displayName ? `${data.settings.displayName}'s Workspace` : 'Personal Workspace'}
+              </div>
             </div>
           </div>
 
@@ -407,8 +436,11 @@ function ShellInner({
             )}
             {route === 'settings' && (
               <SettingsExportPage
-                settings={{ ...data.settings, theme }}
+                settings={{ ...data.settings, theme, accentColor: accent, uiDensity: density }}
                 onThemePreview={onToggleTheme}
+                onAccentPreview={onPreviewAccent}
+                onDensityPreview={onPreviewDensity}
+                onOpenOnboarding={onOpenOnboarding}
                 onSettingsUpdated={onSettingsUpdated}
                 onToast={onToast}
               />
@@ -467,6 +499,26 @@ export function App() {
       return 'dark';
     }
   });
+  const [accent, setAccent] = useState<AccentColor>(() => {
+    try {
+      const saved = localStorage.getItem('braintrust_accent');
+      if (saved === 'indigo' || saved === 'emerald' || saved === 'amber' || saved === 'rose' || saved === 'sky' || saved === 'graphite') {
+        return saved;
+      }
+    } catch {
+      // ignore
+    }
+    return 'indigo';
+  });
+  const [density, setDensity] = useState<UiDensity>(() => {
+    try {
+      return localStorage.getItem('braintrust_density') === 'compact' ? 'compact' : 'comfortable';
+    } catch {
+      return 'comfortable';
+    }
+  });
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [onboardingRerun, setOnboardingRerun] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [burst, setBurst] = useState<BurstEvent | null>(null);
@@ -506,7 +558,13 @@ export function App() {
         ? savedLocal
         : res.settings.theme;
       setTheme(resolvedTheme);
-      applyDomTheme(resolvedTheme);
+      setAccent(res.settings.accentColor);
+      setDensity(res.settings.uiDensity);
+      applyDomTheme(resolvedTheme, res.settings.accentColor, res.settings.uiDensity);
+      if (!res.settings.onboardingCompleted) {
+        setOnboardingRerun(false);
+        setOnboardingOpen(true);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to reach BrainTrust API');
     }
@@ -548,9 +606,21 @@ export function App() {
     [theme, data?.settings.soundEnabled, showToast],
   );
 
+  const handlePreviewAccent = useCallback((next: AccentColor) => {
+    setAccent(next);
+    applyDomTheme(theme, next, density);
+  }, [theme, density]);
+
+  const handlePreviewDensity = useCallback((next: UiDensity) => {
+    setDensity(next);
+    applyDomTheme(theme, accent, next);
+  }, [theme, accent]);
+
   const handleSettingsUpdated = useCallback((next: Settings) => {
     setTheme(next.theme);
-    applyDomTheme(next.theme);
+    setAccent(next.accentColor);
+    setDensity(next.uiDensity);
+    applyDomTheme(next.theme, next.accentColor, next.uiDensity);
     void refresh();
   }, [refresh]);
 
@@ -616,12 +686,47 @@ export function App() {
       <ShellInner
         data={data}
         theme={theme}
+        accent={accent}
+        density={density}
         onToggleTheme={handleToggleTheme}
+        onPreviewAccent={handlePreviewAccent}
+        onPreviewDensity={handlePreviewDensity}
+        onOpenOnboarding={() => {
+          setOnboardingRerun(true);
+          setOnboardingOpen(true);
+        }}
         onRefresh={() => void refresh()}
         onSettingsUpdated={handleSettingsUpdated}
         onToast={showToast}
         onCelebrate={triggerCelebrate}
       />
+
+      {onboardingOpen && !isStandaloneMini && (
+        <OnboardingModal
+          settings={{ ...data.settings, theme, accentColor: accent, uiDensity: density }}
+          isRerun={onboardingRerun}
+          onPreviewTheme={handleToggleTheme}
+          onPreviewAccent={handlePreviewAccent}
+          onPreviewDensity={handlePreviewDensity}
+          onCompleted={(next) => {
+            setOnboardingOpen(false);
+            handleSettingsUpdated(next);
+            showToast(onboardingRerun ? 'Preferences updated!' : 'Workspace ready — welcome aboard!');
+          }}
+          onSkip={async () => {
+            setOnboardingOpen(false);
+            if (!data.settings.onboardingCompleted) {
+              try {
+                await api.updateSettings({ onboardingCompleted: true });
+                void refresh();
+              } catch {
+                // ignore
+              }
+            }
+          }}
+          onClose={onboardingRerun ? () => setOnboardingOpen(false) : undefined}
+        />
+      )}
 
       <CelebrationBurst burst={burst} />
 

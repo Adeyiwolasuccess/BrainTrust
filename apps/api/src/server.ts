@@ -6,6 +6,7 @@ import { openDatabase } from './db/connection.js';
 import { runMigrations } from './db/migrations.js';
 import { BrainTrustRepository } from './db/repository.js';
 import { seedIfEmpty } from './db/seed.js';
+import { VaultSyncController } from './db/vaultWatcher.js';
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -78,9 +79,12 @@ function attachStaticWebHandler(app: ReturnType<typeof createApp>, webDistDir: s
 
 export function createBrainTrustAppWithStatic(
   repo: BrainTrustRepository,
-  options: { vaultExportDir: string; webDistDir?: string },
+  options: { vaultExportDir: string; webDistDir?: string; vaultController?: VaultSyncController },
 ) {
-  const app = createApp(repo, { vaultExportDir: options.vaultExportDir });
+  const app = createApp(repo, {
+    vaultExportDir: options.vaultExportDir,
+    vaultController: options.vaultController,
+  });
   if (options.webDistDir) {
     attachStaticWebHandler(app, options.webDistDir);
   }
@@ -116,9 +120,14 @@ export async function startBrainTrustServer(
   seedIfEmpty(db);
 
   const repo = new BrainTrustRepository(db);
+  const vaultController = new VaultSyncController(repo, options.vaultExportDir);
+  if (repo.getSettings().autoVaultSync) {
+    vaultController.reconfigure();
+  }
   const app = createBrainTrustAppWithStatic(repo, {
     vaultExportDir: options.vaultExportDir,
     webDistDir: options.webDistDir,
+    vaultController,
   });
 
   let bound: { server: ServerType; port: number };
@@ -129,6 +138,7 @@ export async function startBrainTrustServer(
     if (options.fallbackToRandomPort && code === 'EADDRINUSE' && options.port !== 0) {
       bound = await listenOnce(app.fetch, 0, host);
     } else {
+      vaultController.close();
       db.close();
       throw err;
     }
@@ -140,6 +150,7 @@ export async function startBrainTrustServer(
   const close = async () => {
     if (closed) return;
     closed = true;
+    vaultController.close();
     await new Promise<void>((res) => {
       bound.server.close(() => res());
     });

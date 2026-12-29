@@ -35,7 +35,7 @@ export function TracksPage({
   // New Goal form
   const [goalTrackId, setGoalTrackId] = useState(data.tracks[0]?.id ?? '');
   const [goalTitle, setGoalTitle] = useState('');
-  const [goalDate, setGoalDate] = useState('2027-06-30');
+  const [goalDate, setGoalDate] = useState(`${new Date().getFullYear()}-12-31`);
 
   // New Commitment form
   const [cTrackId, setCTrackId] = useState(data.tracks[0]?.id ?? '');
@@ -154,7 +154,7 @@ export function TracksPage({
           Tracks, Goals & Commitments
         </h1>
         <p className="text-sm text-[var(--bt-text-muted)] mt-1">
-          Rebalance weekly targets inline with −30m / +30m, and click any 2027 Goal pill to mark it completed.
+          Rebalance weekly targets inline with −30m / +30m, and click any Goal pill to mark it completed.
         </p>
       </div>
 
@@ -415,7 +415,7 @@ export function TracksPage({
 
           <section className="bt-card p-4 space-y-2.5">
             <h2 className="text-sm font-semibold flex items-center gap-1.5">
-              <Target className="w-4 h-4 text-[var(--bt-success)]" /> New 2027 Goal
+              <Target className="w-4 h-4 text-[var(--bt-success)]" /> New Goal
             </h2>
             <select value={goalTrackId} onChange={(e) => setGoalTrackId(e.target.value)} className="bt-input w-full px-2.5 py-1.5 text-xs">
               {data.tracks.map((t) => (
@@ -441,10 +441,10 @@ export function TracksPage({
         </div>
       </div>
 
-      {/* Interactive 2027 Goals List */}
+      {/* Interactive Goals List */}
       <section className="bt-card p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">2027 Goals</h2>
+          <h2 className="text-sm font-semibold">Active Goals</h2>
           <span className="text-[11px] text-[var(--bt-text-faint)]">Click status pill to cycle Active → Completed → Paused</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

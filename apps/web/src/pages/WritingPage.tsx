@@ -459,7 +459,7 @@ export function WritingPage({
           <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-400" />
           <div className="text-xs text-[var(--bt-text-muted)] font-medium">Published</div>
           <div className="text-2xl font-bold font-mono tabular-nums mt-1">{publishedCount}</div>
-          <div className="text-xs text-[var(--bt-text-faint)] mt-0.5">Shipped in 2027</div>
+          <div className="text-xs text-[var(--bt-text-faint)] mt-0.5">Published pieces</div>
         </div>
         <div className="bt-card bt-card-interactive p-4 relative overflow-hidden">
           <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-pink-500 to-rose-400" />

@@ -1,5 +1,14 @@
-import { useState } from 'react';
-import type { PomodoroPreset, Settings, Theme, VaultSyncResult } from '@braintrust/shared';
+import { useEffect, useState } from 'react';
+import {
+  ACCENT_PALETTES,
+  type AccentColor,
+  type PomodoroPreset,
+  type Settings,
+  type Theme,
+  type UiDensity,
+  type VaultSyncResult,
+  type VaultWatcherStatus,
+} from '@braintrust/shared';
 import {
   Database,
   Download,
@@ -8,8 +17,10 @@ import {
   FolderOutput,
   Monitor,
   Moon,
+  Power,
   RefreshCw,
   Save,
+  Sparkles,
   Sun,
   Volume2,
   VolumeX,
@@ -17,19 +28,30 @@ import {
 import { api } from '../lib/api.js';
 import { getDesktopBridge } from '../lib/desktop.js';
 
+const ACCENT_KEYS = Object.keys(ACCENT_PALETTES) as AccentColor[];
+
 export function SettingsExportPage({
   settings,
   onThemePreview,
+  onAccentPreview,
+  onDensityPreview,
+  onOpenOnboarding,
   onSettingsUpdated,
   onToast,
 }: {
   settings: Settings;
   onThemePreview: (next: Theme) => void;
+  onAccentPreview: (next: AccentColor) => void;
+  onDensityPreview: (next: UiDensity) => void;
+  onOpenOnboarding: () => void;
   onSettingsUpdated: (next: Settings) => void;
   onToast: (message: string) => void;
 }) {
+  const [displayName, setDisplayName] = useState(settings.displayName);
   const [rolloverHour, setRolloverHour] = useState(settings.dayRolloverHour);
   const [theme, setTheme] = useState<Theme>(settings.theme);
+  const [accentColor, setAccentColor] = useState<AccentColor>(settings.accentColor);
+  const [uiDensity, setUiDensity] = useState<UiDensity>(settings.uiDensity);
   const [preset, setPreset] = useState<PomodoroPreset>(settings.defaultPomodoroPreset);
   const [customFocus, setCustomFocus] = useState(settings.customFocusMinutes);
   const [customBreak, setCustomBreak] = useState(settings.customBreakMinutes);
@@ -37,16 +59,57 @@ export function SettingsExportPage({
   const [saving, setSaving] = useState(false);
 
   const [vaultSyncDir, setVaultSyncDir] = useState(settings.vaultSyncDir);
+  const [autoVaultSync, setAutoVaultSync] = useState(settings.autoVaultSync);
+  const [vaultStatus, setVaultStatus] = useState<VaultWatcherStatus | null>(null);
   const [syncingVault, setSyncingVault] = useState(false);
   const [syncResult, setSyncResult] = useState<VaultSyncResult | null>(null);
   const [vaultResult, setVaultResult] = useState<{ vaultDir: string; fileCount: number } | null>(null);
   const [exportingVault, setExportingVault] = useState(false);
+
+  const [autoLaunch, setAutoLaunch] = useState<{ supported: boolean; enabled: boolean }>({
+    supported: false,
+    enabled: false,
+  });
+
   const desktop = getDesktopBridge();
+
+  useEffect(() => {
+    setDisplayName(settings.displayName);
+    setAccentColor(settings.accentColor);
+    setUiDensity(settings.uiDensity);
+    setAutoVaultSync(settings.autoVaultSync);
+  }, [settings.displayName, settings.accentColor, settings.uiDensity, settings.autoVaultSync]);
+
+  useEffect(() => {
+    api.getVaultStatus().then(setVaultStatus).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!desktop) return;
+    desktop.getAutoLaunch().then(setAutoLaunch).catch(() => {});
+  }, [desktop]);
 
   const handleChooseVaultDir = async () => {
     if (!desktop) return;
     const picked = await desktop.pickDirectory();
     if (picked) setVaultSyncDir(picked);
+  };
+
+  const handleToggleAutoVaultSync = async () => {
+    const next = !autoVaultSync;
+    setAutoVaultSync(next);
+    try {
+      const updated = await api.updateSettings({
+        vaultSyncDir: vaultSyncDir.trim(),
+        autoVaultSync: next,
+      });
+      onSettingsUpdated(updated);
+      const status = await api.getVaultStatus();
+      setVaultStatus(status);
+      onToast(next ? 'Live background vault sync enabled.' : 'Live background vault sync paused.');
+    } catch {
+      setAutoVaultSync(!next);
+    }
   };
 
   const handleSyncVault = async () => {
@@ -56,10 +119,19 @@ export function SettingsExportPage({
       setVaultSyncDir(res.vaultDir);
       setSyncResult(res);
       onSettingsUpdated({ ...settings, vaultSyncDir: res.vaultDir });
+      const status = await api.getVaultStatus();
+      setVaultStatus(status);
       onToast(`Synced vault (${res.imported} imported, ${res.pulled} pulled, ${res.pushed + res.exported} pushed).`);
     } finally {
       setSyncingVault(false);
     }
+  };
+
+  const handleToggleAutoLaunch = async () => {
+    if (!desktop || !autoLaunch.supported) return;
+    const next = await desktop.setAutoLaunch(!autoLaunch.enabled);
+    setAutoLaunch(next);
+    onToast(next.enabled ? 'BrainTrust will launch with Windows.' : 'Removed BrainTrust from Windows startup.');
   };
 
   const handlePickTheme = (next: Theme) => {
@@ -67,12 +139,25 @@ export function SettingsExportPage({
     onThemePreview(next);
   };
 
+  const handlePickAccent = (next: AccentColor) => {
+    setAccentColor(next);
+    onAccentPreview(next);
+  };
+
+  const handlePickDensity = (next: UiDensity) => {
+    setUiDensity(next);
+    onDensityPreview(next);
+  };
+
   const handleSave = async () => {
     setSaving(true);
     try {
       const updated = await api.updateSettings({
+        displayName: displayName.trim(),
         dayRolloverHour: rolloverHour,
         theme,
+        accentColor,
+        uiDensity,
         defaultPomodoroPreset: preset,
         customFocusMinutes: customFocus,
         customBreakMinutes: customBreak,
@@ -98,26 +183,91 @@ export function SettingsExportPage({
 
   return (
     <div className="max-w-3xl space-y-6">
-      <div>
-        <div className="text-xs text-[var(--bt-text-muted)] uppercase tracking-wider font-medium">
-          Preferences & Data Ownership
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <div className="text-xs text-[var(--bt-text-muted)] uppercase tracking-wider font-medium">
+            Preferences & Data Ownership
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-1">
+            Settings & Export
+          </h1>
+          <p className="text-sm text-[var(--bt-text-muted)] mt-1">
+            Personalize your theme, accent palette, and layout density — or press <kbd className="bt-kbd">Alt+T</kbd> anytime to flip modes.
+          </p>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-1">
-          Settings & Export
-        </h1>
-        <p className="text-sm text-[var(--bt-text-muted)] mt-1">
-          Switch between White Mode and Dark Mode anytime, or press <kbd className="bt-kbd">Alt+T</kbd> anywhere in the app.
-        </p>
+        <button
+          onClick={onOpenOnboarding}
+          className="bt-btn bt-btn-ghost px-3.5 py-2 text-xs shrink-0"
+        >
+          <Sparkles className="w-3.5 h-3.5 text-[var(--bt-accent)]" />
+          Run Setup Wizard
+        </button>
       </div>
 
-      {/* Preferences Card */}
+      {/* Profile & Personalization Card */}
       <section className="bt-card p-5 space-y-5">
-        <h2 className="text-sm font-semibold">Workspace Defaults</h2>
+        <h2 className="text-sm font-semibold">Profile & Appearance</h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
+            <label className="block text-xs text-[var(--bt-text-muted)] mb-1 font-medium">Display Name</label>
+            <input
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="Optional greeting name..."
+              className="bt-input w-full px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs text-[var(--bt-text-muted)] mb-1 font-medium">Interface Density</label>
+            <div className="grid grid-cols-2 gap-2">
+              {(['comfortable', 'compact'] as const).map((d) => (
+                <button
+                  key={d}
+                  onClick={() => handlePickDensity(d)}
+                  className="bt-btn py-2 text-xs border capitalize"
+                  style={{
+                    borderColor: uiDensity === d ? 'var(--bt-accent)' : 'var(--bt-border)',
+                    backgroundColor: uiDensity === d ? 'var(--bt-accent-soft)' : 'transparent',
+                    color: uiDensity === d ? 'var(--bt-accent)' : 'var(--bt-text)',
+                  }}
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs text-[var(--bt-text-muted)] mb-2 font-medium">Accent Palette</label>
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            {ACCENT_KEYS.map((key) => {
+              const pal = ACCENT_PALETTES[key];
+              const active = accentColor === key;
+              return (
+                <button
+                  key={key}
+                  onClick={() => handlePickAccent(key)}
+                  className="px-2.5 py-2 rounded-xl border flex flex-col items-center gap-1.5 text-[11px] font-medium cursor-pointer transition-all"
+                  style={{
+                    borderColor: active ? pal.swatch : 'var(--bt-border)',
+                    backgroundColor: active ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
+                  }}
+                >
+                  <span className="w-4 h-4 rounded-full" style={{ backgroundColor: pal.swatch }} />
+                  {pal.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[var(--bt-border)]">
+          <div>
             <label className="block text-xs text-[var(--bt-text-muted)] mb-1 font-medium">
-              Day-Rollover Hour (Late-Night Study Grace)
+              Day-Rollover Hour (Late-Night Grace)
             </label>
             <select
               value={rolloverHour}
@@ -127,7 +277,7 @@ export function SettingsExportPage({
               <option value={0}>00:00 (Midnight)</option>
               <option value={1}>01:00 AM</option>
               <option value={2}>02:00 AM</option>
-              <option value={3}>03:00 AM (Recommended for CS nights)</option>
+              <option value={3}>03:00 AM (Recommended for late nights)</option>
               <option value={4}>04:00 AM</option>
               <option value={5}>05:00 AM</option>
               <option value={6}>06:00 AM</option>
@@ -146,7 +296,7 @@ export function SettingsExportPage({
                   color: theme === 'light' ? 'var(--bt-accent)' : 'var(--bt-text)',
                 }}
               >
-                <Sun className="w-3.5 h-3.5 text-amber-500" /> White Mode
+                <Sun className="w-3.5 h-3.5 text-amber-500" /> Paper White
               </button>
               <button
                 onClick={() => handlePickTheme('dark')}
@@ -157,7 +307,7 @@ export function SettingsExportPage({
                   color: theme === 'dark' ? 'var(--bt-accent)' : 'var(--bt-text)',
                 }}
               >
-                <Moon className="w-3.5 h-3.5 text-indigo-400" /> Dark Mode
+                <Moon className="w-3.5 h-3.5 text-indigo-400" /> Obsidian Dark
               </button>
             </div>
           </div>
@@ -223,7 +373,7 @@ export function SettingsExportPage({
       <section className="bt-card p-5 space-y-4">
         <div className="flex items-center gap-2 font-semibold text-sm">
           <Database className="w-4 h-4 text-[var(--bt-accent)]" />
-          <span>Backups, Data Science CSVs & Obsidian Export</span>
+          <span>Backups, Analytics CSVs & Markdown Export</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -258,7 +408,7 @@ export function SettingsExportPage({
           >
             <Download className="w-4 h-4 text-[var(--bt-success)] mt-0.5 shrink-0" />
             <div>
-              <div className="text-sm font-semibold">checkins.csv (Pandas-ready)</div>
+              <div className="text-sm font-semibold">checkins.csv (Spreadsheet & Analytics)</div>
               <div className="text-xs text-[var(--bt-text-faint)]">Includes track, unit, target, floor, friction tags.</div>
             </div>
           </a>
@@ -270,7 +420,7 @@ export function SettingsExportPage({
           >
             <Download className="w-4 h-4 text-[var(--bt-success)] mt-0.5 shrink-0" />
             <div>
-              <div className="text-sm font-semibold">focus-sessions.csv (Pandas-ready)</div>
+              <div className="text-sm font-semibold">focus-sessions.csv (Spreadsheet & Analytics)</div>
               <div className="text-xs text-[var(--bt-text-faint)]">Pomodoro presets, actual vs overtime mins, outcomes.</div>
             </div>
           </a>
@@ -286,7 +436,7 @@ export function SettingsExportPage({
             className="bt-btn bt-btn-ghost px-3.5 py-2 text-xs shrink-0"
           >
             <FolderOutput className="w-4 h-4" />
-            {exportingVault ? 'Exporting...' : 'Export Obsidian Vault'}
+            {exportingVault ? 'Exporting...' : 'Export Markdown Vault'}
           </button>
         </div>
 
@@ -298,12 +448,30 @@ export function SettingsExportPage({
 
         {/* Two-Way Local Markdown Vault Sync */}
         <div className="pt-4 border-t border-[var(--bt-border)] space-y-3">
-          <div>
-            <h3 className="text-xs font-semibold">Two-Way Local Vault Sync (Obsidian / VS Code)</h3>
-            <p className="text-[11px] text-[var(--bt-text-faint)] mt-0.5">
-              Point to any folder on your PC. Newer edits on disk pull into BrainTrust; newer BrainTrust notes push back as clean Markdown.
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 className="text-xs font-semibold">Two-Way Local Vault Sync (Obsidian / VS Code)</h3>
+              <p className="text-[11px] text-[var(--bt-text-faint)] mt-0.5">
+                Point to any folder on your PC. Newer edits on disk pull into BrainTrust; newer BrainTrust notes push back as clean Markdown.
+              </p>
+            </div>
+            <button
+              onClick={() => void handleToggleAutoVaultSync()}
+              className="bt-btn px-3 py-1.5 text-[11px] border shrink-0"
+              style={{
+                borderColor: autoVaultSync ? 'var(--bt-success)' : 'var(--bt-border)',
+                backgroundColor: autoVaultSync ? 'var(--bt-success-soft)' : 'transparent',
+                color: autoVaultSync ? 'var(--bt-success)' : 'var(--bt-text-muted)',
+              }}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${vaultStatus?.watching ? 'bt-pulse-dot' : ''}`}
+                style={{ backgroundColor: vaultStatus?.watching ? 'var(--bt-success)' : 'var(--bt-text-faint)' }}
+              />
+              {autoVaultSync ? 'Live Auto-Sync: ON' : 'Live Auto-Sync: OFF'}
+            </button>
           </div>
+
           <div className="flex flex-col sm:flex-row gap-2">
             <input
               value={vaultSyncDir}
@@ -329,6 +497,24 @@ export function SettingsExportPage({
               {syncingVault ? 'Syncing...' : 'Sync Vault Now'}
             </button>
           </div>
+
+          {vaultStatus?.watching && (
+            <div className="text-[11px] font-mono text-[var(--bt-success)] flex flex-wrap items-center gap-2">
+              <span>Watching: {vaultStatus.vaultDir}</span>
+              {vaultStatus.lastSyncAt && (
+                <span className="text-[var(--bt-text-faint)]">
+                  · Last sync {new Date(vaultStatus.lastSyncAt).toLocaleTimeString()}
+                </span>
+              )}
+            </div>
+          )}
+
+          {vaultStatus?.lastError && (
+            <div className="text-[11px] font-mono p-2 rounded-lg bg-[var(--bt-danger-soft)] text-[var(--bt-danger)]">
+              Watcher error: {vaultStatus.lastError}
+            </div>
+          )}
+
           {syncResult && (
             <div className="text-xs font-mono p-2.5 rounded-lg bg-[var(--bt-accent-soft)] text-[var(--bt-accent)]">
               {syncResult.imported} imported · {syncResult.pulled} pulled · {syncResult.pushed} pushed · {syncResult.exported} exported · {syncResult.unchanged} unchanged
@@ -353,6 +539,30 @@ export function SettingsExportPage({
               Open Data Folder
             </button>
           </div>
+
+          {autoLaunch.supported && (
+            <div className="bt-card-subtle p-3.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Power className="w-4 h-4 text-[var(--bt-accent)]" />
+                <div>
+                  <div className="text-xs font-semibold">Launch BrainTrust when Windows starts</div>
+                  <div className="text-[11px] text-[var(--bt-text-faint)]">Starts quietly so hotkeys and focus timers are always ready.</div>
+                </div>
+              </div>
+              <button
+                onClick={() => void handleToggleAutoLaunch()}
+                className="bt-btn px-3 py-1.5 text-xs border"
+                style={{
+                  borderColor: autoLaunch.enabled ? 'var(--bt-success)' : 'var(--bt-border)',
+                  backgroundColor: autoLaunch.enabled ? 'var(--bt-success-soft)' : 'transparent',
+                  color: autoLaunch.enabled ? 'var(--bt-success)' : 'var(--bt-text-muted)',
+                }}
+              >
+                {autoLaunch.enabled ? 'Enabled' : 'Disabled'}
+              </button>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-[var(--bt-text-muted)]">
             <div className="bt-card-subtle p-3 flex items-center justify-between gap-2">
               <span>Global Quick Capture</span>

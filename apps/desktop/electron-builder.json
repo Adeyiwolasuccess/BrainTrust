@@ -3,7 +3,7 @@
   "productName": "BrainTrust",
   "electronVersion": "45.8.2",
   "directories": {
-    "output": "release",
+    "output": "release-v1",
     "buildResources": "build"
   },
   "files": [
@@ -12,9 +12,17 @@
   ],
   "win": {
     "target": [
+      "nsis",
       "dir"
     ],
     "icon": "build/icon.ico",
     "signAndEditExecutable": false
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "BrainTrust"
   }
 }

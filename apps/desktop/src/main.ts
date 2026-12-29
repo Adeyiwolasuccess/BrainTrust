@@ -290,6 +290,19 @@ function registerIpcHandlers(): void {
     if (result.canceled || result.filePaths.length === 0) return null;
     return result.filePaths[0] ?? null;
   });
+  ipcMain.handle('braintrust:autolaunch:get', () => {
+    const supported = process.platform === 'win32' && app.isPackaged;
+    if (!supported) return { supported: false, enabled: false };
+    const status = app.getLoginItemSettings();
+    return { supported: true, enabled: Boolean(status.openAtLogin) };
+  });
+  ipcMain.handle('braintrust:autolaunch:set', (_event, enabled: boolean) => {
+    const supported = process.platform === 'win32' && app.isPackaged;
+    if (!supported) return { supported: false, enabled: false };
+    app.setLoginItemSettings({ openAtLogin: Boolean(enabled) });
+    const status = app.getLoginItemSettings();
+    return { supported: true, enabled: Boolean(status.openAtLogin) };
+  });
   ipcMain.handle('braintrust:notify', (_event, payload: { title?: string; body?: string }) => {
     showDesktopNotification(payload?.title ?? 'BrainTrust', payload?.body ?? '');
     return true;
@@ -330,10 +343,18 @@ async function bootstrap(): Promise<void> {
   registerGlobalShortcuts();
 
   if (smokeMs > 0) {
-    const waitTimer = setTimeout(() => {
+    const waitTimer = setTimeout(async () => {
       console.log(`DESKTOP_SMOKE_OK ${baseUrl}`);
       isQuitting = true;
-      app.quit();
+      try {
+        if (runningServer) {
+          await runningServer.close();
+          runningServer = null;
+        }
+      } catch {
+        // ignore close error
+      }
+      app.exit(0);
     }, smokeMs);
     mainWindow?.webContents.once('did-fail-load', (_e, code, desc) => {
       clearTimeout(waitTimer);

@@ -2,14 +2,9 @@
 
 ## Vision
 
-BrainTrust is a calm, personal, local-first **Accountability + Pomodoro Focus Studio + Digital Brain + Serious Writing Studio** built to sustain a demanding 2027 across four core pillars:
+BrainTrust is a calm, **universal**, local-first **Accountability + Pomodoro Focus Studio + Digital Brain + Writing Studio** tailored to each user's own goals, schedule, aesthetic, and rhythm — whether studying, engineering, writing, building a business, or balancing life pillars.
 
-1. **CS Degree (Y2)** — coursework, problem sets, debugging, and exam prep.
-2. **Data Science** — advancing from almost-intermediate toward strong applied modeling and analysis.
-3. **Writing** — serious, consistent essays and drafts tracked by real positive word output.
-4. **Personal / Other** — health, walks, reset habits, and life administration.
-
-It combines **Notion-style structured accountability views** with **Obsidian-style plain-text Markdown ownership, `[[wikilinks]]`, callouts, and local vault sync** — with zero cloud lock-in and zero gamification noise.
+It combines **Notion-style structured accountability views** with **Obsidian-style plain-text Markdown ownership, `[[wikilinks]]`, callouts, and live two-way vault sync** — with zero cloud lock-in and zero gamification noise.
 
 ---
 
@@ -66,10 +61,12 @@ It combines **Notion-style structured accountability views** with **Obsidian-sty
 - Obsidian-compatible Markdown export (bundle download + `exports/vault/` writer).
 - **Two-Way Local Markdown Vault Sync** (`daily/`, `writing/`, `captures/`, `reviews/`, `notes/`) with YAML frontmatter, `2000ms` mtime conflict tolerance, `utimesSync` alignment, and native Electron folder picker.
 
-### 8. Design, Themes, Desktop App & PWA
-- First-class **Obsidian Dark Mode** (`#090b11`) and **Studio White Mode** (`#f7f9fc`), toggleable anywhere via **`Alt+T`**.
-- **Native Windows Desktop App** (`apps/desktop`, Electron `45.8.2`): embedded local SQLite API (`127.0.0.1:34731`), close-to-tray System Tray, global hotkeys (`Ctrl+Shift+Space`, `Ctrl+Shift+P`), native OS notifications, single-instance lock, and unpacked `BrainTrust.exe` packaging.
-- **Mobile-ready PWA shell**: responsive layout + web app manifest for iPhone Safari home-screen pinning.
+### 8. Universal Personalization, Design, Desktop Installer & PWA
+- **3-Step First-Run Setup Wizard**: Display name, Paper White / Obsidian Dark theme, **6 live accent palettes** (`Indigo`, `Emerald`, `Amber`, `Rose`, `Sky`, `Graphite`), **Comfortable / Compact** density, rollover hour, Pomodoro preset, and 5 starter templates (*Balanced Focus*, *Student & Learner*, *Writer & Creator*, *Engineer & Maker*, *Blank Canvas*) with inline track editing.
+- **Warm Editorial Paper White Mode** (`#f8f8f6`, inspired by Things 3 / Craft / Notion) and **Crisp Obsidian Dark Mode** (`#0a0b0f`, inspired by Linear / Raycast), toggleable anywhere via **`Alt+T`**.
+- **Live Background Two-Way Vault Sync**: Debounced `fs.watch` + outbound auto-sync on note mutations with re-entrancy guards and self-write suppression.
+- **Native Windows Desktop App (`v0.3.0`, `apps/desktop`, Electron `45.8.2`)**: Embedded local SQLite API (`127.0.0.1:34731`), close-to-tray System Tray, global hotkeys (`Ctrl+Shift+Space`, `Ctrl+Shift+P`), **Launch with Windows** toggle, native OS notifications, single-instance lock, and proper **Windows NSIS Installer** (`BrainTrust Setup 0.3.0.exe`).
+- **Mobile-ready PWA shell**: responsive layout + web app manifest for mobile home-screen pinning.
 
 ---
 

@@ -331,7 +331,7 @@ export function FocusPage({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') void startFocus();
                 }}
-                placeholder="e.g. Finish Pandas cleaning notebook, write 300-word intro, debug BFS..."
+                placeholder="e.g. Draft intro section, work through chapter exercises, debug module..."
                 className="bt-input w-full px-3.5 py-2.5 text-sm"
               />
             </div>
@@ -556,7 +556,7 @@ export function FocusPage({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') void handleParkThought();
               }}
-              placeholder="e.g. Check CS exam room, essay idea about distributed systems..."
+              placeholder="e.g. Follow up on email, idea for next article, quick reminder..."
               className="bt-input flex-1 px-3 py-2 text-sm"
             />
             <button

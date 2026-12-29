@@ -178,7 +178,7 @@ describe('accountability calculations', () => {
 
     const friction = summarizeFrictionTags(checkIns);
     expect(friction).toEqual([
-      { tag: 'cs_crunch', label: 'CS crunch', count: 2, percentage: 67 },
+      { tag: 'cs_crunch', label: 'Heavy workload', count: 2, percentage: 67 },
       { tag: 'too_tired', label: 'Too tired', count: 1, percentage: 33 },
     ]);
   });

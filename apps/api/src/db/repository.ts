@@ -20,6 +20,8 @@ import {
   serializeNoteToMarkdown,
   slugify,
   summarizeFrictionTags,
+  type ApplyOnboardingInput,
+  type ApplyOnboardingResponse,
   type CheckIn,
   type Commitment,
   type CommitmentWithProgress,
@@ -56,6 +58,7 @@ import {
   type UpsertCheckInInput,
   type WeeklyReviewResponse,
   type WritingStage,
+  WORKSPACE_TEMPLATES,
 } from '@braintrust/shared';
 import { toPlainRow } from './connection.js';
 
@@ -69,11 +72,16 @@ export class NotFoundError extends Error {
 interface RawSettingsRow {
   day_rollover_hour: number;
   theme: 'dark' | 'light';
+  display_name: string;
+  accent_color: 'indigo' | 'emerald' | 'amber' | 'rose' | 'sky' | 'graphite';
+  ui_density: 'comfortable' | 'compact';
   default_pomodoro_preset: '15/3' | '25/5' | '50/10' | 'custom';
   custom_focus_minutes: number;
   custom_break_minutes: number;
   sound_enabled: number;
   vault_sync_dir: string;
+  auto_vault_sync: number;
+  onboarding_completed: number;
 }
 
 interface RawTrackRow {
@@ -187,11 +195,16 @@ function mapSettings(raw: RawSettingsRow): Settings {
   return {
     dayRolloverHour: row.day_rollover_hour,
     theme: row.theme,
+    displayName: row.display_name ?? '',
+    accentColor: row.accent_color ?? 'indigo',
+    uiDensity: row.ui_density ?? 'comfortable',
     defaultPomodoroPreset: row.default_pomodoro_preset,
     customFocusMinutes: row.custom_focus_minutes,
     customBreakMinutes: row.custom_break_minutes,
     soundEnabled: row.sound_enabled === 1,
     vaultSyncDir: row.vault_sync_dir ?? '',
+    autoVaultSync: row.auto_vault_sync === 1,
+    onboardingCompleted: row.onboarding_completed === 1,
   };
 }
 
@@ -465,28 +478,117 @@ export class BrainTrustRepository {
     const next: Settings = {
       dayRolloverHour: input.dayRolloverHour ?? current.dayRolloverHour,
       theme: input.theme ?? current.theme,
+      displayName: input.displayName ?? current.displayName,
+      accentColor: input.accentColor ?? current.accentColor,
+      uiDensity: input.uiDensity ?? current.uiDensity,
       defaultPomodoroPreset: input.defaultPomodoroPreset ?? current.defaultPomodoroPreset,
       customFocusMinutes: input.customFocusMinutes ?? current.customFocusMinutes,
       customBreakMinutes: input.customBreakMinutes ?? current.customBreakMinutes,
       soundEnabled: input.soundEnabled ?? current.soundEnabled,
       vaultSyncDir: input.vaultSyncDir ?? current.vaultSyncDir,
+      autoVaultSync: input.autoVaultSync ?? current.autoVaultSync,
+      onboardingCompleted: input.onboardingCompleted ?? current.onboardingCompleted,
     };
     this.db.prepare(`
       UPDATE settings
-      SET day_rollover_hour = ?, theme = ?, default_pomodoro_preset = ?,
-          custom_focus_minutes = ?, custom_break_minutes = ?, sound_enabled = ?,
-          vault_sync_dir = ?
+      SET day_rollover_hour = ?, theme = ?, display_name = ?, accent_color = ?, ui_density = ?,
+          default_pomodoro_preset = ?, custom_focus_minutes = ?, custom_break_minutes = ?,
+          sound_enabled = ?, vault_sync_dir = ?, auto_vault_sync = ?, onboarding_completed = ?
       WHERE id = 1
     `).run(
       next.dayRolloverHour,
       next.theme,
+      next.displayName,
+      next.accentColor,
+      next.uiDensity,
       next.defaultPomodoroPreset,
       next.customFocusMinutes,
       next.customBreakMinutes,
       next.soundEnabled ? 1 : 0,
       next.vaultSyncDir,
+      next.autoVaultSync ? 1 : 0,
+      next.onboardingCompleted ? 1 : 0,
     );
     return next;
+  }
+
+  applyOnboarding(input: ApplyOnboardingInput): ApplyOnboardingResponse {
+    return this.runInTransaction(() => {
+      const updatedSettings = this.updateSettings({
+        displayName: input.displayName,
+        theme: input.theme,
+        accentColor: input.accentColor,
+        uiDensity: input.uiDensity,
+        dayRolloverHour: input.dayRolloverHour,
+        defaultPomodoroPreset: input.defaultPomodoroPreset,
+        onboardingCompleted: true,
+      });
+
+      const checkInCount = (this.db.prepare('SELECT COUNT(*) AS count FROM check_ins').get() as { count: number }).count;
+      const sessionCount = (this.db.prepare('SELECT COUNT(*) AS count FROM focus_sessions').get() as { count: number }).count;
+      const hasHistory = checkInCount > 0 || sessionCount > 0;
+
+      if (input.replaceStarterData && !hasHistory) {
+        this.db.prepare('DELETE FROM commitments').run();
+        this.db.prepare('DELETE FROM goals').run();
+        this.db.prepare('DELETE FROM tracks').run();
+
+        const year = new Date().getFullYear();
+        const template = WORKSPACE_TEMPLATES[input.templateId];
+
+        if (input.customTracks !== undefined) {
+          for (const draft of input.customTracks) {
+            this.createTrack({
+              name: draft.name,
+              color: draft.color,
+              icon: draft.icon,
+              weeklyTargetMinutes: draft.weeklyTargetMinutes,
+            });
+          }
+        } else {
+          for (const tplTrack of template.tracks) {
+            const track = this.createTrack({
+              name: tplTrack.name,
+              color: tplTrack.color,
+              icon: tplTrack.icon,
+              weeklyTargetMinutes: tplTrack.weeklyTargetMinutes,
+            });
+            let goalId: string | null = null;
+            if (tplTrack.goalTitle) {
+              const goal = this.createGoal({
+                trackId: track.id,
+                title: tplTrack.goalTitle,
+                description: tplTrack.goalDescription ?? '',
+                targetDate: `${year}-12-31`,
+                status: 'active',
+              });
+              goalId = goal.id;
+            }
+            for (const c of tplTrack.commitments) {
+              this.createCommitment({
+                trackId: track.id,
+                goalId,
+                title: c.title,
+                scheduleType: c.scheduleType,
+                daysOfWeek: c.daysOfWeek,
+                weeklyQuotaCount: c.weeklyQuotaCount,
+                metricUnit: c.metricUnit,
+                targetValue: c.targetValue,
+                floorValue: c.floorValue,
+                graceDaysPerWeek: 1,
+              });
+            }
+          }
+        }
+      }
+
+      return {
+        settings: updatedSettings,
+        tracks: this.listTracks(false),
+        goals: this.listGoals(),
+        commitments: this.listCommitments(false),
+      };
+    });
   }
 
   getCurrentLogicalDate(now = new Date()): { logicalDate: string; inRolloverWindow: boolean } {

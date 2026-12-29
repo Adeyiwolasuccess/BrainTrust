@@ -35,6 +35,14 @@
 - [x] Instrumental launch cut (`BrainTrust-v0-Launch-NoVO.mp4` — saw lead hook, crashes, louder master, word-staggered kinetic captions, camera push-ins, chapter HUD)
 - [x] Comprehensive v0 documentation suite (`README.md`, `docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`, `docs/API_REFERENCE.md`, refreshed `docs/PRODUCT_SPEC.md`, `docs/DATA_MODEL.md`, `docs/MILESTONES.md`, `docs/DELEGATION_AND_WORKFLOW.md`)
 
+## Milestone 1 — Universal Personalization, Design Polish, Live Vault Sync & Windows Installer (`v0.3.0`)
+- [x] Removed hardcoded personal CS / Data Science / 2027 assumptions across seed data, schemas (`Heavy workload` label), and UI copy
+- [x] Additive SQLite migration `003_universal_personalization` (`display_name`, `accent_color`, `ui_density`, `auto_vault_sync`, `onboarding_completed`)
+- [x] 3-step First-Run Onboarding Studio (`POST /api/onboarding/apply`) with 5 universal templates (`balanced_life`, `builder_student`, `creator_writer`, `engineer_maker`, `blank`) and safe history preservation
+- [x] Elevated Paper White (`#f8f8f6`) & Linear Obsidian Dark (`#0a0b0f`) design tokens, 6 live accent palettes, Comfortable / Compact density, and personalized time-aware greeting on Today
+- [x] Live background two-way Markdown vault sync (`VaultSyncController` with debounced `fs.watch`, outbound auto-sync, `GET /api/vault/status`, UI toggle & status indicator)
+- [x] Windows NSIS Installer (`BrainTrust Setup 0.3.0.exe` with Desktop + Start Menu shortcuts) and **Launch with Windows** login-item toggle
+
 ## Phase 4 — Sharing, Cloud & Mobile Re-evaluation (Future)
 - [ ] Hosted Postgres repository adapter implementing `BrainTrustRepository` interface + auth
 - [ ] Privacy-safe accountability sharing (share streaks/weekly balance while keeping private notes local)

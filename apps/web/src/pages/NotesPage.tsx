@@ -286,7 +286,7 @@ export function NotesPage({
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search notes via SQLite FTS5 (supports C++, 2027-01, tags)..."
+              placeholder="Search notes via SQLite FTS5 (supports symbols, dates, tags)..."
               className="bt-input w-full pl-9 pr-3 py-1.5 text-sm"
             />
           </div>

@@ -12,11 +12,16 @@ erDiagram
     INTEGER id PK "CHECK (id = 1)"
     INTEGER day_rollover_hour "0..6, default 3"
     TEXT theme "'dark' | 'light'"
+    TEXT display_name "default ''"
+    TEXT accent_color "6 palettes, default 'indigo'"
+    TEXT ui_density "'comfortable' | 'compact'"
     TEXT default_pomodoro_preset "'15/3' | '25/5' | '50/10' | 'custom'"
     INTEGER custom_focus_minutes "default 45"
     INTEGER custom_break_minutes "default 10"
     INTEGER sound_enabled "0 | 1, default 1"
     TEXT vault_sync_dir "default ''"
+    INTEGER auto_vault_sync "0 | 1, default 0"
+    INTEGER onboarding_completed "0 | 1, default 0"
   }
 
   tracks ||--o{ goals : "has"
@@ -172,6 +177,11 @@ erDiagram
 | `custom_break_minutes` | `INTEGER` | `NOT NULL DEFAULT 10` | Validated `1..60` |
 | `sound_enabled` | `INTEGER` | `NOT NULL DEFAULT 1` | Boolean (`0 \| 1`) |
 | `vault_sync_dir` | `TEXT` | `NOT NULL DEFAULT ''` | *(Migration `002`)* Local vault path |
+| `display_name` | `TEXT` | `NOT NULL DEFAULT ''` | *(Migration `003`)* Optional greeting/workspace name |
+| `accent_color` | `TEXT` | `NOT NULL DEFAULT 'indigo'` | *(Migration `003`)* `'indigo' \| 'emerald' \| 'amber' \| 'rose' \| 'sky' \| 'graphite'` |
+| `ui_density` | `TEXT` | `NOT NULL DEFAULT 'comfortable'` | *(Migration `003`)* `'comfortable' \| 'compact'` |
+| `auto_vault_sync` | `INTEGER` | `NOT NULL DEFAULT 0` | *(Migration `003`)* Live background watcher flag (`0 \| 1`) |
+| `onboarding_completed` | `INTEGER` | `NOT NULL DEFAULT 0` | *(Migration `003`)* First-run wizard completion flag (`0 \| 1`) |
 
 ### 2. `tracks`
 | Column | Type | Constraints / Default | Notes |

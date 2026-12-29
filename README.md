@@ -1,15 +1,13 @@
 # BrainTrust (v0)
 
-> Personal, local-first **Accountability + Pomodoro Focus Studio + Digital Brain + Serious Writing Studio + Windows Desktop App** for 2027.
+> Personal, local-first **Accountability + Pomodoro Focus Studio + Digital Brain + Writing Studio + Windows Desktop App**.
 
-BrainTrust brings **Notion-style structured accountability** and **Obsidian-style plain-text Markdown ownership** (`[[wikilinks]]`, callouts, YAML frontmatter, local folder sync) into one calm, fast, local-first workspace built around four core pillars:
+BrainTrust brings **Notion-style structured accountability** and **Obsidian-style plain-text Markdown ownership** (`[[wikilinks]]`, callouts, YAML frontmatter, live two-way folder sync) into one calm, fast, local-first workspace tailored to **your own goals, tracks, and rhythm**:
 
-1. **CS Degree (Y2)** — coursework, problem sets, debugging, and exam prep
-2. **Data Science** — advancing from almost-intermediate into applied modeling and analysis
-3. **Writing** — serious, consistent essays tracked by real positive word output
-4. **Personal / Other** — health, movement, reset habits, and life administration
+- Start from a **3-step First-Run Setup Wizard** (Balanced Focus, Student & Learner, Writer & Creator, Engineer & Maker, or Blank Canvas) — rename, add, or remove tracks freely.
+- Personalize appearance live with **Paper White Mode** (`#f8f8f6`), **Obsidian Dark Mode** (`#0a0b0f`), **6 accent palettes** (`Indigo`, `Emerald`, `Amber`, `Rose`, `Sky`, `Graphite`), and **Comfortable / Compact** density.
 
-Zero cloud lock-in. Zero accounts or subscriptions. Zero noisy gamification (no XP, badges, or leaderboards). Your data stays in a single local **SQLite** database (with **FTS5** full-text search) and exports cleanly to **JSON**, **Pandas-ready CSV**, and **Obsidian-compatible Markdown**.
+Zero cloud lock-in. Zero accounts or subscriptions. Zero noisy gamification (no XP, badges, or leaderboards). Your data stays in a single local **SQLite** database (with **FTS5** full-text search) and exports cleanly to **JSON**, **analytics-ready CSV**, and **Obsidian-compatible Markdown**.
 
 ---
 
@@ -24,9 +22,9 @@ Zero cloud lock-in. Zero accounts or subscriptions. Zero noisy gamification (no 
 | **Honest Weekly Review** | Mon–Sun week switcher, **7-Day Interactive Habit Matrix**, **Track Balance Mirror** (planned vs. actual focus minutes + completion rate), ranked **"Why Did I Miss?" friction tags**, commitment scoreboard, and Markdown weekly reflection saved as a `weekly_review` note. |
 | **Digital Brain (Notes)** | Global **Quick Capture** (`Ctrl+K` in-app, `Ctrl+Shift+Space` system-wide on Windows), punctuation-safe **SQLite FTS5** instant search (e.g., `C++`, `2027-01`), **Pinned Notes**, **Saved Searches**, **10 `/` slash commands**, **`[[` wikilink autocomplete**, Obsidian callouts (`NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`), GFM tables, XSS-safe live preview, and **Rich Backlink Excerpt Cards**. |
 | **Serious Writing Studio** | 5-stage pipeline (`Idea → Outline → Draft → Editing → Published`), per-piece `wordTarget` progress bars, and **positive word-delta auto-crediting** (adding words credits Writing; editing cuts never subtract credit). |
-| **Data Ownership & Vault Sync** | Full JSON backup (`braintrust-backup.json`), Pandas-ready CSVs (`braintrust-checkins.csv`, `braintrust-focus-sessions.csv`), Markdown bundle export, and **non-destructive two-way local Markdown vault sync** (Obsidian / VS Code interoperable + native Electron folder picker). |
-| **Dual Theme & PWA** | First-class **Obsidian Dark Mode** (`#090b11`) and **Studio White Mode** (`#f7f9fc`), switchable anytime via `Alt+T`, plus responsive layout and web app manifest for mobile home-screen pinning. |
-| **Windows Desktop App** | Electron `45.8.2` shell (`apps/desktop`) with embedded loopback API (`127.0.0.1:34731`), close-to-tray **System Tray**, global hotkeys (`Ctrl+Shift+Space`, `Ctrl+Shift+P`), native Windows notifications, single-instance lock, and unpacked `BrainTrust.exe` build. |
+| **Data Ownership & Vault Sync** | Full JSON backup (`braintrust-backup.json`), analytics-ready CSVs (`braintrust-checkins.csv`, `braintrust-focus-sessions.csv`), Markdown bundle export, and **live background two-way local Markdown vault sync** (debounced `fs.watch` + Obsidian / VS Code interoperable + native Electron folder picker). |
+| **Themes, Palettes & PWA** | Warm editorial **Paper White Mode** (`#f8f8f6`) and crisp **Obsidian Dark Mode** (`#0a0b0f`) (`Alt+T`), **6 live accent palettes**, **Comfortable / Compact** density, **3-step Onboarding Setup Wizard**, responsive layout, and web app manifest. |
+| **Windows Desktop App (`v0.3.0`)** | Electron `45.8.2` shell (`apps/desktop`) with embedded loopback API (`127.0.0.1:34731`), close-to-tray **System Tray**, global hotkeys (`Ctrl+Shift+Space`, `Ctrl+Shift+P`), **Launch with Windows** toggle, native notifications, single-instance lock, and **Windows NSIS Installer** (`BrainTrust Setup 0.3.0.exe`). |
 | **1080p60 Launch Film Studio** | Reproducible HTML/SVG + Python + Electron/ffmpeg motion design pipeline (`video/`) producing both the narrated (`BrainTrust-v0-Launch.mp4`) and instrumental (`BrainTrust-v0-Launch-NoVO.mp4`) `1920×1080 @ 60fps` videos. |
 
 ---
@@ -110,7 +108,7 @@ npm run desktop
 npm run dist:desktop
 ```
 
-The packaged executable is written to `apps/desktop/release/win-unpacked/BrainTrust.exe` (output directory configured in `apps/desktop/electron-builder.json`).
+The packaged Windows installer (`BrainTrust Setup 0.3.0.exe`) and unpacked executable (`win-unpacked/BrainTrust.exe`) are written to `apps/desktop/release-v1/` (configured in `apps/desktop/electron-builder.json`).
 
 ### 6. Run quality gates
 
@@ -134,7 +132,7 @@ npm run build       # Builds all four workspaces (shared, api, web, desktop)
 
 All runtime data, exports (`exports/`), desktop releases (`apps/desktop/release*/`), rendered videos (`*.mp4`), and `video/temp/` are gitignored so your personal 2027 notes and logs stay out of Git history.
 
-On first run against an empty database, `seedIfEmpty()` creates the singleton `settings` row, four starter 2027 tracks, three sample goals, four commitments, a welcome study note (`Welcome to BrainTrust (2027)`), and a starter Writing Studio draft (`Why Systems Thinking Improves Both CS and Writing`). Everything can be edited or archived immediately.
+On first run against an empty database, `seedIfEmpty()` creates the singleton `settings` row (`onboarding_completed = 0`), four universal starter tracks (*Deep Work*, *Learning & Craft*, *Writing & Ideas*, *Health & Recharge*), starter goals and commitments, a welcome note (`Welcome to BrainTrust`), and a starter Writing Studio draft (`How Daily Systems Beat Bursts of Motivation`). When the UI opens, the **3-step Setup Wizard** lets any user pick a template, edit tracks, choose Paper White or Obsidian Dark, pick an accent color and density, or start with a blank canvas.
 
 ---
 
