@@ -21,6 +21,7 @@ export const SettingsSchema = z.object({
   customFocusMinutes: z.number().int().min(1).max(180),
   customBreakMinutes: z.number().int().min(1).max(60),
   soundEnabled: z.boolean(),
+  vaultSyncDir: z.string(),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -287,6 +288,19 @@ export const NOTE_TYPE_LABELS: Record<NoteType, string> = {
   weekly_review: 'Weekly Review',
 };
 
+export const WritingStageSchema = z.enum(['idea', 'outline', 'draft', 'editing', 'published']);
+export type WritingStage = z.infer<typeof WritingStageSchema>;
+
+export const WRITING_STAGE_ORDER: WritingStage[] = ['idea', 'outline', 'draft', 'editing', 'published'];
+
+export const WRITING_STAGE_LABELS: Record<WritingStage, string> = {
+  idea: 'Idea',
+  outline: 'Outline',
+  draft: 'Draft',
+  editing: 'Editing',
+  published: 'Published',
+};
+
 export const NoteSchema = z.object({
   id: z.string(),
   title: z.string().min(1).max(200),
@@ -298,6 +312,10 @@ export const NoteSchema = z.object({
   body: z.string(),
   tags: z.array(z.string()),
   wordCount: z.number().int().min(0),
+  writingStage: WritingStageSchema.nullable(),
+  wordTarget: z.number().int().positive().nullable(),
+  pinned: z.boolean(),
+  vaultPath: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -311,6 +329,9 @@ export const CreateNoteSchema = z.object({
   goalId: z.string().nullable().default(null),
   body: z.string().default(''),
   tags: z.array(z.string().trim().min(1).max(40)).default([]),
+  writingStage: WritingStageSchema.nullable().default(null),
+  wordTarget: z.number().int().positive().max(200000).nullable().default(null),
+  pinned: z.boolean().default(false),
 });
 export type CreateNoteInput = z.infer<typeof CreateNoteSchema>;
 
@@ -321,8 +342,47 @@ export const UpdateNoteSchema = z.object({
   goalId: z.string().nullable().optional(),
   body: z.string().optional(),
   tags: z.array(z.string().trim().min(1).max(40)).optional(),
+  writingStage: WritingStageSchema.nullable().optional(),
+  wordTarget: z.number().int().positive().max(200000).nullable().optional(),
+  pinned: z.boolean().optional(),
+  creditWordDelta: z.boolean().optional(),
 });
 export type UpdateNoteInput = z.infer<typeof UpdateNoteSchema>;
+
+export const SavedSearchSchema = z.object({
+  id: z.string(),
+  name: z.string().min(1).max(60),
+  query: z.string(),
+  noteType: NoteTypeSchema.nullable(),
+  trackId: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type SavedSearch = z.infer<typeof SavedSearchSchema>;
+
+export const CreateSavedSearchSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  query: z.string().max(200).default(''),
+  noteType: NoteTypeSchema.nullable().default(null),
+  trackId: z.string().nullable().default(null),
+});
+export type CreateSavedSearchInput = z.infer<typeof CreateSavedSearchSchema>;
+
+export const VaultSyncRequestSchema = z.object({
+  vaultDir: z.string().trim().min(1).max(500).optional(),
+});
+export type VaultSyncRequestInput = z.infer<typeof VaultSyncRequestSchema>;
+
+export interface VaultSyncResult {
+  vaultDir: string;
+  imported: number;
+  pulled: number;
+  pushed: number;
+  exported: number;
+  unchanged: number;
+  syncedAt: string;
+}
+
+export type UpdateNoteResponse = Note & { creditedWordsDelta?: number };
 
 export const QuickCaptureSchema = z.object({
   logicalDate: LogicalDateSchema.optional(),
@@ -432,6 +492,7 @@ export interface NoteBacklink {
   type: NoteType;
   logicalDate: string | null;
   updatedAt: string;
+  snippet: string;
 }
 
 export interface NoteWithBacklinks {

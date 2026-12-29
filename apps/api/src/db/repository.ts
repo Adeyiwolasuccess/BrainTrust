@@ -9,6 +9,7 @@ import {
   computeWeeklyTrackBalance,
   countWords,
   evaluateMetricStatus,
+  extractBacklinkSnippet,
   extractWikilinks,
   formatLocalTimeHHMM,
   getLogicalDate,
@@ -27,6 +28,7 @@ import {
   type CreateCommitmentInput,
   type CreateGoalInput,
   type CreateNoteInput,
+  type CreateSavedSearchInput,
   type CreateTrackInput,
   type DailyIntention,
   type FocusSession,
@@ -40,6 +42,7 @@ import {
   type QuickCaptureResponse,
   type SaveIntentionsInput,
   type SaveWeeklyReflectionInput,
+  type SavedSearch,
   type Settings,
   type StartFocusSessionInput,
   type TodayResponse,
@@ -47,10 +50,12 @@ import {
   type UpdateCommitmentInput,
   type UpdateGoalInput,
   type UpdateNoteInput,
+  type UpdateNoteResponse,
   type UpdateSettingsInput,
   type UpdateTrackInput,
   type UpsertCheckInInput,
   type WeeklyReviewResponse,
+  type WritingStage,
 } from '@braintrust/shared';
 import { toPlainRow } from './connection.js';
 
@@ -68,6 +73,7 @@ interface RawSettingsRow {
   custom_focus_minutes: number;
   custom_break_minutes: number;
   sound_enabled: number;
+  vault_sync_dir: string;
 }
 
 interface RawTrackRow {
@@ -159,8 +165,21 @@ interface RawNoteRow {
   body: string;
   tags: string;
   word_count: number;
+  writing_stage: WritingStage | null;
+  word_target: number | null;
+  pinned: number;
+  vault_path: string | null;
   created_at: string;
   updated_at: string;
+}
+
+interface RawSavedSearchRow {
+  id: string;
+  name: string;
+  query: string;
+  note_type: NoteType | null;
+  track_id: string | null;
+  created_at: string;
 }
 
 function mapSettings(raw: RawSettingsRow): Settings {
@@ -172,6 +191,7 @@ function mapSettings(raw: RawSettingsRow): Settings {
     customFocusMinutes: row.custom_focus_minutes,
     customBreakMinutes: row.custom_break_minutes,
     soundEnabled: row.sound_enabled === 1,
+    vaultSyncDir: row.vault_sync_dir ?? '',
   };
 }
 
@@ -296,8 +316,24 @@ function mapNote(raw: RawNoteRow): Note {
     body: row.body,
     tags,
     wordCount: row.word_count,
+    writingStage: row.writing_stage ?? null,
+    wordTarget: row.word_target ?? null,
+    pinned: row.pinned === 1,
+    vaultPath: row.vault_path ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+  };
+}
+
+function mapSavedSearch(raw: RawSavedSearchRow): SavedSearch {
+  const row = toPlainRow<RawSavedSearchRow>(raw);
+  return {
+    id: row.id,
+    name: row.name,
+    query: row.query,
+    noteType: row.note_type ?? null,
+    trackId: row.track_id ?? null,
+    createdAt: row.created_at,
   };
 }
 
@@ -433,11 +469,13 @@ export class BrainTrustRepository {
       customFocusMinutes: input.customFocusMinutes ?? current.customFocusMinutes,
       customBreakMinutes: input.customBreakMinutes ?? current.customBreakMinutes,
       soundEnabled: input.soundEnabled ?? current.soundEnabled,
+      vaultSyncDir: input.vaultSyncDir ?? current.vaultSyncDir,
     };
     this.db.prepare(`
       UPDATE settings
       SET day_rollover_hour = ?, theme = ?, default_pomodoro_preset = ?,
-          custom_focus_minutes = ?, custom_break_minutes = ?, sound_enabled = ?
+          custom_focus_minutes = ?, custom_break_minutes = ?, sound_enabled = ?,
+          vault_sync_dir = ?
       WHERE id = 1
     `).run(
       next.dayRolloverHour,
@@ -446,6 +484,7 @@ export class BrainTrustRepository {
       next.customFocusMinutes,
       next.customBreakMinutes,
       next.soundEnabled ? 1 : 0,
+      next.vaultSyncDir,
     );
     return next;
   }
@@ -763,7 +802,7 @@ export class BrainTrustRepository {
     const note = this.getNoteById(id);
     if (!note) return null;
     const rows = this.db.prepare(`
-      SELECT DISTINCT n.id, n.title, n.type, n.logical_date, n.updated_at
+      SELECT DISTINCT n.id, n.title, n.type, n.logical_date, n.updated_at, n.body
       FROM note_links nl
       JOIN notes n ON n.id = nl.source_note_id
       WHERE nl.target_title_lower = ? AND n.id != ?
@@ -774,6 +813,7 @@ export class BrainTrustRepository {
       type: NoteType;
       logical_date: string | null;
       updated_at: string;
+      body: string;
     }>;
 
     const backlinks: NoteBacklink[] = rows.map((r) => {
@@ -784,13 +824,14 @@ export class BrainTrustRepository {
         type: p.type,
         logicalDate: p.logical_date,
         updatedAt: p.updated_at,
+        snippet: extractBacklinkSnippet(p.body, note.title),
       };
     });
 
     return { note, backlinks };
   }
 
-  listNotes(filters: { type?: NoteType; trackId?: string; q?: string } = {}): Note[] {
+  listNotes(filters: { type?: NoteType; trackId?: string; q?: string; writingStage?: WritingStage } = {}): Note[] {
     const clauses: string[] = [];
     const params: Array<string> = [];
 
@@ -801,6 +842,10 @@ export class BrainTrustRepository {
     if (filters.trackId) {
       clauses.push('n.track_id = ?');
       params.push(filters.trackId);
+    }
+    if (filters.writingStage) {
+      clauses.push('n.writing_stage = ?');
+      params.push(filters.writingStage);
     }
 
     const q = filters.q?.trim() ?? '';
@@ -815,7 +860,7 @@ export class BrainTrustRepository {
           FROM notes n
           JOIN notes_fts ON notes_fts.rowid = n.rowid
           ${whereSql}
-          ORDER BY rank, n.updated_at DESC
+          ORDER BY n.pinned DESC, rank, n.updated_at DESC
         `).all(...params) as unknown as RawNoteRow[];
         return rows.map(mapNote);
       }
@@ -829,7 +874,7 @@ export class BrainTrustRepository {
       SELECT n.*
       FROM notes n
       ${whereSql}
-      ORDER BY n.updated_at DESC
+      ORDER BY n.pinned DESC, n.updated_at DESC
     `).all(...params) as unknown as RawNoteRow[];
     return rows.map(mapNote);
   }
@@ -838,10 +883,13 @@ export class BrainTrustRepository {
     const id = randomUUID();
     const now = new Date().toISOString();
     const wordCount = countWords(input.body);
+    const writingStage = input.writingStage ?? (input.type === 'writing_draft' ? 'idea' : null);
     this.runInTransaction(() => {
       this.db.prepare(`
-        INSERT INTO notes (id, title, slug, type, logical_date, track_id, goal_id, body, tags, word_count, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO notes (
+          id, title, slug, type, logical_date, track_id, goal_id, body, tags, word_count,
+          writing_stage, word_target, pinned, vault_path, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
       `).run(
         id,
         input.title,
@@ -853,6 +901,9 @@ export class BrainTrustRepository {
         input.body,
         JSON.stringify(input.tags),
         wordCount,
+        writingStage,
+        input.wordTarget ?? null,
+        input.pinned ? 1 : 0,
         now,
         now,
       );
@@ -863,38 +914,135 @@ export class BrainTrustRepository {
     return created;
   }
 
-  updateNote(id: string, input: UpdateNoteInput): Note {
+  updateNote(id: string, input: UpdateNoteInput): UpdateNoteResponse {
     const existing = this.getNoteById(id);
     if (!existing) throw new NotFoundError(`Note not found: ${id}`);
     const title = input.title ?? existing.title;
+    const nextType = input.type ?? existing.type;
     const body = input.body ?? existing.body;
     const tags = input.tags ?? existing.tags;
     const wordCount = countWords(body);
+    const writingStage = input.writingStage !== undefined
+      ? input.writingStage
+      : (existing.writingStage ?? (nextType === 'writing_draft' ? 'idea' : null));
+    const wordTarget = input.wordTarget !== undefined ? input.wordTarget : existing.wordTarget;
+    const pinned = input.pinned !== undefined ? input.pinned : existing.pinned;
     const now = new Date().toISOString();
 
-    this.runInTransaction(() => {
+    return this.runInTransaction(() => {
       this.db.prepare(`
         UPDATE notes
-        SET title = ?, slug = ?, type = ?, track_id = ?, goal_id = ?, body = ?, tags = ?, word_count = ?, updated_at = ?
+        SET title = ?, slug = ?, type = ?, track_id = ?, goal_id = ?, body = ?, tags = ?,
+            word_count = ?, writing_stage = ?, word_target = ?, pinned = ?, updated_at = ?
         WHERE id = ?
       `).run(
         title,
         slugify(title),
-        input.type ?? existing.type,
+        nextType,
         input.trackId !== undefined ? input.trackId : existing.trackId,
         input.goalId !== undefined ? input.goalId : existing.goalId,
         body,
         JSON.stringify(tags),
         wordCount,
+        writingStage,
+        wordTarget,
+        pinned ? 1 : 0,
         now,
         id,
       );
       this.syncNoteLinks(id, body);
-    });
 
+      let creditedWordsDelta: number | undefined;
+      if (input.creditWordDelta === true) {
+        const delta = Math.max(0, wordCount - existing.wordCount);
+        creditedWordsDelta = delta;
+        if (delta > 0) {
+          const { logicalDate } = this.getCurrentLogicalDate();
+          const commitments = this.listCommitments(false);
+          const nextTrackId = input.trackId !== undefined ? input.trackId : existing.trackId;
+          const match = (nextTrackId ? commitments.find((c) => c.trackId === nextTrackId && c.metricUnit === 'words') : undefined)
+            ?? commitments.find((c) => c.metricUnit === 'words');
+          if (match) {
+            this.creditCommitmentMetric(match, logicalDate, delta);
+          }
+        }
+      }
+
+      const updated = this.getNoteById(id);
+      if (!updated) throw new NotFoundError(`Note not found: ${id}`);
+      return creditedWordsDelta !== undefined ? { ...updated, creditedWordsDelta } : updated;
+    });
+  }
+
+  setNoteVaultPath(id: string, vaultPath: string | null): void {
+    this.db.prepare('UPDATE notes SET vault_path = ? WHERE id = ?').run(vaultPath, id);
+  }
+
+  updateNoteFromVault(
+    id: string,
+    payload: {
+      title: string;
+      type: NoteType;
+      trackId: string | null;
+      tags: string[];
+      body: string;
+      writingStage: WritingStage | null;
+      wordTarget: number | null;
+      pinned: boolean;
+      vaultPath: string;
+      updatedAt: string;
+    },
+  ): Note {
+    const wordCount = countWords(payload.body);
+    this.runInTransaction(() => {
+      this.db.prepare(`
+        UPDATE notes
+        SET title = ?, slug = ?, type = ?, track_id = ?, tags = ?, body = ?,
+            word_count = ?, writing_stage = ?, word_target = ?, pinned = ?,
+            vault_path = ?, updated_at = ?
+        WHERE id = ?
+      `).run(
+        payload.title,
+        slugify(payload.title),
+        payload.type,
+        payload.trackId,
+        JSON.stringify(payload.tags),
+        payload.body,
+        wordCount,
+        payload.writingStage,
+        payload.wordTarget,
+        payload.pinned ? 1 : 0,
+        payload.vaultPath,
+        payload.updatedAt,
+        id,
+      );
+      this.syncNoteLinks(id, payload.body);
+    });
     const updated = this.getNoteById(id);
     if (!updated) throw new NotFoundError(`Note not found: ${id}`);
     return updated;
+  }
+
+  // ---- Saved Searches ----
+  listSavedSearches(): SavedSearch[] {
+    return (this.db.prepare('SELECT * FROM saved_searches ORDER BY created_at DESC').all() as unknown as RawSavedSearchRow[])
+      .map(mapSavedSearch);
+  }
+
+  createSavedSearch(input: CreateSavedSearchInput): SavedSearch {
+    const id = randomUUID();
+    const now = new Date().toISOString();
+    this.db.prepare(`
+      INSERT INTO saved_searches (id, name, query, note_type, track_id, created_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(id, input.name, input.query, input.noteType, input.trackId, now);
+    const row = this.db.prepare('SELECT * FROM saved_searches WHERE id = ?').get(id) as unknown as RawSavedSearchRow;
+    return mapSavedSearch(row);
+  }
+
+  deleteSavedSearch(id: string): void {
+    const res = this.db.prepare('DELETE FROM saved_searches WHERE id = ?').run(id);
+    if (res.changes === 0) throw new NotFoundError(`Saved search not found: ${id}`);
   }
 
   deleteNote(id: string): void {
@@ -915,6 +1063,9 @@ export class BrainTrustRepository {
       goalId: null,
       body: buildDailyNoteTemplate(logicalDate),
       tags: ['daily'],
+      writingStage: null,
+      wordTarget: null,
+      pinned: false,
     });
   }
 
@@ -935,6 +1086,9 @@ export class BrainTrustRepository {
         goalId: null,
         body: input.text,
         tags: input.source === 'parking_lot' ? ['capture', 'parked-thought'] : ['capture'],
+        writingStage: null,
+        wordTarget: null,
+        pinned: false,
       });
 
       const daily = this.ensureDailyNote(logicalDate);
@@ -1218,6 +1372,9 @@ export class BrainTrustRepository {
       goalId: null,
       body: input.body,
       tags: input.tags,
+      writingStage: null,
+      wordTarget: null,
+      pinned: false,
     });
   }
 

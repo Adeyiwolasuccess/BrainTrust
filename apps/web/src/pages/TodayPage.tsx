@@ -29,6 +29,7 @@ import {
   Target,
 } from 'lucide-react';
 import { MarkdownPreview, toggleMarkdownCheckboxLine } from '../components/MarkdownPreview.js';
+import { RichMarkdownEditor } from '../components/RichMarkdownEditor.js';
 import { TrackIcon } from '../components/TrackIcon.js';
 import { usePomodoro } from '../context/PomodoroContext.js';
 import { api } from '../lib/api.js';
@@ -951,16 +952,18 @@ export function TodayPage({
             </div>
 
             {noteMode === 'write' ? (
-              <textarea
-                ref={noteTextareaRef}
+              <RichMarkdownEditor
+                textareaRef={noteTextareaRef}
                 value={noteDraft}
-                onChange={(e) => {
-                  setNoteDraft(e.target.value);
+                onChange={(next) => {
+                  setNoteDraft(next);
                   setNoteDirty(true);
                 }}
+                logicalDate={data.logicalDate}
                 rows={13}
-                className="w-full bt-input p-3 text-xs font-mono leading-relaxed resize-y"
-                placeholder="Write rough study notes, essay fragments, checklists (- [ ] ), or [[wikilinks]]..."
+                className="p-3 text-xs"
+                onSaveShortcut={() => void handleSaveDailyNote()}
+                placeholder="Write study notes, essay fragments, / for blocks (callout, todo, code), or [[wikilinks]]..."
               />
             ) : (
               <div className="min-h-[240px] max-h-[420px] overflow-y-auto p-3.5 rounded-xl border border-[var(--bt-border)] bg-[var(--bt-bg)]">

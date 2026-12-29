@@ -13,6 +13,7 @@ const {
   Notification,
   Tray,
   app,
+  dialog,
   globalShortcut,
   ipcMain,
   nativeImage,
@@ -274,6 +275,20 @@ function registerIpcHandlers(): void {
     mkdirSync(dataDir, { recursive: true });
     await shell.openPath(dataDir);
     return true;
+  });
+  ipcMain.handle('braintrust:dialog:pick-dir', async () => {
+    const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+    const result = parent
+      ? await dialog.showOpenDialog(parent, {
+          properties: ['openDirectory', 'createDirectory'],
+          title: 'Select Obsidian / Markdown Vault Folder',
+        })
+      : await dialog.showOpenDialog({
+          properties: ['openDirectory', 'createDirectory'],
+          title: 'Select Obsidian / Markdown Vault Folder',
+        });
+    if (result.canceled || result.filePaths.length === 0) return null;
+    return result.filePaths[0] ?? null;
   });
   ipcMain.handle('braintrust:notify', (_event, payload: { title?: string; body?: string }) => {
     showDesktopNotification(payload?.title ?? 'BrainTrust', payload?.body ?? '');

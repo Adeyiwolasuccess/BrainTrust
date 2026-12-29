@@ -17,15 +17,15 @@
 
 ## Agreed Execution Order
 1. **Phase 0 + Phase 1 (v0)** — Completed (Accountability, Pomodoro, White Mode, Always-on-Top Mini Window)
-2. **Phase 3 — Windows Desktop App (Electron)** — Current priority
-3. **Phase 2 — Digital Brain & Writing Studio** — Next after Desktop
-4. **v0 Motion Design Video** — After Phase 3 & Phase 2 conclude (**send script to user for approval FIRST before generating video**)
+2. **Phase 3 — Windows Desktop App (Electron)** — Completed (`BrainTrust.exe` + native tray/hotkeys/mini window)
+3. **Phase 2 — Digital Brain & Writing Studio** — Completed (synced into Web & rebuilt `BrainTrust.exe`)
+4. **v0 Motion Design Video** — Script drafted for user approval FIRST before creating video
 
 ## Phase 2 — Digital Brain & Writing Studio
-- [ ] Slash-command Markdown editor + live preview
-- [ ] Writing Studio pipeline (`Idea → Outline → Draft → Editing → Published`) auto-feeding Writing accountability
-- [ ] Two-way sync with a local Markdown vault folder (Obsidian/VS Code interoperable)
-- [ ] Backlink preview cards & saved searches
+- [x] Slash-command (`/`) Markdown editor + `[[` wikilink autocomplete + Obsidian callouts & tables + live preview
+- [x] Writing Studio pipeline (`Idea → Outline → Draft → Editing → Published`) auto-feeding Writing accountability (positive word-delta crediting)
+- [x] Two-way sync with a local Markdown vault folder (Obsidian/VS Code interoperable + native Electron folder picker)
+- [x] Rich backlink context cards (excerpts), note pinning & saved searches
 
 ## Phase 3 — Windows Desktop App
 - [x] Electron shell wrapping web UI + embedded local SQLite server (`apps/desktop`)

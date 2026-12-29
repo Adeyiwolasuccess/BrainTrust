@@ -154,6 +154,26 @@ const MIGRATIONS: Migration[] = [
       END;
     `,
   },
+  {
+    version: 2,
+    name: '002_phase2_digital_brain',
+    sql: `
+      ALTER TABLE settings ADD COLUMN vault_sync_dir TEXT NOT NULL DEFAULT '';
+      ALTER TABLE notes ADD COLUMN writing_stage TEXT;
+      ALTER TABLE notes ADD COLUMN word_target INTEGER;
+      ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE notes ADD COLUMN vault_path TEXT;
+
+      CREATE TABLE IF NOT EXISTS saved_searches (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        query TEXT NOT NULL DEFAULT '',
+        note_type TEXT,
+        track_id TEXT REFERENCES tracks(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL
+      );
+    `,
+  },
 ];
 
 export function runMigrations(db: DatabaseSync): void {

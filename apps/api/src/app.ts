@@ -8,6 +8,7 @@ import {
   CreateCommitmentSchema,
   CreateGoalSchema,
   CreateNoteSchema,
+  CreateSavedSearchSchema,
   CreateTrackSchema,
   LogicalDateSchema,
   NoteTypeSchema,
@@ -22,8 +23,11 @@ import {
   UpdateSettingsSchema,
   UpdateTrackSchema,
   UpsertCheckInSchema,
+  VaultSyncRequestSchema,
+  WritingStageSchema,
 } from '@braintrust/shared';
 import { NotFoundError, type BrainTrustRepository } from './db/repository.js';
+import { syncVaultFolder } from './db/vaultSync.js';
 
 async function parseJson<S extends ZodTypeAny>(c: Context, schema: S): Promise<z.output<S>> {
   const body = await c.req.json();
@@ -178,9 +182,11 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
   app.get('/api/notes', (c) => {
     const typeParam = c.req.query('type');
     const type = typeParam ? NoteTypeSchema.parse(typeParam) : undefined;
+    const stageParam = c.req.query('writingStage');
+    const writingStage = stageParam ? WritingStageSchema.parse(stageParam) : undefined;
     const trackId = c.req.query('trackId') || undefined;
     const q = c.req.query('q') || undefined;
-    return c.json(repo.listNotes({ type, trackId, q }));
+    return c.json(repo.listNotes({ type, trackId, q, writingStage }));
   });
   app.get('/api/notes/daily/:date', (c) => {
     const date = LogicalDateSchema.parse(c.req.param('date'));
@@ -206,6 +212,31 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
   app.delete('/api/notes/:id', (c) => {
     repo.deleteNote(c.req.param('id'));
     return c.json({ ok: true });
+  });
+
+  // ---- Saved Searches ----
+  app.get('/api/saved-searches', (c) => c.json(repo.listSavedSearches()));
+  app.post('/api/saved-searches', async (c) => {
+    const input = await parseJson(c, CreateSavedSearchSchema);
+    return c.json(repo.createSavedSearch(input), 201);
+  });
+  app.delete('/api/saved-searches/:id', (c) => {
+    repo.deleteSavedSearch(c.req.param('id'));
+    return c.json({ ok: true });
+  });
+
+  // ---- Two-Way Markdown Vault Sync ----
+  app.post('/api/vault/sync', async (c) => {
+    const rawBody = await c.req.text();
+    const input = rawBody.trim() ? VaultSyncRequestSchema.parse(JSON.parse(rawBody)) : {};
+    const defaultDir = options.vaultExportDir ?? resolve(process.cwd(), '..', '..', 'exports', 'vault');
+    const settings = repo.getSettings();
+    const targetDir = (input.vaultDir?.trim() || settings.vaultSyncDir.trim() || defaultDir);
+    if (input.vaultDir?.trim() && input.vaultDir.trim() !== settings.vaultSyncDir) {
+      repo.updateSettings({ vaultSyncDir: input.vaultDir.trim() });
+    }
+    const result = syncVaultFolder(repo, targetDir);
+    return c.json(result);
   });
 
   // ---- Weekly Review ----

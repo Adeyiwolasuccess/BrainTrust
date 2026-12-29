@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -8,7 +8,10 @@ import type {
   Note,
   NoteWithBacklinks,
   QuickCaptureResponse,
+  SavedSearch,
   TodayResponse,
+  UpdateNoteResponse,
+  VaultSyncResult,
   WeeklyReviewResponse,
 } from '@braintrust/shared';
 import { createApp } from '../app.js';
@@ -145,6 +148,7 @@ describe('BrainTrust API integration', () => {
     const detailRes = await app.request(`/api/notes/${target.id}`);
     const detail = (await detailRes.json()) as NoteWithBacklinks;
     expect(detail.backlinks.map((b) => b.title)).toEqual(['DS Project Plan']);
+    expect(detail.backlinks[0]?.snippet).toContain('Gradient Boosting Notes');
 
     // Search with tricky punctuation that would break unsanitized FTS5
     for (const q of ['C++', '2027-01', 'boosting', 'foo*bar (test)']) {
@@ -221,5 +225,88 @@ describe('BrainTrust API integration', () => {
 
     const missingApi = await staticApp.request('/api/does-not-exist');
     expect(missingApi.status).toBe(404);
+  });
+
+  it('supports Writing Studio word-delta crediting, saved searches, and idempotent two-way vault sync', async () => {
+    // 1. Starter writing draft exists
+    const draftsRes = await app.request('/api/notes?type=writing_draft');
+    const drafts = (await draftsRes.json()) as Note[];
+    expect(drafts.length).toBeGreaterThanOrEqual(1);
+    const draft = drafts[0]!;
+    expect(draft.writingStage).toBe('outline');
+
+    // 2. Adding words with creditWordDelta credits only positive increases
+    const expandedBody = `${draft.body}\n\nAdding ten brand new thoughtful words for this essay today.`;
+    const updateRes = await app.request(`/api/notes/${draft.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ body: expandedBody, writingStage: 'draft', creditWordDelta: true }),
+    });
+    expect(updateRes.status).toBe(200);
+    const updated = (await updateRes.json()) as UpdateNoteResponse;
+    expect(updated.writingStage).toBe('draft');
+    expect(updated.creditedWordsDelta).toBeGreaterThanOrEqual(8);
+
+    // Deleting words does NOT subtract credited words
+    const shrinkRes = await app.request(`/api/notes/${draft.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ body: 'Short edit.', creditWordDelta: true }),
+    });
+    const shrunk = (await shrinkRes.json()) as UpdateNoteResponse;
+    expect(shrunk.creditedWordsDelta).toBe(0);
+
+    // 3. Saved searches CRUD
+    const createSearchRes = await app.request('/api/saved-searches', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Essays', query: 'systems', noteType: 'writing_draft', trackId: null }),
+    });
+    expect(createSearchRes.status).toBe(201);
+    const createdSearch = (await createSearchRes.json()) as SavedSearch;
+    const listSearches = (await (await app.request('/api/saved-searches')).json()) as SavedSearch[];
+    expect(listSearches.some((s) => s.id === createdSearch.id)).toBe(true);
+    const delSearchRes = await app.request(`/api/saved-searches/${createdSearch.id}`, { method: 'DELETE' });
+    expect(delSearchRes.status).toBe(200);
+
+    // 4. Two-way vault sync: export -> external edit + new note -> pull & import -> idempotent sync
+    const syncDir = join(tempDir, 'obsidian-sync');
+    const sync1 = (await (await app.request('/api/vault/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vaultDir: syncDir }),
+    })).json()) as VaultSyncResult;
+    expect(sync1.exported).toBeGreaterThanOrEqual(2);
+
+    // Create a brand new external Obsidian note
+    const externalNotePath = join(syncDir, 'External Idea.md');
+    writeFileSync(externalNotePath, '# External Idea\nCreated straight inside Obsidian.', 'utf8');
+
+    // Edit exported welcome note with newer mtime (+10s)
+    const welcomePath = join(syncDir, 'notes', 'welcome-to-braintrust-2027.md');
+    expect(existsSync(welcomePath)).toBe(true);
+    const oldWelcome = readFileSync(welcomePath, 'utf8');
+    writeFileSync(welcomePath, `${oldWelcome}\nEdited from Obsidian!\n`, 'utf8');
+    const future = new Date(Date.now() + 10_000);
+    utimesSync(welcomePath, future, future);
+
+    const sync2 = (await (await app.request('/api/vault/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vaultDir: syncDir }),
+    })).json()) as VaultSyncResult;
+    expect(sync2.imported).toBe(1);
+    expect(sync2.pulled).toBe(1);
+
+    // Verify immediate third sync converges to 0 mutations
+    const sync3 = (await (await app.request('/api/vault/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vaultDir: syncDir }),
+    })).json()) as VaultSyncResult;
+    expect(sync3.imported).toBe(0);
+    expect(sync3.pulled).toBe(0);
+    expect(sync3.pushed).toBe(0);
+    expect(sync3.exported).toBe(0);
   });
 });

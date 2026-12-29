@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { countWords, extractWikilinks, serializeNoteToMarkdown, slugify } from '../markdown.js';
+import {
+  countWords,
+  extractBacklinkSnippet,
+  extractWikilinks,
+  parseMarkdownWithFrontmatter,
+  serializeNoteToMarkdown,
+  slugify,
+} from '../markdown.js';
 import type { Note } from '../schemas.js';
 
 describe('markdown utilities', () => {
@@ -19,7 +26,7 @@ describe('markdown utilities', () => {
     expect(slugify('   ')).toBe('note');
   });
 
-  it('serializes Obsidian-compatible YAML frontmatter', () => {
+  it('serializes and round-trips Obsidian-compatible YAML frontmatter', () => {
     const note: Note = {
       id: 'n1',
       title: 'Essay Draft: 2027 Plans',
@@ -31,16 +38,45 @@ describe('markdown utilities', () => {
       body: 'Starting strong with [[Daily Note]].',
       tags: ['writing', '2027'],
       wordCount: 5,
+      writingStage: 'draft',
+      wordTarget: 1200,
+      pinned: true,
+      vaultPath: 'writing/essay-draft-2027-plans.md',
       createdAt: '2027-01-04T12:00:00.000Z',
       updatedAt: '2027-01-04T12:30:00.000Z',
     };
     const serialized = serializeNoteToMarkdown(note, 'Writing');
+    expect(serialized).toContain('braintrust_id: n1');
     expect(serialized).toContain('title: "Essay Draft: 2027 Plans"');
-    expect(serialized).toContain('type: writing_draft');
-    expect(serialized).toContain('date: 2027-01-04');
-    expect(serialized).toContain('track: Writing');
-    expect(serialized).toContain('tags: [writing, 2027]');
-    expect(serialized).toContain('word_count: 5');
-    expect(serialized).toContain('Starting strong with [[Daily Note]].');
+    expect(serialized).toContain('writing_stage: draft');
+    expect(serialized).toContain('word_target: 1200');
+    expect(serialized).toContain('pinned: true');
+
+    const parsed = parseMarkdownWithFrontmatter(serialized, 'fallback');
+    expect(parsed.braintrustId).toBe('n1');
+    expect(parsed.title).toBe('Essay Draft: 2027 Plans');
+    expect(parsed.type).toBe('writing_draft');
+    expect(parsed.logicalDate).toBe('2027-01-04');
+    expect(parsed.trackName).toBe('Writing');
+    expect(parsed.tags).toEqual(['writing', '2027']);
+    expect(parsed.writingStage).toBe('draft');
+    expect(parsed.wordTarget).toBe(1200);
+    expect(parsed.pinned).toBe(true);
+    expect(parsed.body.trim()).toBe('Starting strong with [[Daily Note]].');
+  });
+
+  it('parses plain external Obsidian markdown without frontmatter', () => {
+    const parsed = parseMarkdownWithFrontmatter('# Graph Theory Recap\nBFS runs in O(V + E).', 'graph-theory');
+    expect(parsed.braintrustId).toBeNull();
+    expect(parsed.title).toBe('Graph Theory Recap');
+    expect(parsed.type).toBeNull();
+    expect(parsed.body).toContain('BFS runs in O(V + E).');
+  });
+
+  it('extracts backlink snippet around a wikilink', () => {
+    const md = '# Plan\n\n- Remember to compare baselines against [[Gradient Boosting Notes|XGBoost]] before tuning.\n\nDone.';
+    expect(extractBacklinkSnippet(md, 'Gradient Boosting Notes')).toBe(
+      'Remember to compare baselines against [[Gradient Boosting Notes|XGBoost]] before tuning.',
+    );
   });
 });

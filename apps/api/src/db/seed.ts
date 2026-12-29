@@ -167,6 +167,47 @@ export function seedIfEmpty(db: DatabaseSync): void {
       insertLink.run(randomUUID(), welcomeId, target, target.toLowerCase());
     }
 
+    // Starter Writing Studio essay draft so Writing Studio feels alive immediately
+    const draftTitle = 'Why Systems Thinking Improves Both CS and Writing';
+    const draftBody = [
+      '# Why Systems Thinking Improves Both CS and Writing',
+      '',
+      '> [!TIP] Starter Draft',
+      '> Write right here in **Writing Studio** — every new word you add automatically credits your daily Writing commitment!',
+      '',
+      '## Outline',
+      '- [ ] Hook: Debugging code and revising prose use the same mental loop',
+      '- [ ] Section 1: Decomposing complexity into clear interfaces',
+      '- [ ] Section 2: Feedback loops from [[Welcome to BrainTrust (2027)]]',
+      '- [ ] Conclusion: Why writing makes you a stronger engineer and data scientist',
+      '',
+      '## Rough Opening',
+      'When you spend enough hours wrestling with algorithms and data pipelines, you start noticing that bad code and muddy essays fail for the exact same reason: tangled responsibilities.',
+      '',
+    ].join('\n');
+
+    const draftId = randomUUID();
+    db.prepare(`
+      INSERT INTO notes (
+        id, title, slug, type, logical_date, track_id, goal_id, body, tags, word_count,
+        writing_stage, word_target, pinned, vault_path, created_at, updated_at
+      ) VALUES (?, ?, ?, 'writing_draft', NULL, ?, ?, ?, ?, ?, 'outline', 1000, 0, NULL, ?, ?)
+    `).run(
+      draftId,
+      draftTitle,
+      slugify(draftTitle),
+      trackWriteId,
+      goalWriteId,
+      draftBody,
+      JSON.stringify(['essay', '2027']),
+      countWords(draftBody),
+      now,
+      now,
+    );
+    for (const target of extractWikilinks(draftBody)) {
+      insertLink.run(randomUUID(), draftId, target, target.toLowerCase());
+    }
+
     db.exec('COMMIT;');
   } catch (err) {
     db.exec('ROLLBACK;');

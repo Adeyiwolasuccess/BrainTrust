@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { PomodoroPreset, Settings, Theme } from '@braintrust/shared';
+import type { PomodoroPreset, Settings, Theme, VaultSyncResult } from '@braintrust/shared';
 import {
   Database,
   Download,
@@ -8,6 +8,7 @@ import {
   FolderOutput,
   Monitor,
   Moon,
+  RefreshCw,
   Save,
   Sun,
   Volume2,
@@ -35,9 +36,31 @@ export function SettingsExportPage({
   const [soundEnabled, setSoundEnabled] = useState(settings.soundEnabled);
   const [saving, setSaving] = useState(false);
 
+  const [vaultSyncDir, setVaultSyncDir] = useState(settings.vaultSyncDir);
+  const [syncingVault, setSyncingVault] = useState(false);
+  const [syncResult, setSyncResult] = useState<VaultSyncResult | null>(null);
   const [vaultResult, setVaultResult] = useState<{ vaultDir: string; fileCount: number } | null>(null);
   const [exportingVault, setExportingVault] = useState(false);
   const desktop = getDesktopBridge();
+
+  const handleChooseVaultDir = async () => {
+    if (!desktop) return;
+    const picked = await desktop.pickDirectory();
+    if (picked) setVaultSyncDir(picked);
+  };
+
+  const handleSyncVault = async () => {
+    setSyncingVault(true);
+    try {
+      const res = await api.syncVault(vaultSyncDir.trim() || undefined);
+      setVaultSyncDir(res.vaultDir);
+      setSyncResult(res);
+      onSettingsUpdated({ ...settings, vaultSyncDir: res.vaultDir });
+      onToast(`Synced vault (${res.imported} imported, ${res.pulled} pulled, ${res.pushed + res.exported} pushed).`);
+    } finally {
+      setSyncingVault(false);
+    }
+  };
 
   const handlePickTheme = (next: Theme) => {
     setTheme(next);
@@ -272,6 +295,46 @@ export function SettingsExportPage({
             Wrote {vaultResult.fileCount} files to {vaultResult.vaultDir}
           </div>
         )}
+
+        {/* Two-Way Local Markdown Vault Sync */}
+        <div className="pt-4 border-t border-[var(--bt-border)] space-y-3">
+          <div>
+            <h3 className="text-xs font-semibold">Two-Way Local Vault Sync (Obsidian / VS Code)</h3>
+            <p className="text-[11px] text-[var(--bt-text-faint)] mt-0.5">
+              Point to any folder on your PC. Newer edits on disk pull into BrainTrust; newer BrainTrust notes push back as clean Markdown.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              value={vaultSyncDir}
+              onChange={(e) => setVaultSyncDir(e.target.value)}
+              placeholder="Leave blank to use default exports/vault folder..."
+              className="bt-input flex-1 px-3 py-2 text-xs font-mono"
+            />
+            {desktop && (
+              <button
+                onClick={() => void handleChooseVaultDir()}
+                className="bt-btn bt-btn-ghost px-3 py-2 text-xs shrink-0"
+              >
+                <FolderOpen className="w-3.5 h-3.5" />
+                Choose Folder
+              </button>
+            )}
+            <button
+              onClick={() => void handleSyncVault()}
+              disabled={syncingVault}
+              className="bt-btn bt-btn-primary px-3.5 py-2 text-xs shrink-0"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${syncingVault ? 'animate-spin' : ''}`} />
+              {syncingVault ? 'Syncing...' : 'Sync Vault Now'}
+            </button>
+          </div>
+          {syncResult && (
+            <div className="text-xs font-mono p-2.5 rounded-lg bg-[var(--bt-accent-soft)] text-[var(--bt-accent)]">
+              {syncResult.imported} imported · {syncResult.pulled} pulled · {syncResult.pushed} pushed · {syncResult.exported} exported · {syncResult.unchanged} unchanged
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Desktop App Integration Card (visible inside Electron) */}

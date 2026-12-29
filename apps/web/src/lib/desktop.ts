@@ -7,6 +7,7 @@ export interface BrainTrustDesktopBridge {
   isMiniWindowOpen: () => Promise<boolean>;
   focusMainWindow: () => Promise<boolean>;
   openDataFolder: () => Promise<boolean>;
+  pickDirectory: () => Promise<string | null>;
   notify: (title: string, body: string) => Promise<boolean>;
   onMiniWindowChanged: (callback: (isOpen: boolean) => void) => () => void;
   onOpenQuickCapture: (callback: () => void) => () => void;

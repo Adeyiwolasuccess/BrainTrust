@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import type { Settings, Theme, TodayResponse } from '@braintrust/shared';
 import {
   CalendarCheck2,
+  Feather,
   FileText,
   Layers,
   Menu,
@@ -30,16 +31,18 @@ import { SettingsExportPage } from './pages/SettingsExportPage.js';
 import { TodayPage } from './pages/TodayPage.js';
 import { TracksPage } from './pages/TracksPage.js';
 import { WeeklyReviewPage } from './pages/WeeklyReviewPage.js';
+import { WritingPage } from './pages/WritingPage.js';
 
-type RouteId = 'today' | 'focus' | 'tracks' | 'review' | 'notes' | 'settings';
+type RouteId = 'today' | 'focus' | 'tracks' | 'review' | 'writing' | 'notes' | 'settings';
 
 const NAV_ITEMS: Array<{ id: RouteId; label: string; icon: typeof CalendarCheck2; shortcut: string }> = [
   { id: 'today', label: 'Today', icon: CalendarCheck2, shortcut: '1' },
   { id: 'focus', label: 'Focus Timer', icon: Timer, shortcut: '2' },
   { id: 'tracks', label: 'Tracks & Goals', icon: Layers, shortcut: '3' },
   { id: 'review', label: 'Weekly Review', icon: Scale, shortcut: '4' },
-  { id: 'notes', label: 'Notes', icon: FileText, shortcut: '5' },
-  { id: 'settings', label: 'Settings & Export', icon: SettingsIcon, shortcut: '6' },
+  { id: 'writing', label: 'Writing Studio', icon: Feather, shortcut: '5' },
+  { id: 'notes', label: 'Notes', icon: FileText, shortcut: '6' },
+  { id: 'settings', label: 'Settings & Export', icon: SettingsIcon, shortcut: '7' },
 ];
 
 function applyDomTheme(theme: Theme): void {
@@ -385,8 +388,22 @@ function ShellInner({
                 soundEnabled={data.settings.soundEnabled}
               />
             )}
+            {route === 'writing' && (
+              <WritingPage
+                data={data}
+                onRefresh={onRefresh}
+                onGoToFocus={() => navigate('focus')}
+                onToast={onToast}
+                onCelebrate={onCelebrate}
+              />
+            )}
             {route === 'notes' && (
-              <NotesPage tracks={data.tracks} onToast={onToast} />
+              <NotesPage
+                tracks={data.tracks}
+                logicalDate={data.logicalDate}
+                vaultSyncDir={data.settings.vaultSyncDir}
+                onToast={onToast}
+              />
             )}
             {route === 'settings' && (
               <SettingsExportPage

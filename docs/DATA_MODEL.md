@@ -25,6 +25,14 @@ BrainTrust v0 persists data locally in **SQLite (via Node 24 built-in `node:sqli
 8. **`notes`** — Markdown documents (`daily_note | capture | study_note | writing_draft | weekly_review`), optional `logical_date`, `track_id`, `goal_id`, JSON `tags`, computed `word_count`, timestamps.
 9. **`note_links`** — parsed `[[wikilinks]]` extracted from `notes.body`, unique per `(source_note_id, target_title_lower)`.
 10. **`notes_fts`** — SQLite FTS5 virtual table indexing `title`, `body`, `tags`, kept in sync automatically via `AFTER INSERT / UPDATE / DELETE` triggers.
+11. **`saved_searches`** *(Migration `002_phase2_digital_brain`)* — reusable filter presets (`name`, `query`, `note_type`, `track_id`, `created_at`).
+
+## Migration `002_phase2_digital_brain` Additions
+- `settings.vault_sync_dir` — configured local Markdown vault folder for two-way Obsidian/VS Code sync.
+- `notes.writing_stage` — `'idea' | 'outline' | 'draft' | 'editing' | 'published'` for Writing Studio pieces.
+- `notes.word_target` — per-piece word goal.
+- `notes.pinned` — pins key notes to the top of note lists & search results.
+- `notes.vault_path` — normalized relative `.md` path for non-destructive two-way vault sync.
 
 ## Core Invariants
 

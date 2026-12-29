@@ -17,6 +17,8 @@ import type {
   QuickCaptureResponse,
   SaveIntentionsInput,
   SaveWeeklyReflectionInput,
+  SavedSearch,
+  CreateSavedSearchInput,
   Settings,
   StartFocusSessionInput,
   TodayResponse,
@@ -24,10 +26,13 @@ import type {
   UpdateCommitmentInput,
   UpdateGoalInput,
   UpdateNoteInput,
+  UpdateNoteResponse,
   UpdateSettingsInput,
   UpdateTrackInput,
   UpsertCheckInInput,
+  VaultSyncResult,
   WeeklyReviewResponse,
+  WritingStage,
 } from '@braintrust/shared';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -111,10 +116,11 @@ export const api = {
   abandonFocusSession: (id: string) =>
     request<FocusSession>(`/api/focus-sessions/${id}/abandon`, { method: 'PATCH' }),
 
-  listNotes: (params: { type?: NoteType; trackId?: string; q?: string } = {}) => {
+  listNotes: (params: { type?: NoteType; trackId?: string; q?: string; writingStage?: WritingStage } = {}) => {
     const sp = new URLSearchParams();
     if (params.type) sp.set('type', params.type);
     if (params.trackId) sp.set('trackId', params.trackId);
+    if (params.writingStage) sp.set('writingStage', params.writingStage);
     if (params.q) sp.set('q', params.q);
     const qs = sp.toString();
     return request<Note[]>(`/api/notes${qs ? `?${qs}` : ''}`);
@@ -123,11 +129,23 @@ export const api = {
   createNote: (input: CreateNoteInput) =>
     request<Note>('/api/notes', { method: 'POST', body: JSON.stringify(input) }),
   updateNote: (id: string, input: UpdateNoteInput) =>
-    request<Note>(`/api/notes/${id}`, { method: 'PATCH', body: JSON.stringify(input) }),
+    request<UpdateNoteResponse>(`/api/notes/${id}`, { method: 'PATCH', body: JSON.stringify(input) }),
   deleteNote: (id: string) =>
     request<{ ok: boolean }>(`/api/notes/${id}`, { method: 'DELETE' }),
   quickCapture: (input: QuickCaptureInput) =>
     request<QuickCaptureResponse>('/api/notes/capture', { method: 'POST', body: JSON.stringify(input) }),
+
+  listSavedSearches: () => request<SavedSearch[]>('/api/saved-searches'),
+  createSavedSearch: (input: CreateSavedSearchInput) =>
+    request<SavedSearch>('/api/saved-searches', { method: 'POST', body: JSON.stringify(input) }),
+  deleteSavedSearch: (id: string) =>
+    request<{ ok: boolean }>(`/api/saved-searches/${id}`, { method: 'DELETE' }),
+
+  syncVault: (vaultDir?: string) =>
+    request<VaultSyncResult>('/api/vault/sync', {
+      method: 'POST',
+      body: JSON.stringify(vaultDir ? { vaultDir } : {}),
+    }),
 
   getWeeklyReview: (weekStart?: string) =>
     request<WeeklyReviewResponse>(`/api/review/weekly${weekStart ? `?weekStart=${encodeURIComponent(weekStart)}` : ''}`),

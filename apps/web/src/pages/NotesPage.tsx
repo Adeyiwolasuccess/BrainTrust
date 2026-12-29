@@ -6,10 +6,13 @@ import {
   type Note,
   type NoteBacklink,
   type NoteType,
+  type SavedSearch,
   type Track,
 } from '@braintrust/shared';
 import {
   Bold,
+  Bookmark,
+  BookmarkPlus,
   CheckSquare,
   Code2,
   Columns2,
@@ -18,12 +21,15 @@ import {
   Heading2,
   Link2,
   PenLine,
+  Pin,
   Plus,
+  RefreshCw,
   Save,
   Search,
   Trash2,
 } from 'lucide-react';
 import { MarkdownPreview, toggleMarkdownCheckboxLine } from '../components/MarkdownPreview.js';
+import { RichMarkdownEditor } from '../components/RichMarkdownEditor.js';
 import { api } from '../lib/api.js';
 
 const TYPE_OPTIONS: Array<{ value: '' | NoteType; label: string }> = [
@@ -39,17 +45,23 @@ type EditorViewMode = 'write' | 'split' | 'preview';
 
 export function NotesPage({
   tracks,
+  logicalDate,
+  vaultSyncDir,
   onToast,
 }: {
   tracks: Track[];
+  logicalDate: string;
+  vaultSyncDir: string;
   onToast: (message: string) => void;
 }) {
   const [notes, setNotes] = useState<Note[]>([]);
   const [allNotesIndex, setAllNotesIndex] = useState<Note[]>([]);
+  const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([]);
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'' | NoteType>('');
   const [trackFilter, setTrackFilter] = useState('');
   const [viewMode, setViewMode] = useState<EditorViewMode>('split');
+  const [syncing, setSyncing] = useState(false);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [backlinks, setBacklinks] = useState<NoteBacklink[]>([]);
@@ -58,21 +70,24 @@ export function NotesPage({
   const [draftTrackId, setDraftTrackId] = useState('');
   const [draftTags, setDraftTags] = useState('');
   const [draftBody, setDraftBody] = useState('');
+  const [draftPinned, setDraftPinned] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [saveState, setSaveState] = useState<'saved' | 'saving' | 'dirty'>('saved');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const loadList = useCallback(async () => {
-    const [filtered, full] = await Promise.all([
+    const [filtered, full, searches] = await Promise.all([
       api.listNotes({
         type: typeFilter || undefined,
         trackId: trackFilter || undefined,
         q: query.trim() || undefined,
       }),
       api.listNotes(),
+      api.listSavedSearches(),
     ]);
     setNotes(filtered);
     setAllNotesIndex(full);
+    setSavedSearches(searches);
     setSelectedId((prev) => {
       if (prev && filtered.some((n) => n.id === prev)) return prev;
       return filtered[0]?.id ?? null;
@@ -99,6 +114,7 @@ export function NotesPage({
       setDraftTrackId(res.note.trackId ?? '');
       setDraftTags(res.note.tags.join(', '));
       setDraftBody(res.note.body);
+      setDraftPinned(res.note.pinned);
       setBacklinks(res.backlinks);
       setDirty(false);
       setSaveState('saved');
@@ -125,6 +141,7 @@ export function NotesPage({
         trackId: draftTrackId || null,
         tags,
         body: overrideBody ?? draftBody,
+        pinned: draftPinned,
       });
       setDirty(false);
       setSaveState('saved');
@@ -135,7 +152,7 @@ export function NotesPage({
     } catch {
       setSaveState('dirty');
     }
-  }, [selectedId, draftTags, draftTitle, draftType, draftTrackId, draftBody, loadList, onToast]);
+  }, [selectedId, draftTags, draftTitle, draftType, draftTrackId, draftBody, draftPinned, loadList, onToast]);
 
   // Debounced auto-save (900ms)
   useEffect(() => {
@@ -145,7 +162,7 @@ export function NotesPage({
       void persistNote(undefined, true);
     }, 900);
     return () => window.clearTimeout(timer);
-  }, [dirty, selectedId, draftTitle, draftType, draftTrackId, draftTags, draftBody, persistNote]);
+  }, [dirty, selectedId, draftTitle, draftType, draftTrackId, draftTags, draftBody, draftPinned, persistNote]);
 
   const insertSnippet = (snippet: string) => {
     if (viewMode === 'preview') setViewMode('split');
@@ -160,6 +177,38 @@ export function NotesPage({
     await persistNote(nextBody, true);
   };
 
+  const handleTogglePin = async () => {
+    if (!selectedId) return;
+    const next = !draftPinned;
+    setDraftPinned(next);
+    await api.updateNote(selectedId, { pinned: next });
+    await loadList();
+    onToast(next ? 'Pinned note to top.' : 'Unpinned note.');
+  };
+
+  const handleSaveCurrentSearch = async () => {
+    const name = (query.trim() || (typeFilter ? NOTE_TYPE_LABELS[typeFilter] : '') || 'Saved Filter').slice(0, 40);
+    await api.createSavedSearch({
+      name,
+      query: query.trim(),
+      noteType: typeFilter || null,
+      trackId: trackFilter || null,
+    });
+    await loadList();
+    onToast(`Saved search "${name}".`);
+  };
+
+  const handleQuickVaultSync = async () => {
+    setSyncing(true);
+    try {
+      const res = await api.syncVault();
+      await loadList();
+      onToast(`Vault synced: +${res.imported} imported, ${res.pulled} pulled, ${res.pushed + res.exported} pushed.`);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   const handleCreateNote = async (title = 'Untitled Note') => {
     const created = await api.createNote({
       title,
@@ -169,6 +218,9 @@ export function NotesPage({
       goalId: null,
       body: `# ${title}\n\n`,
       tags: [],
+      writingStage: typeFilter === 'writing_draft' ? 'idea' : null,
+      wordTarget: typeFilter === 'writing_draft' ? 1000 : null,
+      pinned: false,
     });
     setQuery('');
     setTypeFilter('');
@@ -205,54 +257,114 @@ export function NotesPage({
             Notes & Wikilinks
           </h1>
         </div>
-        <button
-          onClick={() => void handleCreateNote()}
-          className="bt-btn bt-btn-primary px-3.5 py-2 text-xs"
-        >
-          <Plus className="w-4 h-4" /> New Note
-        </button>
+        <div className="flex items-center gap-2">
+          {vaultSyncDir && (
+            <button
+              onClick={() => void handleQuickVaultSync()}
+              disabled={syncing}
+              className="bt-btn bt-btn-ghost px-3 py-2 text-xs"
+              title={`Two-way sync with ${vaultSyncDir}`}
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+              {syncing ? 'Syncing...' : 'Sync Vault'}
+            </button>
+          )}
+          <button
+            onClick={() => void handleCreateNote()}
+            className="bt-btn bt-btn-primary px-3.5 py-2 text-xs"
+          >
+            <Plus className="w-4 h-4" /> New Note
+          </button>
+        </div>
       </div>
 
-      {/* Search + Filters */}
-      <div className="bt-card p-3 flex flex-col md:flex-row gap-2.5">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[var(--bt-text-faint)] absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search notes via SQLite FTS5 (supports C++, 2027-01, tags)..."
-            className="bt-input w-full pl-9 pr-3 py-1.5 text-sm"
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {TYPE_OPTIONS.map((opt) => {
-            const active = typeFilter === opt.value;
-            return (
+      {/* Search + Filters + Saved Searches */}
+      <div className="bt-card p-3 space-y-2.5">
+        <div className="flex flex-col md:flex-row gap-2.5">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-[var(--bt-text-faint)] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search notes via SQLite FTS5 (supports C++, 2027-01, tags)..."
+              className="bt-input w-full pl-9 pr-3 py-1.5 text-sm"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {TYPE_OPTIONS.map((opt) => {
+              const active = typeFilter === opt.value;
+              return (
+                <button
+                  key={opt.label}
+                  onClick={() => setTypeFilter(opt.value)}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-all"
+                  style={{
+                    borderColor: active ? 'var(--bt-accent)' : 'var(--bt-border)',
+                    backgroundColor: active ? 'var(--bt-accent-soft)' : 'transparent',
+                    color: active ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+            <select
+              value={trackFilter}
+              onChange={(e) => setTrackFilter(e.target.value)}
+              className="bt-input px-2.5 py-1.5 text-xs"
+            >
+              <option value="">All tracks</option>
+              {tracks.map((t) => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+            </select>
+            {(query.trim() || typeFilter || trackFilter) && (
               <button
-                key={opt.label}
-                onClick={() => setTypeFilter(opt.value)}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-all"
-                style={{
-                  borderColor: active ? 'var(--bt-accent)' : 'var(--bt-border)',
-                  backgroundColor: active ? 'var(--bt-accent-soft)' : 'transparent',
-                  color: active ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
-                }}
+                onClick={() => void handleSaveCurrentSearch()}
+                className="bt-btn bt-btn-ghost px-2.5 py-1.5 text-xs"
+                title="Save current filter as a quick chip"
               >
-                {opt.label}
+                <BookmarkPlus className="w-3.5 h-3.5 text-[var(--bt-accent)]" />
+                Save
               </button>
-            );
-          })}
-          <select
-            value={trackFilter}
-            onChange={(e) => setTrackFilter(e.target.value)}
-            className="bt-input px-2.5 py-1.5 text-xs"
-          >
-            <option value="">All tracks</option>
-            {tracks.map((t) => (
-              <option key={t.id} value={t.id}>{t.name}</option>
-            ))}
-          </select>
+            )}
+          </div>
         </div>
+
+        {savedSearches.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[var(--bt-border)]/60">
+            <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-[var(--bt-text-faint)] mr-1">
+              <Bookmark className="w-3 h-3" /> Saved
+            </span>
+            {savedSearches.map((s) => (
+              <span
+                key={s.id}
+                className="inline-flex items-center gap-1 pl-2.5 pr-1 py-0.5 rounded-full text-[11px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)]"
+              >
+                <button
+                  onClick={() => {
+                    setQuery(s.query);
+                    setTypeFilter(s.noteType ?? '');
+                    setTrackFilter(s.trackId ?? '');
+                  }}
+                  className="font-medium hover:text-[var(--bt-accent)] cursor-pointer"
+                >
+                  {s.name}
+                </button>
+                <button
+                  onClick={async () => {
+                    await api.deleteSavedSearch(s.id);
+                    await loadList();
+                  }}
+                  className="text-[var(--bt-text-faint)] hover:text-[var(--bt-danger)] px-1 cursor-pointer"
+                  title="Remove saved search"
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Split Pane */}
@@ -263,7 +375,7 @@ export function NotesPage({
             <span>{notes.length} note{notes.length === 1 ? '' : 's'}</span>
             <span>FTS5</span>
           </div>
-          <div className="overflow-y-auto divide-y divide-[var(--bt-border)] flex-1 max-h-[620px]">
+          <div className="overflow-y-auto divide-y divide-[var(--bt-border)] flex-1 max-h-[640px]">
             {notes.length === 0 ? (
               <div className="p-6 text-center text-xs text-[var(--bt-text-faint)]">
                 No matching notes yet.
@@ -285,7 +397,10 @@ export function NotesPage({
                       <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-[var(--bt-accent)]" />
                     )}
                     <div className="flex items-start justify-between gap-2">
-                      <span className="text-sm font-medium truncate">{n.title}</span>
+                      <span className="text-sm font-medium truncate flex items-center gap-1">
+                        {n.pinned && <Pin className="w-3 h-3 text-[var(--bt-warn)] shrink-0" />}
+                        <span className="truncate">{n.title}</span>
+                      </span>
                       <span className="text-[10px] font-mono text-[var(--bt-text-faint)] shrink-0">
                         {n.wordCount}w
                       </span>
@@ -320,10 +435,21 @@ export function NotesPage({
                   className="bt-input flex-1 px-3 py-2 text-base font-bold"
                   placeholder="Note title"
                 />
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[11px] font-mono text-[var(--bt-text-faint)] hidden sm:inline">
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[11px] font-mono text-[var(--bt-text-faint)] hidden sm:inline mr-1">
                     {saveState === 'saving' ? 'Saving...' : saveState === 'dirty' ? 'Edited' : 'Saved ✓'}
                   </span>
+                  <button
+                    onClick={() => void handleTogglePin()}
+                    className="bt-btn bt-btn-ghost p-2"
+                    style={{
+                      color: draftPinned ? 'var(--bt-warn)' : 'var(--bt-text-muted)',
+                      borderColor: draftPinned ? 'var(--bt-warn)' : undefined,
+                    }}
+                    title={draftPinned ? 'Unpin note' : 'Pin note to top'}
+                  >
+                    <Pin className="w-4 h-4" />
+                  </button>
                   <button
                     onClick={() => void persistNote()}
                     disabled={!dirty || saveState === 'saving'}
@@ -402,6 +528,9 @@ export function NotesPage({
                 </div>
 
                 <div className="flex items-center gap-1">
+                  <span className="text-[10px] text-[var(--bt-text-faint)] mr-1 hidden sm:inline">
+                    Type <kbd className="bt-kbd">/</kbd> or <kbd className="bt-kbd">[[</kbd>
+                  </span>
                   <button onClick={() => insertSnippet('## ')} className="bt-chip px-2 py-1 text-[11px]" title="Heading">
                     <Heading2 className="w-3 h-3" />
                   </button>
@@ -420,25 +549,21 @@ export function NotesPage({
                 </div>
               </div>
 
-              {/* Editor Body */}
+              {/* Editor Body with Slash Commands & [[ Wikilink Autocomplete */}
               <div className={`flex-1 grid gap-3 min-h-[380px] ${viewMode === 'split' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
                 {(viewMode === 'write' || viewMode === 'split') && (
-                  <textarea
-                    ref={textareaRef}
+                  <RichMarkdownEditor
+                    textareaRef={textareaRef}
                     value={draftBody}
-                    onChange={(e) => {
-                      setDraftBody(e.target.value);
+                    onChange={(next) => {
+                      setDraftBody(next);
                       setDirty(true);
                     }}
-                    onKeyDown={(e) => {
-                      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
-                        e.preventDefault();
-                        void persistNote();
-                      }
-                    }}
+                    notesIndex={allNotesIndex}
+                    logicalDate={logicalDate}
                     rows={16}
-                    className="w-full h-full bt-input p-3.5 text-sm font-mono leading-relaxed resize-y"
-                    placeholder="Write Markdown... Link ideas with [[Another Note]] or add checklists with - [ ]."
+                    onSaveShortcut={() => void persistNote()}
+                    placeholder="Write Markdown… Type / for blocks (heading, callout, code, table) or [[ to link notes."
                   />
                 )}
                 {(viewMode === 'preview' || viewMode === 'split') && (
@@ -452,8 +577,8 @@ export function NotesPage({
                 )}
               </div>
 
-              {/* Footer: word count + outgoing wikilinks + backlinks */}
-              <div className="pt-2 border-t border-[var(--bt-border)] space-y-2 text-xs">
+              {/* Footer: word count + outgoing wikilinks + Rich Backlink Context Cards */}
+              <div className="pt-2 border-t border-[var(--bt-border)] space-y-3 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[var(--bt-text-faint)]">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Link2 className="w-3.5 h-3.5" />
@@ -481,17 +606,31 @@ export function NotesPage({
                 </div>
 
                 {backlinks.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 text-[var(--bt-text-muted)]">
-                    <span>Backlinks:</span>
-                    {backlinks.map((b) => (
-                      <button
-                        key={b.id}
-                        onClick={() => setSelectedId(b.id)}
-                        className="px-2 py-0.5 rounded-md bg-[var(--bt-accent-soft)] text-[var(--bt-accent)] hover:underline cursor-pointer"
-                      >
-                        {b.title}
-                      </button>
-                    ))}
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--bt-text-faint)]">
+                      Linked Mentions ({backlinks.length})
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      {backlinks.map((b) => (
+                        <button
+                          key={b.id}
+                          onClick={() => setSelectedId(b.id)}
+                          className="text-left p-2.5 rounded-xl bg-[var(--bt-surface-2)] border border-[var(--bt-border)] hover:border-[var(--bt-accent)] transition-all cursor-pointer space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-[var(--bt-accent)] truncate">{b.title}</span>
+                            <span className="text-[10px] text-[var(--bt-text-faint)] shrink-0">
+                              {NOTE_TYPE_LABELS[b.type]}
+                            </span>
+                          </div>
+                          {b.snippet && (
+                            <p className="text-[11px] text-[var(--bt-text-muted)] line-clamp-2 leading-relaxed">
+                              “{b.snippet}”
+                            </p>
+                          )}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
