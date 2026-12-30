@@ -166,7 +166,7 @@ export function MarkdownPreview({
 
     if (line.startsWith('### ')) {
       elements.push(
-        <h3 key={`h3-${i}`} className={`font-semibold tracking-tight pt-1 ${compact ? 'text-sm' : 'text-base'}`}>
+        <h3 key={`h3-${i}`} className={`bt-display font-medium tracking-[-0.015em] pt-2 text-[var(--bt-text)] ${compact ? 'text-[1.05rem]' : 'text-[1.2rem]'}`}>
           {renderInline(line.slice(4), `h3-${i}`)}
         </h3>,
       );
@@ -178,7 +178,7 @@ export function MarkdownPreview({
       elements.push(
         <h2
           key={`h2-${i}`}
-          className={`font-semibold tracking-tight pt-2 pb-1 border-b border-[var(--bt-border)]/60 ${compact ? 'text-sm' : 'text-lg'}`}
+          className={`bt-display font-medium tracking-[-0.02em] pt-3 pb-1 border-b border-[var(--bt-border)] text-[var(--bt-text)] ${compact ? 'text-[1.2rem]' : 'text-[1.4rem]'}`}
         >
           {renderInline(line.slice(3), `h2-${i}`)}
         </h2>,
@@ -189,7 +189,7 @@ export function MarkdownPreview({
 
     if (line.startsWith('# ')) {
       elements.push(
-        <h1 key={`h1-${i}`} className={`font-bold tracking-tight ${compact ? 'text-base' : 'text-xl'}`}>
+        <h1 key={`h1-${i}`} className={`bt-display font-medium tracking-[-0.025em] text-[var(--bt-text)] ${compact ? 'text-[1.45rem]' : 'text-[1.85rem] leading-tight'}`}>
           {renderInline(line.slice(2), `h1-${i}`)}
         </h1>,
       );
@@ -291,7 +291,7 @@ export function MarkdownPreview({
     }
 
     elements.push(
-      <p key={`p-${i}`} className="text-[var(--bt-text-muted)] leading-relaxed">
+      <p key={`p-${i}`} className="text-[var(--bt-text-muted)] leading-relaxed [text-wrap:pretty]">
         {renderInline(line, `p-${i}`)}
       </p>,
     );
@@ -299,9 +299,9 @@ export function MarkdownPreview({
   }
 
   return (
-    <div className={`space-y-2 ${compact ? 'text-sm' : 'text-sm'}`}>
+    <div className={`space-y-2.5 ${compact ? 'text-sm' : 'text-base'}`}>
       {elements.length > 0 ? elements : (
-        <p className="text-[var(--bt-text-faint)] italic">Nothing here yet — start typing in Write mode.</p>
+        <p className="text-[var(--bt-text-faint)] italic">Nothing here yet. Start typing in Write mode.</p>
       )}
     </div>
   );

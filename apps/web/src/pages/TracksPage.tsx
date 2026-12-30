@@ -219,10 +219,71 @@ export function TracksPage({
         </section>
       ) : (
         <>
-          {/* Commitments Table */}
+          {/* Track Pillars Overview (Leads visually!) */}
+          <section className="space-y-3.5">
+            <h2 className="bt-display text-[1.35rem] leading-tight font-medium tracking-[-0.015em]">Tracks</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {data.tracks.map((track) => {
+                const trackCommitments = data.commitments.filter((c) => c.track.id === track.id);
+                const trackGoals = data.goals.filter((g) => g.trackId === track.id);
+                return (
+                  <div
+                    key={track.id}
+                    className="bt-card overflow-hidden flex flex-col min-w-0"
+                    style={{
+                      borderTopWidth: '2px',
+                      borderTopColor: track.color,
+                      backgroundImage: `radial-gradient(ellipse 90% 65% at 0% 0% var(--in-oklab), color-mix(in oklab, ${track.color} 14%, transparent), transparent 68%)`,
+                    }}
+                  >
+                    <div className="p-5 space-y-1.5 flex-1">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: track.color, boxShadow: `0 0 8px ${track.color}99` }}
+                          aria-hidden="true"
+                        />
+                        <div className="bt-display text-[1.25rem] leading-snug font-medium truncate">{track.name}</div>
+                      </div>
+                      <div className="text-sm text-[var(--bt-text-muted)] tabular-nums pl-4">
+                        {trackCommitments.length} commitment{trackCommitments.length === 1 ? '' : 's'} · {trackGoals.length} goal{trackGoals.length === 1 ? '' : 's'}
+                      </div>
+                    </div>
+
+                    <div className="px-4 py-2.5 border-t border-[var(--bt-border)] bg-[var(--bt-surface-2)] flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleAdjustTrackMinutes(track.id, track.weeklyTargetMinutes, -30)}
+                        className="bt-chip p-1.5 rounded-full"
+                        title="Decrease weekly target by 30m"
+                        aria-label={`Decrease ${track.name} weekly target by 30 minutes`}
+                      >
+                        <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                      <div className="text-center min-w-0">
+                        <span className="text-base font-bold tabular-nums">{track.weeklyTargetMinutes}m</span>
+                        <span className="text-sm text-[var(--bt-text-muted)] ml-1">/ wk</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleAdjustTrackMinutes(track.id, track.weeklyTargetMinutes, 30)}
+                        className="bt-chip p-1.5 rounded-full"
+                        title="Increase weekly target by 30m"
+                        aria-label={`Increase ${track.name} weekly target by 30 minutes`}
+                      >
+                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Commitments Ledger */}
           <section className="bt-card overflow-hidden">
-            <div className="px-4 py-3 border-b border-[var(--bt-border)] flex items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold">Commitments</h2>
+            <div className="px-5 py-3.5 border-b border-[var(--bt-border)] flex items-center justify-between gap-2">
+              <h2 className="bt-display text-[1.3rem] leading-tight font-medium tracking-[-0.015em]">Commitments</h2>
               <span className="text-sm text-[var(--bt-text-muted)] tabular-nums">{data.commitments.length} total</span>
             </div>
             {data.commitments.length === 0 ? (
@@ -240,39 +301,39 @@ export function TracksPage({
                   <caption className="visually-hidden">Active commitments</caption>
                   <thead className="text-[var(--bt-text-muted)] border-b border-[var(--bt-border)] bg-[var(--bt-surface-2)]">
                     <tr>
-                      <th scope="col" className="py-2.5 px-4 font-medium">Track</th>
-                      <th scope="col" className="py-2.5 px-4 font-medium">Commitment</th>
-                      <th scope="col" className="py-2.5 px-4 font-medium">Schedule</th>
-                      <th scope="col" className="py-2.5 px-4 font-medium">Target / Floor</th>
-                      <th scope="col" className="py-2.5 px-4 font-medium">Grace</th>
-                      <th scope="col" className="py-2.5 px-4 font-medium text-right">Action</th>
+                      <th scope="col" className="py-2.5 px-5 font-medium">Track</th>
+                      <th scope="col" className="py-2.5 px-5 font-medium">Commitment</th>
+                      <th scope="col" className="py-2.5 px-5 font-medium">Schedule</th>
+                      <th scope="col" className="py-2.5 px-5 font-medium">Target / Floor</th>
+                      <th scope="col" className="py-2.5 px-5 font-medium">Grace</th>
+                      <th scope="col" className="py-2.5 px-5 font-medium text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--bt-border)]">
                     {data.commitments.map((row) => (
-                      <tr key={row.commitment.id} className="hover:bg-[var(--bt-surface-2)]/60 transition-colors duration-150">
-                        <td className="py-3 px-4 whitespace-nowrap">
+                      <tr key={row.commitment.id} className="hover:bg-[var(--bt-surface-2)] transition-colors duration-150">
+                        <td className="py-3.5 px-5 whitespace-nowrap">
                           <span className="inline-flex items-center gap-2 text-[var(--bt-text-muted)]">
-                            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: row.track.color }} aria-hidden="true" />
+                            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: row.track.color, boxShadow: `0 0 6px ${row.track.color}80` }} aria-hidden="true" />
                             {row.track.name}
                           </span>
                         </td>
-                        <td className="py-3 px-4 text-base font-medium">{row.commitment.title}</td>
-                        <td className="py-3 px-4 text-[var(--bt-text-muted)] whitespace-nowrap">
+                        <td className="py-3.5 px-5 text-base font-medium">{row.commitment.title}</td>
+                        <td className="py-3.5 px-5 text-[var(--bt-text-muted)] whitespace-nowrap">
                           {row.commitment.scheduleType === 'weekly_quota'
                             ? `${row.commitment.weeklyQuotaCount}× / week`
                             : row.commitment.daysOfWeek.length === 7
                               ? 'Daily'
                               : row.commitment.daysOfWeek.map((d) => DAY_LABELS[d]).join(', ')}
                         </td>
-                        <td className="py-3 px-4 tabular-nums whitespace-nowrap">
+                        <td className="py-3.5 px-5 tabular-nums whitespace-nowrap">
                           {row.commitment.targetValue} {row.commitment.metricUnit}
                           {row.commitment.floorValue ? ` (floor ${row.commitment.floorValue})` : ''}
                         </td>
-                        <td className="py-3 px-4 tabular-nums whitespace-nowrap text-[var(--bt-text-muted)]">
+                        <td className="py-3.5 px-5 tabular-nums whitespace-nowrap text-[var(--bt-text-muted)]">
                           {row.commitment.graceDaysPerWeek}d/wk
                         </td>
-                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <td className="py-3.5 px-5 text-right whitespace-nowrap">
                           <button
                             type="button"
                             onClick={async () => {
@@ -294,60 +355,10 @@ export function TracksPage({
             )}
           </section>
 
-          {/* Tracks Overview */}
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold">Tracks</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {data.tracks.map((track) => {
-                const trackCommitments = data.commitments.filter((c) => c.track.id === track.id);
-                const trackGoals = data.goals.filter((g) => g.trackId === track.id);
-                return (
-                  <div
-                    key={track.id}
-                    className="bt-card overflow-hidden flex flex-col min-w-0"
-                    style={{ borderTopWidth: '3px', borderTopColor: track.color }}
-                  >
-                    <div className="p-4 space-y-1 flex-1">
-                      <div className="text-base font-semibold truncate">{track.name}</div>
-                      <div className="text-sm text-[var(--bt-text-muted)] tabular-nums">
-                        {trackCommitments.length} commitment{trackCommitments.length === 1 ? '' : 's'} · {trackGoals.length} goal{trackGoals.length === 1 ? '' : 's'}
-                      </div>
-                    </div>
-
-                    <div className="px-3 py-2.5 border-t border-[var(--bt-border)] bg-[var(--bt-surface-2)]/50 flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => void handleAdjustTrackMinutes(track.id, track.weeklyTargetMinutes, -30)}
-                        className="bt-chip p-1.5"
-                        title="Decrease weekly target by 30m"
-                        aria-label={`Decrease ${track.name} weekly target by 30 minutes`}
-                      >
-                        <Minus className="w-3.5 h-3.5" aria-hidden="true" />
-                      </button>
-                      <div className="text-center min-w-0">
-                        <span className="text-base font-bold tabular-nums">{track.weeklyTargetMinutes}m</span>
-                        <span className="text-sm text-[var(--bt-text-muted)] ml-1">/ wk</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void handleAdjustTrackMinutes(track.id, track.weeklyTargetMinutes, 30)}
-                        className="bt-chip p-1.5"
-                        title="Increase weekly target by 30m"
-                        aria-label={`Increase ${track.name} weekly target by 30 minutes`}
-                      >
-                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
           {/* Goals List */}
           <section className="bt-card overflow-hidden">
-            <div className="px-4 py-3 border-b border-[var(--bt-border)] flex items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold">Goals</h2>
+            <div className="px-5 py-3.5 border-b border-[var(--bt-border)] flex items-center justify-between gap-2">
+              <h2 className="bt-display text-[1.3rem] leading-tight font-medium tracking-[-0.015em]">Goals</h2>
               <span className="text-sm text-[var(--bt-text-muted)] tabular-nums">{data.goals.length} total</span>
             </div>
             {data.goals.length === 0 ? (

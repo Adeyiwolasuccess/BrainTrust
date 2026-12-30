@@ -354,7 +354,7 @@ function createOrFocusMiniWindow(): void {
     frame: false,
     alwaysOnTop: true,
     skipTaskbar: false,
-    backgroundColor: '#0B0D10',
+    backgroundColor: '#0B1326',
     title: 'BrainTrust — Mini Timer',
     icon: iconPath,
     webPreferences: {
@@ -480,7 +480,7 @@ function createMainWindow(): void {
     minWidth: 820,
     minHeight: 580,
     autoHideMenuBar: true,
-    backgroundColor: '#0B0D10',
+    backgroundColor: '#0B1326',
     title: 'BrainTrust',
     icon: iconPath,
     show: false,

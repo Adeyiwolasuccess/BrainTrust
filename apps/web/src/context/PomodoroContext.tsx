@@ -261,11 +261,11 @@ export function PomodoroProvider({
     if (state.mode === 'focus') {
       const msg = 'Focus block complete! Ride flow or finish & log when ready.';
       onToast(msg);
-      if (desktop) void desktop.notify('BrainTrust — Focus Complete', msg);
+      if (desktop) void desktop.notify('BrainTrust: Focus Complete', msg);
     } else {
-      const msg = 'Break complete — ready for your next block.';
+      const msg = 'Break complete. Ready for your next block.';
       onToast(msg);
-      if (desktop) void desktop.notify('BrainTrust — Break Complete', msg);
+      if (desktop) void desktop.notify('BrainTrust: Break Complete', msg);
     }
   }, [isActive, isOvertime, state.chimePlayed, state.mode, settings?.soundEnabled, onToast]);
 
@@ -474,7 +474,7 @@ export function PomodoroProvider({
       } else if (state.sessionId) {
         onToast(`Saved ${Math.round(actualMinutes)}m focus block to Daily Note.`);
       } else {
-        onToast('Focus block complete — add a track in Tracks & Goals to log history.');
+        onToast('Focus block complete. Add a track in Tracks & Goals to log history.');
       }
 
       const breakMins = Math.max(1, Math.round(state.breakSeconds / 60));

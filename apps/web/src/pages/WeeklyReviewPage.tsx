@@ -235,14 +235,14 @@ export function WeeklyReviewPage({
         </section>
       ) : activeTab === 'week' ? (
         <>
-          <section className="bt-card p-5 space-y-4">
+          <section className="bt-card-elevated p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-semibold">Habit Matrix</h2>
+              <div className="flex items-center gap-2.5">
+                <h2 className="bt-display text-[1.35rem] leading-tight font-medium tracking-[-0.015em]">Habit Matrix</h2>
                 {selectedTrackId && (
                   <button
                     onClick={() => setSelectedTrackId(null)}
-                    className="text-sm font-medium px-2 py-0.5 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)] text-[var(--bt-text)] cursor-pointer"
+                    className="text-sm font-medium px-2.5 py-0.5 rounded-full bg-[var(--bt-surface-2)] border border-[var(--bt-border)] text-[var(--bt-text)] cursor-pointer"
                   >
                     Clear filter ×
                   </button>
@@ -273,7 +273,7 @@ export function WeeklyReviewPage({
                     {review.weekDates.map((d) => {
                       const isToday = d === logicalDate;
                       return (
-                        <th key={d} scope="col" className="text-center font-medium pb-2 px-1">
+                        <th key={d} scope="col" className={`text-center font-medium pb-2.5 px-1 ${isToday ? 'rounded-t-[10px]' : ''}`} style={isToday ? { backgroundColor: 'var(--bt-accent-soft)' } : undefined}>
                           <div className={isToday ? 'text-[var(--bt-accent)] font-semibold' : ''}>
                             {DAY_LABELS[getDayOfWeek(d)]}
                           </div>
@@ -286,25 +286,27 @@ export function WeeklyReviewPage({
                 <tbody className="divide-y divide-[var(--bt-border)]">
                   {matrixCommitments.map((row) => (
                     <tr key={row.commitment.id}>
-                      <td className="py-2 pr-3">
-                        <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: row.track.color }} aria-hidden="true" />
+                      <td className="py-2.5 pr-3">
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: row.track.color, boxShadow: `0 0 6px ${row.track.color}80` }} aria-hidden="true" />
                           <span className="text-base font-medium truncate max-w-[14rem]">{row.commitment.title}</span>
                         </div>
                       </td>
                       {review.weekDates.map((d) => {
+                        const isToday = d === logicalDate;
                         const status = checkInMap.get(`${row.commitment.id}::${d}`) ?? null;
                         const style = getCellStyle(status);
                         return (
-                          <td key={d} className="py-2 px-1 text-center">
+                          <td key={d} className="py-2.5 px-1 text-center" style={isToday ? { backgroundColor: 'var(--bt-accent-soft)' } : undefined}>
                             <button
                               type="button"
                               onClick={() => void handleToggleCell(row, d)}
-                              className="w-9 h-9 rounded-[8px] border font-bold text-sm inline-flex items-center justify-center transition-[background-color,border-color,color] duration-150 cursor-pointer"
+                              className="w-10 h-10 rounded-[10px] border font-bold text-sm inline-flex items-center justify-center transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:scale-95 cursor-pointer"
                               style={{
-                                backgroundColor: style.bg,
+                                backgroundColor: status === null ? 'var(--bt-input-bg)' : style.bg,
                                 borderColor: style.border,
                                 color: style.text,
+                                boxShadow: status === 'done' ? '0 0 14px -2px var(--bt-accent-glow)' : undefined,
                               }}
                               aria-label={`${row.commitment.title}, ${d}: ${status ?? 'unlogged'}`}
                               title={`${row.commitment.title} · ${d}: ${status ?? 'unlogged'}`}
@@ -321,10 +323,10 @@ export function WeeklyReviewPage({
             </div>
           </section>
 
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-            <section className="xl:col-span-7 bt-card overflow-hidden min-w-0">
+          <div className="grid grid-cols-1 min-[1100px]:grid-cols-12 gap-5">
+            <section className="min-[1100px]:col-span-7 bt-card overflow-hidden min-w-0">
               <div className="px-5 py-3.5 border-b border-[var(--bt-border)] flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold">Track Balance</h2>
+                <h2 className="bt-display text-[1.3rem] leading-tight font-medium tracking-[-0.015em]">Track Balance</h2>
                 <span className="text-sm text-[var(--bt-text-muted)]">Click to filter</span>
               </div>
 
@@ -380,8 +382,8 @@ export function WeeklyReviewPage({
               </div>
             </section>
 
-            <section className="xl:col-span-5 bt-card p-5 space-y-4 min-w-0">
-              <h2 className="text-lg font-semibold">Friction</h2>
+            <section className="min-[1100px]:col-span-5 bt-card p-5 space-y-4 min-w-0">
+              <h2 className="bt-display text-[1.3rem] leading-tight font-medium tracking-[-0.015em]">Friction</h2>
 
               {review.frictionSummary.length === 0 ? (
                 <p className="text-sm text-[var(--bt-text-muted)]">
@@ -393,7 +395,7 @@ export function WeeklyReviewPage({
                     <div key={item.tag} className="space-y-1">
                       <div className="flex justify-between text-sm gap-2">
                         <span className="font-medium truncate">{item.label}</span>
-                        <span className="font-mono text-[var(--bt-text-muted)] shrink-0">
+                        <span className="tabular-nums text-[var(--bt-text-muted)] shrink-0">
                           {item.count}× ({item.percentage}%)
                         </span>
                       </div>
@@ -414,11 +416,11 @@ export function WeeklyReviewPage({
                   <div key={row.commitment.id} className="flex items-center justify-between text-sm gap-2">
                     <span className="truncate text-[var(--bt-text)]">{row.commitment.title}</span>
                     {row.weeklyQuota ? (
-                      <span className="font-mono font-medium shrink-0 text-[var(--bt-text-muted)]">
+                      <span className="tabular-nums font-medium shrink-0 text-[var(--bt-text-muted)]">
                         {row.weeklyQuota.completed + row.weeklyQuota.partial}/{row.weeklyQuota.quota} wk
                       </span>
                     ) : (
-                      <span className="font-mono font-medium shrink-0 text-[var(--bt-text-muted)]">
+                      <span className="tabular-nums font-medium shrink-0 text-[var(--bt-text-muted)]">
                         {row.streak.currentStreak}d
                       </span>
                     )}
@@ -428,9 +430,9 @@ export function WeeklyReviewPage({
             </section>
           </div>
 
-          <section className="bt-card p-5 space-y-3">
+          <section className="bt-card p-5 sm:p-6 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold">Weekly Reflection</h2>
+              <h2 className="bt-display text-[1.35rem] leading-tight font-medium tracking-[-0.015em]">Weekly Reflection</h2>
               <SegmentedControl
                 ariaLabel="Reflection mode"
                 mode="tablist"
@@ -444,15 +446,17 @@ export function WeeklyReviewPage({
             </div>
 
             {reflectionMode === 'write' ? (
-              <textarea
-                aria-label="Weekly reflection Markdown"
-                value={reflectionBody}
-                onChange={(e) => setReflectionBody(e.target.value)}
-                rows={12}
-                className="w-full bt-input p-3.5 text-sm font-mono leading-relaxed resize-y"
-              />
+              <div className="pt-3 border-t border-[var(--bt-border)]">
+                <textarea
+                  aria-label="Weekly reflection Markdown"
+                  value={reflectionBody}
+                  onChange={(e) => setReflectionBody(e.target.value)}
+                  rows={12}
+                  className="w-full bg-transparent border-0 outline-none focus-visible:outline-2 focus-visible:outline-[var(--bt-accent)] rounded-[8px] p-1 text-base leading-[1.7] text-[var(--bt-text)] resize-y"
+                />
+              </div>
             ) : (
-              <div className="min-h-[15rem] p-5 rounded-[12px] border border-[var(--bt-border)] bg-[var(--bt-bg)]">
+              <div className="min-h-[15rem] pt-3 border-t border-[var(--bt-border)]">
                 <div className="max-w-[65ch]">
                   <MarkdownPreview
                     content={reflectionBody}
@@ -464,10 +468,10 @@ export function WeeklyReviewPage({
           </section>
         </>
       ) : trends ? (
-        <section className="bt-card p-5 space-y-5">
+        <section className="bt-card-elevated p-5 sm:p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">8-Week Trends</h2>
-            <span className="text-sm font-mono text-[var(--bt-text-muted)]">Rolling 56 days</span>
+            <h2 className="bt-display text-[1.35rem] leading-tight font-medium tracking-[-0.015em]">8-Week Trends</h2>
+            <span className="text-sm tabular-nums text-[var(--bt-text-muted)]">Rolling 56 days</span>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -476,28 +480,29 @@ export function WeeklyReviewPage({
                 Weekly Focus Minutes
               </div>
               <div className="overflow-x-auto">
-                <div className="h-44 min-w-[20rem] flex items-end gap-2 pt-3 px-2 rounded-[12px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
+                <div className="h-44 min-w-[20rem] flex items-end gap-2 pt-3 px-3 rounded-[14px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
                   {(() => {
                     const maxMins = Math.max(60, ...trends.weeks.map((w) => w.focusMinutes));
                     return trends.weeks.map((w) => {
                       const pct = Math.round((w.focusMinutes / maxMins) * 100);
                       return (
                         <div key={w.weekStart} className="flex-1 flex flex-col items-center gap-1 h-full justify-end pb-2">
-                          <span className="text-sm font-mono text-[var(--bt-text-muted)] tabular-nums">
+                          <span className="text-sm text-[var(--bt-text-muted)] tabular-nums">
                             {w.focusMinutes > 0 ? w.focusMinutes : ''}
                           </span>
                           <div className="w-full flex-1 flex items-end">
                             <div
-                              className="w-full rounded-t-[4px] transition-[height] duration-300"
+                              className="w-full rounded-t-[6px] transition-[height] duration-300"
                               style={{
                                 height: `${Math.max(w.focusMinutes > 0 ? 8 : 2, pct)}%`,
                                 backgroundColor: w.focusMinutes > 0 ? 'var(--bt-accent)' : 'var(--bt-border-strong)',
-                                opacity: w.focusMinutes > 0 ? 0.9 : 0.45,
+                                opacity: w.focusMinutes > 0 ? 0.92 : 0.45,
+                                boxShadow: w.focusMinutes > 0 ? '0 -2px 10px -2px var(--bt-accent-glow)' : undefined,
                               }}
                               title={`${w.weekStart}: ${w.focusMinutes}m focus · ${w.completionRate}% consistency`}
                             />
                           </div>
-                          <span className="text-sm font-mono text-[var(--bt-text-muted)]">
+                          <span className="text-sm tabular-nums text-[var(--bt-text-muted)]">
                             {w.weekStart.slice(5)}
                           </span>
                         </div>
@@ -514,14 +519,14 @@ export function WeeklyReviewPage({
                 <span>Low → High</span>
               </div>
               <div className="overflow-x-auto">
-                <div className="min-w-[18rem] p-3 rounded-[12px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)] grid grid-cols-14 gap-1.5">
+                <div className="min-w-[18rem] p-3.5 rounded-[14px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)] grid grid-cols-14 gap-1.5">
                   {trends.heatmap.map((d) => {
                     const score = (d.completedCount * 2) + d.partialCount + (d.focusMinutes > 0 ? 1 : 0);
                     const opacity = score === 0 ? 0.16 : score === 1 ? 0.35 : score <= 3 ? 0.65 : 1;
                     return (
                       <div
                         key={d.date}
-                        className="aspect-square rounded-[4px]"
+                        className="aspect-square rounded-[5px]"
                         style={{
                           backgroundColor: score === 0 ? 'var(--bt-border-strong)' : 'var(--bt-accent)',
                           opacity,

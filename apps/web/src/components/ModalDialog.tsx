@@ -86,8 +86,8 @@ export function ModalDialog({
         if (open) onClose();
       }}
     >
-      <div className="px-5 py-3.5 border-b border-[var(--bt-border)] flex items-center justify-between gap-3 shrink-0">
-        <h1 id={titleId} className="text-lg font-semibold tracking-tight min-w-0 truncate">
+      <div className="px-6 py-4 border-b border-[var(--bt-border)] flex items-center justify-between gap-3 shrink-0">
+        <h1 id={titleId} className="bt-display text-[1.45rem] leading-tight font-medium tracking-[-0.02em] min-w-0 truncate">
           {title}
         </h1>
         <div className="flex items-center gap-2 shrink-0">
@@ -96,7 +96,7 @@ export function ModalDialog({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-[8px] text-[var(--bt-text-muted)] hover:text-[var(--bt-text)] hover:bg-[var(--bt-surface-2)] cursor-pointer transition-[background-color,color] duration-150"
+              className="p-1.5 rounded-[10px] text-[var(--bt-text-muted)] hover:text-[var(--bt-text)] hover:bg-[var(--bt-surface-2)] cursor-pointer transition-[background-color,color] duration-150"
               aria-label={`Close ${title}`}
             >
               <X className="w-4 h-4" />
@@ -105,12 +105,12 @@ export function ModalDialog({
         </div>
       </div>
 
-      <div className="p-5 overflow-y-auto flex-1 min-h-0">
+      <div className="p-6 overflow-y-auto flex-1 min-h-0">
         {open ? children : null}
       </div>
 
       {footer && (
-        <div className="px-5 py-3 border-t border-[var(--bt-border)] bg-[var(--bt-surface-2)] flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="px-6 py-3.5 border-t border-[var(--bt-border)] bg-[var(--bt-surface-2)] flex flex-wrap items-center justify-between gap-2 shrink-0">
           {footer}
         </div>
       )}

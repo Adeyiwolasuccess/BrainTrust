@@ -77,6 +77,7 @@ export function RichMarkdownEditor({
   placeholder,
   rows = 14,
   className = '',
+  borderless = false,
   onSaveShortcut,
   textareaRef: externalRef,
 }: {
@@ -87,6 +88,7 @@ export function RichMarkdownEditor({
   placeholder?: string;
   rows?: number;
   className?: string;
+  borderless?: boolean;
   onSaveShortcut?: () => void;
   textareaRef?: RefObject<HTMLTextAreaElement | null>;
 }) {
@@ -216,18 +218,19 @@ export function RichMarkdownEditor({
         onBlur={() => {
           window.setTimeout(() => setTrigger(null), 160);
         }}
-        placeholder={placeholder ?? 'Write Markdown… Type / for blocks or [[ to link notes.'}
-        className={`w-full h-full bt-input p-3.5 text-sm font-mono leading-relaxed resize-y ${className}`}
+        placeholder={placeholder ?? 'Write Markdown... Type / for blocks or [[ to link notes.'}
+        className={borderless
+          ? `w-full h-full bg-transparent border-0 outline-none focus:outline-none focus-visible:outline-2 focus-visible:outline-[var(--bt-accent)] focus-visible:outline-offset-[-2px] rounded-[8px] text-[var(--bt-text)] placeholder:text-[var(--bt-text-faint)] p-1 text-base leading-[1.7] resize-y ${className}`
+          : `w-full h-full bt-input p-3.5 text-sm font-mono leading-relaxed resize-y ${className}`}
       />
 
       {/* Slash Command Palette */}
       {trigger?.kind === 'slash' && slashMatches.length > 0 && (
         <div
-          className="absolute left-3 bottom-3 sm:bottom-auto sm:top-12 z-40 w-72 max-h-72 overflow-y-auto bt-card p-1.5 bt-page-in"
-          style={{ borderColor: 'var(--bt-border-strong)' }}
+          className="absolute left-3 bottom-3 sm:bottom-auto sm:top-12 z-40 w-72 max-h-72 overflow-y-auto bt-card-elevated p-1.5 bt-page-in"
         >
-          <div className="px-2 py-1 text-sm font-semibold uppercase tracking-wider text-[var(--bt-text-faint)]">
-            Insert Block (↑↓ Enter)
+          <div className="px-2 py-1 text-sm font-semibold text-[var(--bt-text-faint)]">
+            Insert block (↑↓ Enter)
           </div>
           {slashMatches.map((item, idx) => {
             const active = idx === selectedIndex;
@@ -240,7 +243,7 @@ export function RichMarkdownEditor({
                   e.preventDefault();
                   chooseSlashItem(item);
                 }}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm cursor-pointer transition-colors"
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[10px] text-left text-sm cursor-pointer transition-colors"
                 style={{
                   backgroundColor: active ? 'var(--bt-accent-soft)' : 'transparent',
                   color: active ? 'var(--bt-accent)' : 'var(--bt-text)',
@@ -260,11 +263,10 @@ export function RichMarkdownEditor({
       {/* Wikilink Autocomplete Popup */}
       {trigger?.kind === 'wikilink' && menuItemCount > 0 && (
         <div
-          className="absolute left-3 bottom-3 sm:bottom-auto sm:top-12 z-40 w-80 max-h-72 overflow-y-auto bt-card p-1.5 bt-page-in"
-          style={{ borderColor: 'var(--bt-border-strong)' }}
+          className="absolute left-3 bottom-3 sm:bottom-auto sm:top-12 z-40 w-80 max-h-72 overflow-y-auto bt-card-elevated p-1.5 bt-page-in"
         >
-          <div className="px-2 py-1 text-sm font-semibold uppercase tracking-wider text-[var(--bt-text-faint)] flex items-center gap-1">
-            <Link2 className="w-3 h-3" /> Link Note (↑↓ Enter)
+          <div className="px-2 py-1 text-sm font-semibold text-[var(--bt-text-faint)] flex items-center gap-1">
+            <Link2 className="w-3.5 h-3.5" /> Link note (↑↓ Enter)
           </div>
           {wikiMatches.map((note, idx) => {
             const active = idx === selectedIndex;

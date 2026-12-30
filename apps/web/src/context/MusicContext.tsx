@@ -226,7 +226,7 @@ export function MusicProvider({
       setIsBuffering(false);
       setAudioError(
         typeof navigator !== 'undefined' && !navigator.onLine
-          ? 'You appear to be offline — switch to Local Folder or offline Soundscapes.'
+          ? 'You appear to be offline. Switch to Local Folder or offline Soundscapes.'
           : 'Could not play this audio source. Try another station or local track.',
       );
     };
@@ -327,7 +327,7 @@ export function MusicProvider({
       if (reqId !== playRequestIdRef.current) return;
       if (err instanceof DOMException && err.name === 'AbortError') return;
       setIsBuffering(false);
-      setAudioError('Playback blocked — click Play to start.');
+      setAudioError('Playback blocked. Click Play to start.');
     });
   }, [localLibrary.tracks]);
 
@@ -354,7 +354,7 @@ export function MusicProvider({
       setIsBuffering(false);
       setAudioError(
         !navigator.onLine
-          ? 'Offline — pick a Local Folder track or built-in Soundscape.'
+          ? 'Offline. Pick a Local Folder track or built-in Soundscape.'
           : `Could not connect to ${station.name}.`,
       );
     });

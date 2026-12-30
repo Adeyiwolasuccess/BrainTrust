@@ -159,13 +159,16 @@ export function FocusMusicPanel() {
 
   return (
     <div className="space-y-3">
-      {/* Compact Single-Row Player Bar */}
-      <div className="bt-card px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+      {/* Compact Single-Row Frosted Player Bar */}
+      <div className={`${hasAnyActive ? 'bt-card-elevated' : 'bt-card'} px-5 py-3 flex flex-wrap items-center justify-between gap-2.5`}>
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           {hasAnyActive ? (
             <Music2
               className={`w-4 h-4 shrink-0 ${(music.isPlaying || music.sourceKind === 'embed') ? 'bt-pulse-dot' : ''}`}
-              style={{ color: (music.isPlaying || music.sourceKind === 'embed') ? 'var(--bt-accent)' : 'var(--bt-text-muted)' }}
+              style={{
+                color: (music.isPlaying || music.sourceKind === 'embed') ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
+                filter: (music.isPlaying || music.sourceKind === 'embed') ? 'drop-shadow(0 0 6px var(--bt-accent-glow))' : undefined,
+              }}
               aria-hidden="true"
             />
           ) : (
@@ -254,7 +257,7 @@ export function FocusMusicPanel() {
 
       {/* Expandable Music Studio Drawer */}
       {expanded && (
-        <div className="bt-card overflow-hidden bt-page-in">
+        <div className="bt-card-elevated overflow-hidden bt-page-in">
           <div className="px-4 py-3 border-b border-[var(--bt-border)] flex flex-wrap items-center justify-between gap-2.5">
             <SegmentedControl
               ariaLabel="Music source"
@@ -350,10 +353,10 @@ export function FocusMusicPanel() {
                         key={station.id}
                         type="button"
                         onClick={() => (isCurrent ? music.togglePlay() : music.playStation(station))}
-                        className="text-left p-2.5 rounded-[8px] border transition-[background-color,border-color] duration-150 cursor-pointer flex items-center gap-2.5"
+                        className="text-left p-2.5 rounded-[10px] border transition-[background-color,border-color] duration-150 cursor-pointer flex items-center gap-2.5"
                         style={{
                           borderColor: isCurrent ? 'var(--bt-accent)' : 'var(--bt-border)',
-                          backgroundColor: isCurrent ? 'var(--bt-accent-soft)' : 'var(--bt-bg)',
+                          backgroundColor: isCurrent ? 'var(--bt-accent-soft)' : 'var(--bt-input-bg)',
                         }}
                       >
                         <span className="w-8 h-8 rounded-[8px] border border-[var(--bt-border)] bg-[var(--bt-surface-2)] flex items-center justify-center shrink-0 text-[var(--bt-text)]">
@@ -426,7 +429,7 @@ export function FocusMusicPanel() {
                     Point to any folder of MP3, WAV, FLAC, M4A, OGG, AAC, OPUS, or WebM tracks.
                   </div>
                 ) : (
-                  <div className="max-h-56 overflow-y-auto divide-y divide-[var(--bt-border)] rounded-[10px] border border-[var(--bt-border)] bg-[var(--bt-bg)]">
+                  <div className="max-h-56 overflow-y-auto divide-y divide-[var(--bt-border)] rounded-[12px] border border-[var(--bt-border)] bg-[var(--bt-input-bg)]">
                     {filteredLocalTracks.map((track) => {
                       const realIdx = music.localLibrary.tracks.findIndex((t) => t.relPath === track.relPath);
                       const isCurrent = music.sourceKind === 'local' && music.activeLocalIndex === realIdx;
@@ -518,7 +521,7 @@ export function FocusMusicPanel() {
                     No saved playlists yet.
                   </div>
                 ) : (
-                  <div className="divide-y divide-[var(--bt-border)] rounded-[10px] border border-[var(--bt-border)] bg-[var(--bt-bg)]">
+                  <div className="divide-y divide-[var(--bt-border)] rounded-[12px] border border-[var(--bt-border)] bg-[var(--bt-input-bg)]">
                     {music.musicPresets.map((p) => {
                       const active = music.activeEmbedPreset?.id === p.id;
                       return (
@@ -618,10 +621,10 @@ export function FocusMusicPanel() {
                         type="button"
                         aria-pressed={active}
                         onClick={() => music.setAmbientMode(mode)}
-                        className="p-2.5 rounded-[8px] border text-left transition-[background-color,border-color] duration-150 cursor-pointer"
+                        className="p-2.5 rounded-[10px] border text-left transition-[background-color,border-color] duration-150 cursor-pointer"
                         style={{
                           borderColor: active ? 'var(--bt-accent)' : 'var(--bt-border)',
-                          backgroundColor: active ? 'var(--bt-accent-soft)' : 'var(--bt-bg)',
+                          backgroundColor: active ? 'var(--bt-accent-soft)' : 'var(--bt-input-bg)',
                         }}
                       >
                         <div className="text-base font-medium truncate">{AMBIENT_LABELS[mode]}</div>

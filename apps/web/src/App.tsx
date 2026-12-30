@@ -97,7 +97,7 @@ function applyDomTheme(
   }
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', isDark ? '#0B0D10' : '#FAFAF9');
+    meta.setAttribute('content', isDark ? '#0B1326' : '#F3F5FA');
   }
 }
 
@@ -212,16 +212,16 @@ function ShellInner({
         Skip to content
       </a>
 
-      {/* Desktop Sidebar */}
+      {/* Floating Frosted Glass Sidebar */}
       {!hideChrome && (
-        <aside className="hidden md:flex md:flex-col w-60 shrink-0 border-r border-[var(--bt-border)] bg-[var(--bt-surface)] sticky top-0 h-screen">
-          <div className="px-4 py-3.5 flex items-center gap-2.5 border-b border-[var(--bt-border)]">
-            <div className="p-1 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)] shrink-0">
-              <img src="/icon.svg" alt="" className="w-6 h-6 rounded-[4px]" />
+        <aside className="hidden md:flex md:flex-col w-56 lg:w-60 shrink-0 bt-glass-sidebar md:m-3 md:mr-0 md:rounded-[20px] md:h-[calc(100vh-1.5rem)] sticky top-3 overflow-hidden">
+          <div className="px-4 py-4 flex items-center gap-3 border-b border-[var(--bt-border)]">
+            <div className="p-1.5 rounded-[10px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)] shrink-0">
+              <img src="/icon.svg" alt="" className="w-6 h-6 rounded-[5px]" />
             </div>
             <div className="min-w-0">
-              <div className="text-base font-bold tracking-[-0.015em] leading-tight">BrainTrust</div>
-              <div className="text-sm text-[var(--bt-text-muted)] truncate">
+              <div className="bt-display text-[1.35rem] font-medium tracking-[-0.02em] leading-none">BrainTrust</div>
+              <div className="text-sm text-[var(--bt-text-muted)] truncate mt-1">
                 {workspaceLabel}
               </div>
             </div>
@@ -257,17 +257,23 @@ function ShellInner({
                         type="button"
                         aria-current={active ? 'page' : undefined}
                         onClick={() => navigate(id)}
-                        className="group w-full flex items-center justify-between gap-2 px-2.5 py-2 min-h-[2.5rem] rounded-[8px] text-base transition-[background-color,color] duration-150 cursor-pointer relative"
+                        className="group w-full flex items-center justify-between gap-2 px-3 py-2 min-h-[2.5rem] rounded-[10px] text-base transition-[color] duration-100 cursor-pointer relative"
                         style={{
                           backgroundColor: active ? 'var(--bt-accent-soft)' : 'transparent',
                           color: active ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
                           fontWeight: active ? 600 : 500,
+                          boxShadow: active
+                            ? 'inset 0 0 0 1px color-mix(in oklab, var(--bt-accent) 28%, transparent)'
+                            : undefined,
                         }}
                       >
                         {active && (
                           <span
-                            className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r-[4px]"
-                            style={{ backgroundColor: 'var(--bt-accent)' }}
+                            className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-full"
+                            style={{
+                              backgroundColor: 'var(--bt-accent)',
+                              boxShadow: '0 0 8px var(--bt-accent-glow)',
+                            }}
                             aria-hidden="true"
                           />
                         )}
@@ -411,19 +417,19 @@ function ShellInner({
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {!hideChrome && (
-          <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 border-b border-[var(--bt-border)] bg-[var(--bt-surface)] gap-2">
+          <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bt-glass-sidebar border-x-0 border-t-0 gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className="p-2 rounded-[8px] hover:bg-[var(--bt-surface-2)] cursor-pointer shrink-0 transition-colors duration-150"
+                className="p-2 rounded-[10px] hover:bg-[var(--bt-surface-2)] cursor-pointer shrink-0 transition-colors duration-150"
                 aria-label="Toggle navigation"
                 aria-expanded={mobileMenuOpen}
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
-              <img src="/icon.svg" alt="" className="w-6 h-6 rounded-[4px] shrink-0" />
-              <span className="font-bold text-base tracking-tight truncate">BrainTrust</span>
+              <img src="/icon.svg" alt="" className="w-6 h-6 rounded-[5px] shrink-0" />
+              <span className="bt-display font-medium text-[1.25rem] tracking-[-0.02em] truncate">BrainTrust</span>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <button
@@ -448,7 +454,7 @@ function ShellInner({
         )}
 
         {!hideChrome && mobileMenuOpen && (
-          <nav aria-label="Mobile" className="md:hidden border-b border-[var(--bt-border)] bg-[var(--bt-surface)] p-2.5 grid grid-cols-2 gap-1.5 bt-page-in">
+          <nav aria-label="Mobile" className="md:hidden bt-glass-sidebar border-x-0 border-t-0 p-2.5 grid grid-cols-2 gap-1.5 bt-page-in">
             {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
@@ -474,7 +480,7 @@ function ShellInner({
           className={`flex-1 w-full mx-auto min-w-0 outline-none ${
             hideChrome
               ? 'max-w-3xl p-4 sm:p-6 flex items-center justify-center min-h-screen'
-              : 'max-w-5xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24'
+              : 'max-w-6xl px-5 sm:px-7 lg:px-10 py-6 sm:py-8 pb-24'
           }`}
         >
           <div key={route} className="bt-page-in w-full min-w-0">
@@ -882,10 +888,9 @@ export function App() {
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bt-card px-4 py-2.5 text-sm font-semibold bt-page-in flex items-center gap-2 max-w-[calc(100vw-2rem)]"
-            style={{ borderColor: 'var(--bt-border-strong)' }}
+            className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bt-card-elevated rounded-full px-5 py-2.5 text-sm font-semibold bt-page-in flex items-center gap-2.5 max-w-[calc(100vw-2rem)]"
           >
-            <span className="w-2 h-2 rounded-full bg-[var(--bt-accent)] shrink-0" aria-hidden="true" />
+            <span className="w-2 h-2 rounded-full bg-[var(--bt-accent)] shrink-0" aria-hidden="true" style={{ boxShadow: '0 0 8px var(--bt-accent-glow)' }} />
             <span className="truncate">{toast}</span>
           </div>
         )}

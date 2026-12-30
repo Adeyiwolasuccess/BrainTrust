@@ -351,8 +351,8 @@ export function SettingsExportPage({
 
       {/* Appearance & Timer Defaults */}
       <section className="bt-card overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[var(--bt-border)]">
-          <h2 className="text-lg font-semibold">Appearance & Rhythm</h2>
+        <div className="px-5 py-4 border-b border-[var(--bt-border)]">
+          <h2 className="bt-display text-[1.35rem] leading-tight font-medium tracking-[-0.015em]">Appearance & Rhythm</h2>
         </div>
 
         <div className="divide-y divide-[var(--bt-border)]">
@@ -410,6 +410,7 @@ export function SettingsExportPage({
                       backgroundColor: pal.swatch,
                       outline: active ? '2px solid var(--bt-text)' : '2px solid transparent',
                       outlineOffset: '3px',
+                      boxShadow: active ? `0 0 16px -1px ${pal.swatch}88` : undefined,
                     }}
                   >
                     {active && <Check className="w-3.5 h-3.5 text-white stroke-[3]" aria-hidden="true" />}
@@ -538,8 +539,8 @@ export function SettingsExportPage({
 
       {/* Export & Folder Sync */}
       <section className="bt-card overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[var(--bt-border)]">
-          <h2 className="text-lg font-semibold flex items-center gap-2">
+        <div className="px-5 py-4 border-b border-[var(--bt-border)]">
+          <h2 className="bt-display text-[1.35rem] leading-tight font-medium tracking-[-0.015em] flex items-center gap-2">
             <Database className="w-4 h-4 text-[var(--bt-text-muted)]" aria-hidden="true" />
             Export & Sync
           </h2>
@@ -701,8 +702,8 @@ export function SettingsExportPage({
       {/* Desktop App Settings */}
       {desktop && (
         <section className="bt-card overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-[var(--bt-border)] flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold flex items-center gap-2">
+          <div className="px-5 py-4 border-b border-[var(--bt-border)] flex flex-wrap items-center justify-between gap-3">
+            <h2 className="bt-display text-[1.35rem] leading-tight font-medium tracking-[-0.015em] flex items-center gap-2">
               <Monitor className="w-4 h-4 text-[var(--bt-text-muted)]" aria-hidden="true" />
               Desktop App
             </h2>
@@ -880,8 +881,8 @@ export function SettingsExportPage({
 
       {/* Workspace Data */}
       <section className="bt-card overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[var(--bt-border)]">
-          <h2 className="text-lg font-semibold">Workspace Data</h2>
+        <div className="px-5 py-4 border-b border-[var(--bt-border)]">
+          <h2 className="bt-display text-[1.35rem] leading-tight font-medium tracking-[-0.015em]">Workspace Data</h2>
         </div>
 
         <input

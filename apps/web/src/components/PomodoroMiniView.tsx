@@ -208,7 +208,7 @@ export function PomodoroMiniView({
       </div>
 
       {/* Center Clock + Dial */}
-      <div className="bt-card p-3 flex items-center gap-3.5">
+      <div className="bt-card-elevated p-3.5 flex items-center gap-3.5">
         <div className="relative w-14 h-14 shrink-0 flex items-center justify-center">
           <svg className="w-14 h-14 -rotate-90" viewBox="0 0 58 58">
             <circle cx="29" cy="29" r={r} fill="none" stroke="var(--bt-surface-2)" strokeWidth="5" />
@@ -223,12 +223,13 @@ export function PomodoroMiniView({
               strokeDasharray={c}
               strokeDashoffset={isActive ? dashOffset : c * 0.25}
               className="transition-[stroke-dashoffset,stroke] duration-300"
+              style={{ filter: 'drop-shadow(0 0 6px var(--bt-accent-glow))' }}
             />
           </svg>
           {state.mode === 'break' ? (
             <Coffee className="w-4 h-4 absolute text-[var(--bt-accent)]" />
           ) : (
-            <span className="font-mono text-sm font-bold absolute" style={{ color: accentColor }}>
+            <span className="text-sm font-bold tabular-nums absolute" style={{ color: accentColor }}>
               {isActive ? `${Math.round(progressRatio * 100)}%` : 'GO'}
             </span>
           )}
@@ -236,7 +237,7 @@ export function PomodoroMiniView({
 
         <div className="min-w-0 flex-1">
           <div
-            className="font-mono text-[1.75rem] font-bold tabular-nums leading-none tracking-tight"
+            className="text-[1.85rem] font-bold tabular-nums leading-none tracking-[-0.03em]"
             style={{ color: isOvertime && state.mode === 'focus' ? 'var(--bt-warn)' : 'var(--bt-text)' }}
           >
             {timeText}
@@ -286,7 +287,7 @@ export function PomodoroMiniView({
                 if (!activeTrack) return;
                 void startFocus({ trackId: activeTrack.id, preset, logicalDate });
               }}
-              className="bt-btn bt-btn-primary py-2 text-sm font-mono"
+              className="bt-btn bt-btn-primary py-2 text-sm tabular-nums"
             >
               <Play className="w-3 h-3 fill-current" />
               {label}
@@ -301,7 +302,7 @@ export function PomodoroMiniView({
           </button>
           <button
             onClick={() => adjustPlannedMinutes(5)}
-            className="bt-btn bt-btn-ghost px-2.5 py-1.5 text-sm font-mono"
+            className="bt-btn bt-btn-ghost px-2.5 py-1.5 text-sm tabular-nums"
             title="Add 5 minutes"
           >
             <Plus className="w-3 h-3" />5m

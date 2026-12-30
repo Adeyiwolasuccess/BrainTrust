@@ -35,7 +35,7 @@ export function GlobalEmbedDock({ hasPomodoroBar }: { hasPomodoroBar: boolean })
     <>
       {/* Persistent player container kept mounted offscreen when minimized so playback never stops */}
       <div
-        className="rounded-[12px] border border-[var(--bt-border-strong)] bg-[var(--bt-surface)] overflow-hidden"
+        className="bt-card-elevated overflow-hidden"
         style={dockStyle}
         aria-hidden={minimized}
       >
@@ -114,10 +114,9 @@ export function GlobalEmbedDock({ hasPomodoroBar }: { hasPomodoroBar: boolean })
       {/* Compact restore pill shown while the embed stays active offscreen */}
       {minimized && (
         <div
-          className="fixed right-4 z-40 flex items-center gap-2.5 px-3.5 py-2 bt-card bt-page-in max-w-[min(320px,calc(100vw-2rem))]"
+          className="fixed right-4 z-40 flex items-center gap-2.5 px-4 py-2 bt-card-elevated rounded-full bt-page-in max-w-[min(320px,calc(100vw-2rem))]"
           style={{
             bottom: bottomOffset,
-            borderColor: 'var(--bt-border-strong)',
           }}
         >
           <span className="w-2 h-2 rounded-full bg-[var(--bt-accent)] bt-pulse-dot shrink-0" aria-hidden="true" />

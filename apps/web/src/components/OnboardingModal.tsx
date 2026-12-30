@@ -131,12 +131,12 @@ export function OnboardingModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
-      <div className="bt-card w-full max-w-2xl overflow-hidden bt-page-in flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040916]/65 backdrop-blur-md">
+      <div className="bt-card-elevated w-full max-w-2xl overflow-hidden bt-page-in flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[var(--bt-border)] flex items-center justify-between gap-3">
+        <div className="px-6 py-4 border-b border-[var(--bt-border)] flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-lg font-bold tracking-tight">
+            <h2 className="bt-display text-[1.5rem] leading-tight font-medium tracking-[-0.02em]">
               {isRerun ? 'Setup Wizard' : 'Welcome to BrainTrust'}
             </h2>
             <p className="text-sm text-[var(--bt-text-muted)]">
@@ -171,7 +171,7 @@ export function OnboardingModal({
           {step === 1 && (
             <div className="space-y-4">
               <div>
-                <h3 className="text-lg font-semibold">What should we call you?</h3>
+                <h3 className="bt-display text-[1.35rem] font-medium">What should we call you?</h3>
                 <p className="text-sm text-[var(--bt-text-muted)] mt-1">
                   Your name sets your workspace title and greeting.
                 </p>
@@ -197,7 +197,7 @@ export function OnboardingModal({
           {step === 2 && (
             <div className="space-y-4">
               <div>
-                <h3 className="text-lg font-semibold">Pick 1–4 tracks (optional)</h3>
+                <h3 className="bt-display text-[1.35rem] font-medium">Pick 1 to 4 tracks (optional)</h3>
                 <p className="text-sm text-[var(--bt-text-muted)] mt-1">
                   Choose a starter template, customize tracks, or start blank.
                   {isRerun && ' Existing data is kept safe.'}
@@ -288,7 +288,7 @@ export function OnboardingModal({
           {step === 3 && (
             <div className="space-y-4">
               <div>
-                <h3 className="text-lg font-semibold">Set weekly targets (optional)</h3>
+                <h3 className="bt-display text-[1.35rem] font-medium">Set weekly targets (optional)</h3>
                 <p className="text-sm text-[var(--bt-text-muted)] mt-1">
                   Adjust target minutes per week for each track. You can change these anytime.
                 </p>
@@ -319,7 +319,7 @@ export function OnboardingModal({
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
-                        <span className="font-mono text-sm font-semibold tabular-nums w-20 text-center">
+                        <span className="text-sm font-semibold tabular-nums w-20 text-center">
                           {t.weeklyTargetMinutes}m ({(t.weeklyTargetMinutes / 60).toFixed(1)}h)
                         </span>
                         <button
@@ -340,7 +340,7 @@ export function OnboardingModal({
           {step === 4 && (
             <div className="space-y-5">
               <div>
-                <h3 className="text-lg font-semibold">Choose your theme (optional)</h3>
+                <h3 className="bt-display text-[1.35rem] font-medium">Choose your theme (optional)</h3>
                 <p className="text-sm text-[var(--bt-text-muted)] mt-1">
                   Pick Light or Dark, an accent color, and text size.
                 </p>

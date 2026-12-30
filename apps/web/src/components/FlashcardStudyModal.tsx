@@ -145,12 +145,12 @@ export function FlashcardStudyModal({
             <button
               type="button"
               onClick={() => setFlipped((f) => !f)}
-              className="w-full min-h-[12rem] p-6 rounded-[12px] border border-[var(--bt-border)] bg-[var(--bt-surface-2)] flex flex-col items-center justify-center text-center gap-3 cursor-pointer hover:border-[var(--bt-accent)] transition-[border-color,background-color] duration-150"
+              className="w-full min-h-[13rem] p-7 rounded-[16px] border border-[var(--bt-border-strong)] bg-[var(--bt-surface-2)] flex flex-col items-center justify-center text-center gap-3 cursor-pointer hover:border-[var(--bt-accent)] transition-[border-color,background-color] duration-150"
             >
               <span className="text-sm font-medium text-[var(--bt-text-muted)]">
                 {flipped ? 'Answer' : 'Prompt (click or press Space)'}
               </span>
-              <div className="text-lg font-semibold leading-relaxed">
+              <div className="bt-display text-[1.45rem] font-medium leading-snug">
                 {flipped ? current.back : current.front}
               </div>
               {!flipped && (

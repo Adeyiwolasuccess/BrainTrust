@@ -35,10 +35,7 @@ export function PomodoroBar({
 
   return (
     <div
-      className="fixed bottom-4 right-4 z-40 flex items-center gap-3 px-4 py-2.5 bt-card bt-page-in"
-      style={{
-        borderColor: 'var(--bt-border-strong)',
-      }}
+      className="fixed bottom-4 right-4 z-40 flex items-center gap-3 px-4 py-2.5 bt-card-elevated rounded-full bt-page-in"
     >
       <button
         type="button"

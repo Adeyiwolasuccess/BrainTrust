@@ -347,9 +347,9 @@ export function NotesPage({
           }}
         />
       ) : (
-        <div className="bt-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[38rem]">
+        <div className="bt-card-elevated overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[42rem]">
           {/* Unified Left Pane: Search + Filters + Note List */}
-          <aside className="lg:col-span-4 xl:col-span-3 border-b lg:border-b-0 lg:border-r border-[var(--bt-border)] flex flex-col min-w-0 bg-[var(--bt-surface-2)]/30">
+          <aside className="lg:col-span-4 xl:col-span-3 border-b lg:border-b-0 lg:border-r border-[var(--bt-border)] flex flex-col min-w-0 bg-[var(--bt-surface-2)]">
             <div className="p-3 space-y-2 border-b border-[var(--bt-border)]">
               <div className="relative">
                 <Search className="w-4 h-4 text-[var(--bt-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
@@ -488,7 +488,7 @@ export function NotesPage({
           </aside>
 
           {/* Unified Right Pane: Editorial Document Surface */}
-          <section className="lg:col-span-8 xl:col-span-9 p-4 sm:p-5 flex flex-col gap-3.5 min-w-0">
+          <section className="lg:col-span-8 xl:col-span-9 p-5 sm:p-6 flex flex-col gap-4 min-w-0">
             {!selectedId ? (
               <div className="flex-1 flex flex-col items-center justify-center text-center text-[var(--bt-text-muted)] gap-2 py-16">
                 <FileText className="w-8 h-8 opacity-40" aria-hidden="true" />
@@ -496,7 +496,7 @@ export function NotesPage({
               </div>
             ) : (
               <>
-                <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-[var(--bt-border)]">
+                <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-[var(--bt-border)]">
                   <input
                     aria-label="Note title"
                     value={draftTitle}
@@ -504,7 +504,7 @@ export function NotesPage({
                       setDraftTitle(e.target.value);
                       setDirty(true);
                     }}
-                    className="flex-1 min-w-[12rem] bg-transparent border-0 text-[1.5rem] leading-tight font-bold tracking-tight outline-none text-[var(--bt-text)]"
+                    className="bt-display flex-1 min-w-[12rem] bg-transparent border-0 text-[1.75rem] sm:text-[2rem] leading-tight font-medium tracking-[-0.02em] outline-none text-[var(--bt-text)]"
                     placeholder="Note title"
                   />
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -619,11 +619,12 @@ export function NotesPage({
                   </div>
                 </div>
 
-                <div className={`flex-1 grid gap-3 min-h-[24rem] ${viewMode === 'split' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
+                <div className={`flex-1 grid gap-4 min-h-[24rem] pt-3 border-t border-[var(--bt-border)] ${viewMode === 'split' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
                   {(viewMode === 'write' || viewMode === 'split') && (
                     <RichMarkdownEditor
                       textareaRef={textareaRef}
                       value={draftBody}
+                      borderless
                       onChange={(next) => {
                         setDraftBody(next);
                         setDirty(true);
@@ -636,7 +637,7 @@ export function NotesPage({
                     />
                   )}
                   {(viewMode === 'preview' || viewMode === 'split') && (
-                    <div className="h-full overflow-y-auto p-4 rounded-[10px] border border-[var(--bt-border)] bg-[var(--bt-bg)]">
+                    <div className={`h-full overflow-y-auto ${viewMode === 'split' ? 'md:pl-4 md:border-l border-[var(--bt-border)]' : ''}`}>
                       <div className={viewMode === 'preview' ? 'max-w-[65ch]' : ''}>
                         <MarkdownPreview
                           content={draftBody}

@@ -238,7 +238,7 @@ export function WritingPage({
           </div>
         </div>
 
-        <div className="bt-card p-5 space-y-4">
+        <div className={`bt-card-elevated p-6 sm:p-7 space-y-4 ${editorMode === 'split' ? '' : 'max-w-3xl mx-auto w-full'}`}>
           <input
             value={titleDraft}
             onChange={(e) => {
@@ -246,7 +246,7 @@ export function WritingPage({
               setDirty(true);
             }}
             placeholder="Title..."
-            className="w-full bg-transparent border-0 text-[1.75rem] font-bold tracking-tight outline-none text-[var(--bt-text)] min-w-0"
+            className="bt-display w-full bg-transparent border-0 text-[2rem] sm:text-[2.35rem] leading-[1.1] font-medium tracking-[-0.025em] outline-none text-[var(--bt-text)] min-w-0"
           />
 
           <div className="space-y-4">
@@ -321,12 +321,12 @@ export function WritingPage({
           <div className="h-[2px] rounded-full bg-[var(--bt-surface-2)] overflow-hidden">
             <div
               className="h-full rounded-full transition-[width] duration-300 bg-[var(--bt-accent)]"
-              style={{ width: `${pct}%` }}
+              style={{ width: `${pct}%`, boxShadow: pct > 0 ? '0 0 8px var(--bt-accent-glow)' : undefined }}
             />
           </div>
         </div>
 
-        <div className="flex justify-end">
+        <div className={`flex justify-end ${editorMode === 'split' ? '' : 'max-w-3xl mx-auto w-full'}`}>
           <SegmentedControl
             ariaLabel="Editor view mode"
             mode="tablist"
@@ -340,23 +340,26 @@ export function WritingPage({
           />
         </div>
 
-        <div className={`grid gap-4 min-h-[28rem] ${editorMode === 'split' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1 max-w-3xl mx-auto w-full'}`}>
+        <div className={`grid gap-5 min-h-[28rem] ${editorMode === 'split' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1 max-w-3xl mx-auto w-full'}`}>
           {(editorMode === 'write' || editorMode === 'split') && (
-            <RichMarkdownEditor
-              value={bodyDraft}
-              onChange={(next) => {
-                setBodyDraft(next);
-                setDirty(true);
-              }}
-              notesIndex={allNotes}
-              logicalDate={data.logicalDate}
-              rows={20}
-              onSaveShortcut={() => void persistPiece()}
-              placeholder="Write freely... Type / for blocks or [[ to link notes."
-            />
+            <div className="bt-card p-6 sm:p-7">
+              <RichMarkdownEditor
+                value={bodyDraft}
+                borderless
+                onChange={(next) => {
+                  setBodyDraft(next);
+                  setDirty(true);
+                }}
+                notesIndex={allNotes}
+                logicalDate={data.logicalDate}
+                rows={20}
+                onSaveShortcut={() => void persistPiece()}
+                placeholder="Write freely... Type / for blocks or [[ to link notes."
+              />
+            </div>
           )}
           {(editorMode === 'preview' || editorMode === 'split') && (
-            <div className="bt-card p-6 overflow-y-auto max-h-[42rem]">
+            <div className="bt-card p-6 sm:p-7 overflow-y-auto max-h-[42rem]">
               <MarkdownPreview
                 content={bodyDraft}
                 onToggleCheckbox={(idx) => {
@@ -428,13 +431,21 @@ export function WritingPage({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-start">
           {WRITING_STAGE_ORDER.map((stage) => {
             const stageDrafts = drafts.filter((d) => (d.writingStage ?? 'idea') === stage);
+            const isPublished = stage === 'published';
             return (
-              <div key={stage} className="bg-[var(--bt-surface-2)] rounded-[12px] p-2.5 space-y-2.5 min-w-0">
-                <div className="flex items-center justify-between px-1.5 pt-0.5 gap-2">
+              <div
+                key={stage}
+                className="bg-[var(--bt-surface-2)] border border-[var(--bt-border)] rounded-[16px] p-2.5 space-y-2 min-w-0"
+                style={isPublished ? { borderTopWidth: '2px', borderTopColor: 'var(--bt-accent)' } : undefined}
+              >
+                <div className="flex items-center justify-between px-1 pt-0.5 gap-2">
                   <div className="flex items-center gap-2 text-sm font-semibold min-w-0">
                     <span
                       className="w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: stage === 'published' ? 'var(--bt-accent)' : 'var(--bt-border-strong)' }}
+                      style={{
+                        backgroundColor: isPublished ? 'var(--bt-accent)' : 'var(--bt-border-strong)',
+                        boxShadow: isPublished ? '0 0 8px var(--bt-accent-glow)' : undefined,
+                      }}
                       aria-hidden="true"
                     />
                     <span className="truncate">{WRITING_STAGE_LABELS[stage]}</span>
@@ -453,17 +464,17 @@ export function WritingPage({
                         className="bt-card bt-card-interactive p-3 space-y-2 cursor-pointer min-w-0"
                         onClick={() => openPiece(d)}
                       >
-                        <div className="text-base font-medium leading-snug line-clamp-2 break-words">{d.title}</div>
+                        <div className="bt-display text-[1.08rem] font-medium leading-snug line-clamp-2 break-words">{d.title}</div>
                         {linkedTrack && (
                           <div className="inline-flex items-center gap-1.5 text-sm text-[var(--bt-text-muted)] max-w-full">
-                            <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: linkedTrack.color }} aria-hidden="true" />
+                            <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: linkedTrack.color, boxShadow: `0 0 6px ${linkedTrack.color}80` }} aria-hidden="true" />
                             <span className="truncate">{linkedTrack.name}</span>
                           </div>
                         )}
-                        <div className="h-1 rounded-full bg-[var(--bt-surface-2)] overflow-hidden">
-                          <div className="h-full rounded-full bg-[var(--bt-accent)]" style={{ width: `${pct}%` }} />
+                        <div className="h-[2px] rounded-full bg-[var(--bt-surface-2)] overflow-hidden">
+                          <div className="h-full rounded-full bg-[var(--bt-accent)]" style={{ width: `${pct}%`, boxShadow: pct > 0 ? '0 0 6px var(--bt-accent-glow)' : undefined }} />
                         </div>
-                        <div className="flex flex-wrap items-center justify-between gap-1 text-sm tabular-nums text-[var(--bt-text-muted)]">
+                        <div className="flex items-center justify-between gap-1 text-sm tabular-nums text-[var(--bt-text-muted)] whitespace-nowrap">
                           <span>{d.wordCount}/{target}w</span>
                           {stage !== 'published' && (
                             <button
@@ -472,7 +483,7 @@ export function WritingPage({
                                 e.stopPropagation();
                                 void handleAdvanceStage(d, 1);
                               }}
-                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[6px] hover:bg-[var(--bt-accent-soft)] hover:text-[var(--bt-accent)] cursor-pointer transition-colors duration-150"
+                              className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded-[6px] hover:bg-[var(--bt-accent-soft)] hover:text-[var(--bt-accent)] cursor-pointer transition-colors duration-150 shrink-0"
                               title={`Move ${d.title} to next stage`}
                             >
                               Next <ArrowRight className="w-3 h-3" aria-hidden="true" />

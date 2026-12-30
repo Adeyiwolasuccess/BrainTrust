@@ -33,17 +33,17 @@ export function PageHeader({
     : null;
 
   return (
-    <header className="relative flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[var(--bt-border)] min-w-0">
+    <header className="relative flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[var(--bt-border)] min-w-0">
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-          <h1 className="text-[1.75rem] leading-[1.2] font-bold tracking-[-0.025em] text-[var(--bt-text)] break-words">
+        <div className="flex flex-wrap items-center gap-3 min-w-0">
+          <h1 className="bt-display text-[clamp(1.9rem,1.45rem+1.35vw,2.6rem)] leading-[1.08] font-medium tracking-[-0.025em] text-[var(--bt-text)] break-words">
             {title}
           </h1>
           {badge}
         </div>
 
         {hasStats && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--bt-text-muted)]">
+          <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-[var(--bt-text-muted)]">
             {greeting && (
               <span className="truncate">{greeting}</span>
             )}
@@ -103,8 +103,11 @@ export function PageHeader({
           aria-label="Daily progress"
         >
           <div
-            className="h-full bg-[var(--bt-accent)] transition-[width] duration-300 ease-out"
-            style={{ width: `${clampedPct}%` }}
+            className="h-full bg-[var(--bt-accent)] transition-[width] duration-300 ease-out rounded-full"
+            style={{
+              width: `${clampedPct}%`,
+              boxShadow: clampedPct > 0 ? '0 0 10px var(--bt-accent-glow)' : undefined,
+            }}
           />
         </div>
       )}
