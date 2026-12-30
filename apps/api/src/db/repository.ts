@@ -55,7 +55,9 @@ import {
   type NoteWithBacklinks,
   type QuickCaptureInput,
   type QuickCaptureResponse,
+  type RestoreWorkspaceResponse,
   type SaveIntentionsInput,
+  type WorkspaceBackupPayload,
   type SaveWeeklyReflectionInput,
   type SavedSearch,
   type Settings,
@@ -1861,10 +1863,288 @@ export class BrainTrustRepository {
   }
 
   // ---- Exports ----
+  restoreWorkspace(payload: WorkspaceBackupPayload): {
+    settings: Settings;
+    restoredCounts: RestoreWorkspaceResponse['restoredCounts'];
+  } {
+    return this.runInTransaction(() => {
+      this.db.prepare('DELETE FROM flashcards').run();
+      this.db.prepare('DELETE FROM note_links').run();
+      this.db.prepare('DELETE FROM notes').run();
+      this.db.exec("INSERT INTO notes_fts(notes_fts) VALUES('rebuild');");
+      this.db.prepare('DELETE FROM saved_searches').run();
+      this.db.prepare('DELETE FROM daily_intentions').run();
+      this.db.prepare('DELETE FROM focus_sessions').run();
+      this.db.prepare('DELETE FROM check_ins').run();
+      this.db.prepare('DELETE FROM commitments').run();
+      this.db.prepare('DELETE FROM goals').run();
+      this.db.prepare('DELETE FROM tracks').run();
+      this.db.prepare('DELETE FROM music_presets').run();
+
+      const trackIds = new Set<string>();
+      const usedSlugs = new Set<string>();
+      const insertTrack = this.db.prepare(`
+        INSERT INTO tracks (id, name, slug, color, icon, weekly_target_minutes, sort_order, archived, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const t of payload.tracks) {
+        const candidate = t.slug && !usedSlugs.has(t.slug)
+          ? t.slug
+          : this.makeUniqueTrackSlug(t.name);
+        usedSlugs.add(candidate);
+        insertTrack.run(
+          t.id,
+          t.name,
+          candidate,
+          t.color,
+          t.icon,
+          t.weeklyTargetMinutes,
+          t.sortOrder,
+          t.archived ? 1 : 0,
+          t.createdAt,
+        );
+        trackIds.add(t.id);
+      }
+
+      const goalIds = new Set<string>();
+      const insertGoal = this.db.prepare(`
+        INSERT INTO goals (id, track_id, title, description, target_date, status, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const g of payload.goals) {
+        if (!trackIds.has(g.trackId)) continue;
+        insertGoal.run(g.id, g.trackId, g.title, g.description, g.targetDate, g.status, g.createdAt);
+        goalIds.add(g.id);
+      }
+
+      const commitmentIds = new Set<string>();
+      const insertCommitment = this.db.prepare(`
+        INSERT INTO commitments (
+          id, track_id, goal_id, title, schedule_type, days_of_week, weekly_quota_count,
+          metric_unit, target_value, floor_value, grace_days_per_week, archived, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const c of payload.commitments) {
+        if (!trackIds.has(c.trackId)) continue;
+        insertCommitment.run(
+          c.id,
+          c.trackId,
+          c.goalId && goalIds.has(c.goalId) ? c.goalId : null,
+          c.title,
+          c.scheduleType,
+          JSON.stringify(c.daysOfWeek),
+          c.scheduleType === 'weekly_quota' ? c.weeklyQuotaCount : null,
+          c.metricUnit,
+          c.targetValue,
+          c.floorValue,
+          c.graceDaysPerWeek,
+          c.archived ? 1 : 0,
+          c.createdAt,
+        );
+        commitmentIds.add(c.id);
+      }
+
+      let checkInsCount = 0;
+      const insertCheckIn = this.db.prepare(`
+        INSERT OR REPLACE INTO check_ins (
+          id, commitment_id, logical_date, status, metric_value, friction_tag, note, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const ci of payload.checkIns) {
+        if (!commitmentIds.has(ci.commitmentId)) continue;
+        insertCheckIn.run(
+          ci.id,
+          ci.commitmentId,
+          ci.logicalDate,
+          ci.status,
+          ci.metricValue,
+          ci.frictionTag,
+          ci.note,
+          ci.updatedAt,
+        );
+        checkInsCount += 1;
+      }
+
+      let focusSessionsCount = 0;
+      const insertSession = this.db.prepare(`
+        INSERT INTO focus_sessions (
+          id, track_id, commitment_id, goal_id, logical_date, intention, preset,
+          planned_minutes, actual_minutes, overtime_minutes, status, outcome, reflection, started_at, ended_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const fs of payload.focusSessions) {
+        if (!trackIds.has(fs.trackId)) continue;
+        insertSession.run(
+          fs.id,
+          fs.trackId,
+          fs.commitmentId && commitmentIds.has(fs.commitmentId) ? fs.commitmentId : null,
+          fs.goalId && goalIds.has(fs.goalId) ? fs.goalId : null,
+          fs.logicalDate,
+          fs.intention,
+          fs.preset,
+          fs.plannedMinutes,
+          fs.actualMinutes,
+          fs.overtimeMinutes,
+          fs.status,
+          fs.outcome,
+          fs.reflection,
+          fs.startedAt,
+          fs.endedAt,
+        );
+        focusSessionsCount += 1;
+      }
+
+      const insertIntention = this.db.prepare(`
+        INSERT OR REPLACE INTO daily_intentions (
+          id, logical_date, position, title, track_id, commitment_id, completed, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const di of payload.dailyIntentions) {
+        insertIntention.run(
+          di.id,
+          di.logicalDate,
+          di.position,
+          di.title,
+          di.trackId && trackIds.has(di.trackId) ? di.trackId : null,
+          di.commitmentId && commitmentIds.has(di.commitmentId) ? di.commitmentId : null,
+          di.completed ? 1 : 0,
+          di.createdAt,
+        );
+      }
+
+      const noteIds = new Set<string>();
+      const insertNote = this.db.prepare(`
+        INSERT INTO notes (
+          id, title, slug, type, logical_date, track_id, goal_id, body, tags, word_count,
+          writing_stage, word_target, pinned, vault_path, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+      `);
+      for (const n of payload.notes) {
+        insertNote.run(
+          n.id,
+          n.title,
+          n.slug || slugify(n.title),
+          n.type,
+          n.logicalDate,
+          n.trackId && trackIds.has(n.trackId) ? n.trackId : null,
+          n.goalId && goalIds.has(n.goalId) ? n.goalId : null,
+          n.body,
+          JSON.stringify(n.tags),
+          n.wordCount,
+          n.writingStage ?? (n.type === 'writing_draft' ? 'idea' : null),
+          n.wordTarget ?? null,
+          n.pinned ? 1 : 0,
+          n.createdAt,
+          n.updatedAt,
+        );
+        this.syncNoteLinks(n.id, n.body);
+        noteIds.add(n.id);
+      }
+
+      const notesWithRestoredCards = new Set<string>();
+      let flashcardsCount = 0;
+      const insertFlashcard = this.db.prepare(`
+        INSERT OR REPLACE INTO flashcards (
+          id, note_id, front, back, ease_factor, interval_days, repetitions, due_date, last_reviewed_at, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const fc of payload.flashcards) {
+        if (!noteIds.has(fc.noteId)) continue;
+        insertFlashcard.run(
+          fc.id,
+          fc.noteId,
+          fc.front,
+          fc.back,
+          fc.easeFactor,
+          fc.intervalDays,
+          fc.repetitions,
+          fc.dueDate,
+          fc.lastReviewedAt,
+          fc.createdAt,
+        );
+        notesWithRestoredCards.add(fc.noteId);
+        flashcardsCount += 1;
+      }
+      for (const n of payload.notes) {
+        if (!notesWithRestoredCards.has(n.id)) {
+          this.syncNoteFlashcards(n.id, n.body);
+        }
+      }
+      const totalFlashcardsRow = this.db.prepare('SELECT COUNT(*) AS count FROM flashcards').get() as { count: number };
+      flashcardsCount = totalFlashcardsRow.count;
+
+      this.db.exec("INSERT INTO notes_fts(notes_fts) VALUES('rebuild');");
+
+      const insertSavedSearch = this.db.prepare(`
+        INSERT INTO saved_searches (id, name, query, note_type, track_id, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `);
+      for (const ss of payload.savedSearches) {
+        insertSavedSearch.run(
+          ss.id,
+          ss.name,
+          ss.query,
+          ss.noteType,
+          ss.trackId && trackIds.has(ss.trackId) ? ss.trackId : null,
+          ss.createdAt,
+        );
+      }
+
+      const insertMusicPreset = this.db.prepare(`
+        INSERT INTO music_presets (id, name, category, provider, source_url, embed_url, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const mp of payload.musicPresets) {
+        insertMusicPreset.run(
+          mp.id,
+          mp.name,
+          mp.category,
+          mp.provider,
+          mp.sourceUrl,
+          mp.embedUrl,
+          mp.createdAt,
+        );
+      }
+
+      const s = payload.settings ?? {};
+      const inferredOnboarded = s.onboardingCompleted ?? (payload.tracks.length > 0 || Boolean(s.displayName?.trim()));
+      const settings = this.updateSettings({
+        dayRolloverHour: s.dayRolloverHour ?? 3,
+        theme: s.theme ?? 'dark',
+        displayName: s.displayName ?? '',
+        accentColor: s.accentColor ?? 'emerald',
+        uiDensity: s.uiDensity ?? 'comfortable',
+        textSize: s.textSize ?? 'default',
+        defaultPomodoroPreset: s.defaultPomodoroPreset ?? '25/5',
+        customFocusMinutes: s.customFocusMinutes ?? 45,
+        customBreakMinutes: s.customBreakMinutes ?? 10,
+        soundEnabled: s.soundEnabled ?? true,
+        vaultSyncDir: s.vaultSyncDir ?? '',
+        autoVaultSync: false,
+        onboardingCompleted: inferredOnboarded,
+        musicDir: s.musicDir ?? '',
+      });
+
+      return {
+        settings,
+        restoredCounts: {
+          tracks: trackIds.size,
+          goals: goalIds.size,
+          commitments: commitmentIds.size,
+          checkIns: checkInsCount,
+          focusSessions: focusSessionsCount,
+          notes: noteIds.size,
+          flashcards: flashcardsCount,
+          musicPresets: payload.musicPresets.length,
+        },
+      };
+    });
+  }
+
   exportJson(): Record<string, unknown> {
     const dailyIntentionRows = this.db
       .prepare('SELECT * FROM daily_intentions ORDER BY logical_date DESC, position ASC')
-      .all() as Array<Record<string, unknown>>;
+      .all() as unknown as RawIntentionRow[];
     return {
       exportedAt: new Date().toISOString(),
       app: 'BrainTrust',
@@ -1876,7 +2156,7 @@ export class BrainTrustRepository {
       checkIns: this.listCheckIns(),
       focusSessions: this.listFocusSessions(),
       notes: this.listNotes(),
-      dailyIntentions: dailyIntentionRows.map((raw) => toPlainRow<Record<string, unknown>>(raw)),
+      dailyIntentions: dailyIntentionRows.map(mapIntention),
       savedSearches: this.listSavedSearches(),
       flashcards: this.listFlashcards(),
       musicPresets: this.listMusicPresets(),

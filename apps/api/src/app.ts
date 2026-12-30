@@ -29,6 +29,7 @@ import {
   UpdateTrackSchema,
   UpsertCheckInSchema,
   VaultSyncRequestSchema,
+  WorkspaceBackupPayloadSchema,
   WritingStageSchema,
 } from '@braintrust/shared';
 import { resolveSafeMusicFile, scanMusicFolder } from './db/musicLibrary.js';
@@ -103,6 +104,22 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
     }
     const settings = repo.resetWorkspace();
     return c.json({ ok: true, backupPath, settings });
+  });
+  app.post('/api/workspace/restore', async (c) => {
+    const input = await parseJson(c, WorkspaceBackupPayloadSchema);
+    options.vaultController?.reconfigure('', false);
+    let preRestoreBackupPath: string | null = null;
+    const hasExistingData = repo.listTracks(true).length > 0
+      || repo.listNotes().length > 0
+      || repo.getSettings().displayName.trim().length > 0;
+    if (options.backupDir && hasExistingData) {
+      mkdirSync(options.backupDir, { recursive: true });
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      preRestoreBackupPath = resolve(options.backupDir, `pre-restore-backup-${stamp}.json`);
+      writeFileSync(preRestoreBackupPath, JSON.stringify(repo.exportJson(), null, 2), 'utf8');
+    }
+    const { settings, restoredCounts } = repo.restoreWorkspace(input);
+    return c.json({ ok: true, preRestoreBackupPath, restoredCounts, settings });
   });
 
   // ---- Tracks ----

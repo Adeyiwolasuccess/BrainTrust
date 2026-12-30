@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   ACCENT_PALETTES,
   TEXT_SIZE_LABELS,
   type AccentColor,
+  type DesktopUpdateState,
   type PomodoroPreset,
   type Settings,
   type TextSize,
@@ -14,6 +15,7 @@ import {
 import {
   Database,
   Download,
+  ExternalLink,
   FileCode2,
   FolderOpen,
   FolderOutput,
@@ -27,6 +29,7 @@ import {
   Save,
   Sparkles,
   Sun,
+  Upload,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -81,8 +84,20 @@ export function SettingsExportPage({
     enabled: false,
   });
   const [zoomFactor, setZoomFactor] = useState<number>(1.0);
+  const [updateState, setUpdateState] = useState<DesktopUpdateState | null>(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const restoreInputRef = useRef<HTMLInputElement | null>(null);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const [pendingRestore, setPendingRestore] = useState<{
+    fileName: string;
+    payload: unknown;
+    trackCount: number;
+    commitmentCount: number;
+    noteCount: number;
+    displayName: string;
+  } | null>(null);
 
   const desktop = getDesktopBridge();
 
@@ -102,7 +117,13 @@ export function SettingsExportPage({
     if (!desktop) return;
     desktop.getAutoLaunch().then(setAutoLaunch).catch(() => {});
     desktop.getZoomFactor().then(setZoomFactor).catch(() => {});
-    return desktop.onZoomChanged(setZoomFactor);
+    desktop.getUpdateState().then(setUpdateState).catch(() => {});
+    const unsubZoom = desktop.onZoomChanged(setZoomFactor);
+    const unsubUpdate = desktop.onUpdateStateChanged(setUpdateState);
+    return () => {
+      unsubZoom();
+      unsubUpdate();
+    };
   }, [desktop]);
 
   const handleChooseVaultDir = async () => {
@@ -225,6 +246,78 @@ export function SettingsExportPage({
       onToast(err instanceof Error ? err.message : 'Failed to reset workspace.');
       setResetting(false);
     }
+  };
+
+  const handleRestoreFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setRestoreError(null);
+    setPendingRestore(null);
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as {
+        tracks?: unknown;
+        commitments?: unknown;
+        notes?: unknown;
+        settings?: { displayName?: unknown };
+      };
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.tracks) || !Array.isArray(parsed.notes)) {
+        setRestoreError('That file does not look like a valid BrainTrust JSON backup.');
+        return;
+      }
+      setPendingRestore({
+        fileName: file.name,
+        payload: parsed,
+        trackCount: parsed.tracks.length,
+        commitmentCount: Array.isArray(parsed.commitments) ? parsed.commitments.length : 0,
+        noteCount: parsed.notes.length,
+        displayName: typeof parsed.settings?.displayName === 'string' ? parsed.settings.displayName : '',
+      });
+    } catch {
+      setRestoreError('Could not read JSON file. Please pick a valid BrainTrust backup.');
+    }
+  };
+
+  const handleConfirmRestore = async () => {
+    if (!pendingRestore) return;
+    setRestoring(true);
+    setRestoreError(null);
+    try {
+      const res = await api.restoreWorkspace(pendingRestore.payload);
+      try {
+        localStorage.removeItem('braintrust_pomodoro_v1');
+        localStorage.setItem('braintrust_theme', res.settings.theme);
+        localStorage.setItem('braintrust_accent', res.settings.accentColor);
+        localStorage.setItem('braintrust_density', res.settings.uiDensity);
+        localStorage.setItem('braintrust_text_size', res.settings.textSize);
+        sessionStorage.setItem(
+          'braintrust_reset_toast',
+          `Restored ${res.restoredCounts.tracks} tracks and ${res.restoredCounts.notes} notes.`,
+        );
+      } catch {
+        // ignore storage errors
+      }
+      window.location.reload();
+    } catch (err) {
+      setRestoreError(err instanceof Error ? err.message : 'Failed to restore backup.');
+      setRestoring(false);
+    }
+  };
+
+  const handleUpdateAction = async () => {
+    if (!desktop || !updateState) return;
+    if (updateState.status === 'downloaded') {
+      await desktop.installUpdate();
+      return;
+    }
+    if (updateState.status === 'available') {
+      const next = await desktop.downloadUpdate();
+      setUpdateState(next);
+      return;
+    }
+    const next = await desktop.checkForUpdates();
+    setUpdateState(next);
   };
 
   return (
@@ -595,6 +688,89 @@ export function SettingsExportPage({
           </div>
 
           <div className="bt-card-subtle p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-base font-medium">
+                App Updates
+                {updateState && (
+                  <span className="ml-2 font-mono text-sm text-[var(--bt-text-muted)]">
+                    v{updateState.currentVersion}
+                  </span>
+                )}
+              </div>
+              <div className="text-sm text-[var(--bt-text-muted)]">
+                {!updateState && 'Check GitHub Releases for newer desktop builds.'}
+                {updateState?.status === 'idle' && 'Check GitHub Releases for newer desktop builds.'}
+                {updateState?.status === 'checking' && 'Checking GitHub Releases...'}
+                {updateState?.status === 'not-available' && (updateState.message ?? 'BrainTrust is up to date.')}
+                {updateState?.status === 'available' && (
+                  updateState.message ?? `Version v${updateState.availableVersion} is available.`
+                )}
+                {updateState?.status === 'downloading' && (
+                  `Downloading update${updateState.downloadPercent !== null ? ` (${updateState.downloadPercent}%)` : '...'}`
+                )}
+                {updateState?.status === 'downloaded' && (
+                  updateState.message ?? `Version v${updateState.availableVersion} ready — restart to install.`
+                )}
+                {updateState?.status === 'error' && (updateState.message ?? 'Could not check for updates right now.')}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {updateState && (
+                <button
+                  onClick={() => void desktop.openExternal(updateState.releaseUrl)}
+                  className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  Releases
+                </button>
+              )}
+              <button
+                onClick={() => void handleUpdateAction()}
+                disabled={!updateState || updateState.status === 'checking' || updateState.status === 'downloading'}
+                className="bt-btn px-3.5 py-1.5 text-sm border"
+                style={{
+                  borderColor: updateState?.status === 'available' || updateState?.status === 'downloaded'
+                    ? 'var(--bt-accent)'
+                    : 'var(--bt-border)',
+                  backgroundColor: updateState?.status === 'available' || updateState?.status === 'downloaded'
+                    ? 'var(--bt-accent-soft)'
+                    : 'transparent',
+                  color: updateState?.status === 'available' || updateState?.status === 'downloaded'
+                    ? 'var(--bt-accent)'
+                    : 'var(--bt-text)',
+                }}
+              >
+                {updateState?.status === 'downloaded' ? (
+                  <>
+                    <RefreshCw className="w-4 h-4" />
+                    Restart & Install
+                  </>
+                ) : updateState?.status === 'available' ? (
+                  <>
+                    <Download className="w-4 h-4" />
+                    {updateState.canAutoInstall ? 'Download Update' : 'Open Release'}
+                  </>
+                ) : updateState?.status === 'downloading' ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    Downloading...
+                  </>
+                ) : updateState?.status === 'checking' ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    Checking...
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw className="w-4 h-4" />
+                    Check for Updates
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div className="bt-card-subtle p-3.5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-base font-medium">Window Zoom</div>
               <div className="text-sm text-[var(--bt-text-muted)]">
@@ -668,50 +844,118 @@ export function SettingsExportPage({
       <section className="bt-card p-5 space-y-4">
         <h2 className="text-lg font-semibold">Workspace Data</h2>
 
-        {!confirmResetOpen ? (
+        <input
+          ref={restoreInputRef}
+          type="file"
+          accept=".json,application/json"
+          className="hidden"
+          onChange={(e) => void handleRestoreFileChange(e)}
+        />
+
+        {!pendingRestore ? (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <p className="text-sm text-[var(--bt-text-muted)]">
-              Saves an automatic JSON backup, clears all tracks, commitments, sessions, and notes, and reopens the Setup Wizard.
+              Restore tracks, goals, commitments, history, and notes from a BrainTrust JSON backup.
             </p>
             <button
-              onClick={() => setConfirmResetOpen(true)}
+              onClick={() => restoreInputRef.current?.click()}
               className="bt-btn bt-btn-ghost px-3.5 py-2 text-sm shrink-0"
             >
-              <RotateCcw className="w-4 h-4" />
-              Reset Workspace
+              <Upload className="w-4 h-4" />
+              Choose Backup (.json)
             </button>
           </div>
         ) : (
           <div className="bt-card-subtle p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <div className="text-base font-medium">Reset this workspace to blank?</div>
+            <div className="space-y-0.5 min-w-0">
+              <div className="text-base font-medium truncate">
+                Restore {pendingRestore.fileName}?
+              </div>
               <p className="text-sm text-[var(--bt-text-muted)]">
-                A JSON backup will be saved to your data backups folder before clearing everything.
+                {pendingRestore.displayName ? `${pendingRestore.displayName} · ` : ''}
+                {pendingRestore.trackCount} tracks · {pendingRestore.commitmentCount} commitments · {pendingRestore.noteCount} notes.
+                Current data is backed up automatically first.
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <button
-                onClick={() => setConfirmResetOpen(false)}
-                disabled={resetting}
+                onClick={() => {
+                  setPendingRestore(null);
+                  setRestoreError(null);
+                }}
+                disabled={restoring}
                 className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
               >
                 Cancel
               </button>
               <button
-                onClick={() => void handleResetWorkspace()}
-                disabled={resetting}
+                onClick={() => void handleConfirmRestore()}
+                disabled={restoring}
                 className="bt-btn px-3.5 py-1.5 text-sm border"
                 style={{
-                  borderColor: 'var(--bt-danger)',
-                  backgroundColor: 'var(--bt-danger-soft)',
-                  color: 'var(--bt-danger)',
+                  borderColor: 'var(--bt-accent)',
+                  backgroundColor: 'var(--bt-accent-soft)',
+                  color: 'var(--bt-accent)',
                 }}
               >
-                {resetting ? 'Resetting...' : 'Confirm Reset'}
+                {restoring ? 'Restoring...' : 'Confirm Restore'}
               </button>
             </div>
           </div>
         )}
+
+        {restoreError && (
+          <div className="text-sm p-2.5 rounded-[8px] bg-[var(--bt-danger-soft)] text-[var(--bt-danger)]">
+            {restoreError}
+          </div>
+        )}
+
+        <div className="pt-4 border-t border-[var(--bt-border)]">
+          {!confirmResetOpen ? (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-sm text-[var(--bt-text-muted)]">
+                Saves an automatic JSON backup, clears all tracks, commitments, sessions, and notes, and reopens the Setup Wizard.
+              </p>
+              <button
+                onClick={() => setConfirmResetOpen(true)}
+                className="bt-btn bt-btn-ghost px-3.5 py-2 text-sm shrink-0"
+              >
+                <RotateCcw className="w-4 h-4" />
+                Reset Workspace
+              </button>
+            </div>
+          ) : (
+            <div className="bt-card-subtle p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <div className="text-base font-medium">Reset this workspace to blank?</div>
+                <p className="text-sm text-[var(--bt-text-muted)]">
+                  A JSON backup will be saved to your data backups folder before clearing everything.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={() => setConfirmResetOpen(false)}
+                  disabled={resetting}
+                  className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => void handleResetWorkspace()}
+                  disabled={resetting}
+                  className="bt-btn px-3.5 py-1.5 text-sm border"
+                  style={{
+                    borderColor: 'var(--bt-danger)',
+                    backgroundColor: 'var(--bt-danger-soft)',
+                    color: 'var(--bt-danger)',
+                  }}
+                >
+                  {resetting ? 'Resetting...' : 'Confirm Reset'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </section>
     </div>
   );

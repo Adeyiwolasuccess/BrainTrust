@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MusicPresetSchema } from './music.js';
 
 export const LogicalDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD date');
 
@@ -862,4 +863,85 @@ export interface ResetWorkspaceResponse {
   ok: boolean;
   backupPath: string | null;
   settings: Settings;
+}
+
+const BackupNoteSchema = NoteSchema.extend({
+  writingStage: WritingStageSchema.nullable().default(null),
+  wordTarget: z.number().int().positive().nullable().default(null),
+  pinned: z.boolean().default(false),
+  vaultPath: z.string().nullable().default(null),
+});
+
+const LegacyRawDailyIntentionSchema = z.object({
+  id: z.string(),
+  logical_date: LogicalDateSchema,
+  position: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  title: z.string(),
+  track_id: z.string().nullable(),
+  commitment_id: z.string().nullable(),
+  completed: z.union([z.boolean(), z.number()]),
+  created_at: z.string(),
+}).transform((row): DailyIntention => ({
+  id: row.id,
+  logicalDate: row.logical_date,
+  position: row.position,
+  title: row.title,
+  trackId: row.track_id,
+  commitmentId: row.commitment_id,
+  completed: row.completed === true || row.completed === 1,
+  createdAt: row.created_at,
+}));
+
+export const WorkspaceBackupPayloadSchema = z.object({
+  app: z.string().optional(),
+  version: z.string().optional(),
+  exportedAt: z.string().optional(),
+  settings: UpdateSettingsSchema.optional(),
+  tracks: z.array(TrackSchema),
+  goals: z.array(GoalSchema).default([]),
+  commitments: z.array(CommitmentSchema).default([]),
+  checkIns: z.array(CheckInSchema).default([]),
+  focusSessions: z.array(FocusSessionSchema).default([]),
+  notes: z.array(BackupNoteSchema),
+  dailyIntentions: z.array(z.union([DailyIntentionSchema, LegacyRawDailyIntentionSchema])).default([]),
+  savedSearches: z.array(SavedSearchSchema).default([]),
+  flashcards: z.array(FlashcardSchema).default([]),
+  musicPresets: z.array(MusicPresetSchema).default([]),
+});
+export type WorkspaceBackupPayload = z.output<typeof WorkspaceBackupPayloadSchema>;
+
+export interface RestoreWorkspaceResponse {
+  ok: boolean;
+  preRestoreBackupPath: string | null;
+  restoredCounts: {
+    tracks: number;
+    goals: number;
+    commitments: number;
+    checkIns: number;
+    focusSessions: number;
+    notes: number;
+    flashcards: number;
+    musicPresets: number;
+  };
+  settings: Settings;
+}
+
+export type DesktopUpdateStatus =
+  | 'idle'
+  | 'checking'
+  | 'available'
+  | 'not-available'
+  | 'downloading'
+  | 'downloaded'
+  | 'error';
+
+export interface DesktopUpdateState {
+  status: DesktopUpdateStatus;
+  currentVersion: string;
+  availableVersion: string | null;
+  downloadPercent: number | null;
+  releaseUrl: string;
+  canAutoInstall: boolean;
+  message: string | null;
+  checkedAt: string | null;
 }

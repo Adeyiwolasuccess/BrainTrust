@@ -1,7 +1,12 @@
 {
   "name": "@braintrust/desktop",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Adeyiwolasuccess/BrainTrust.git"
+  },
   "description": "BrainTrust Windows Desktop App (Accountability + Digital Brain + Focus)",
   "author": "BrainTrust",
   "type": "module",
@@ -11,11 +16,12 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "node scripts/generate-icons.mjs && node scripts/build.mjs",
     "start": "electron .",
-    "dist": "npm run build && electron-builder --win --config electron-builder.json"
+    "dist": "npm run build && electron-builder --win --config electron-builder.json --publish never"
   },
   "dependencies": {
     "@braintrust/api": "*",
-    "@braintrust/shared": "*"
+    "@braintrust/shared": "*",
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "electron": "45.8.2",

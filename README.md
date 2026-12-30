@@ -22,9 +22,9 @@ Zero cloud lock-in. Zero accounts or subscriptions. Zero noisy gamification (no 
 | **Honest Weekly Review** | Mon–Sun week switcher, **7-Day Interactive Habit Matrix**, **Track Balance Mirror** (planned vs. actual focus minutes + completion rate), ranked friction tags, commitment scoreboard, Trends tab (8-week chart + 56-day heatmap), and Markdown weekly reflection. |
 | **Digital Brain (Notes)** | Global **Quick Capture** (`Ctrl+K` in-app, `Ctrl+Shift+Space` system-wide on Windows), punctuation-safe full-text search, **Pinned Notes**, **Saved Searches**, **11 `/` slash commands**, **`[[` wikilink autocomplete**, callouts (`NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`), GFM tables, live preview, and **Rich Backlink Excerpt Cards**. |
 | **Writing** | Track-agnostic 5-stage pipeline (`Idea → Outline → Draft → Editing → Published`) usable with any track or none, per-piece `wordTarget` progress bars, and **positive word-delta auto-crediting**. |
-| **Data Ownership & Vault Sync** | Full JSON backup (`braintrust-backup.json`), analytics-ready CSVs (`braintrust-checkins.csv`, `braintrust-focus-sessions.csv`), Markdown bundle export, and **live background two-way local Markdown folder sync**. |
+| **Data Ownership & Vault Sync** | Full JSON backup (`braintrust-backup.json`), **1-click JSON Backup Restore** with automatic pre-restore safety backup, **Reset Workspace**, analytics-ready CSVs (`braintrust-checkins.csv`, `braintrust-focus-sessions.csv`), Markdown bundle export, and **live background two-way local Markdown folder sync**. |
 | **Themes, Palettes & Zoom** | Flat **Light Mode** (`#FAFAF9`) and **Dark Mode** (`#0B0D10`) (`Alt+T`), **6 live accent palettes** (Emerald default), **Comfortable / Compact** density, **Small / Default / Large** text size (`16px` `rem` base), Desktop zoom (`Ctrl+`, `Ctrl=`, `Ctrl-`, `Ctrl0` + numpad) with persistence, and **4-step Setup Wizard**. |
-| **Windows Desktop App (`v0.3.0`)** | Electron `45.8.2` shell (`apps/desktop`) with embedded loopback API (`127.0.0.1:34731`), close-to-tray **System Tray**, global hotkeys (`Ctrl+Shift+Space`, `Ctrl+Shift+P`), **Launch with Windows** toggle, native notifications, single-instance lock, and **Windows NSIS Installer** (`BrainTrust Setup 0.3.0.exe`). |
+| **Windows Desktop App (`v0.4.0`)** | Electron `45.8.2` shell (`apps/desktop`) with embedded loopback API (`127.0.0.1:34731`), close-to-tray **System Tray**, global hotkeys (`Ctrl+Shift+Space`, `Ctrl+Shift+P`), **Launch with Windows** toggle, native notifications, single-instance lock, **GitHub Releases auto-updater** (`electron-updater`), and **Windows NSIS Installer** (`BrainTrust-Setup-0.4.0.exe`). |
 | **1080p60 Launch Film Studio** | Reproducible HTML/SVG + Python + Electron/ffmpeg motion design pipeline (`video/`) producing both the narrated (`BrainTrust-v0-Launch.mp4`) and instrumental (`BrainTrust-v0-Launch-NoVO.mp4`) `1920×1080 @ 60fps` videos. |
 
 ---
@@ -108,7 +108,7 @@ npm run desktop
 npm run dist:desktop
 ```
 
-The packaged Windows installer (`BrainTrust Setup 0.3.0.exe`) and unpacked executable (`win-unpacked/BrainTrust.exe`) are written to `apps/desktop/release-v1/` (configured in `apps/desktop/electron-builder.json`).
+The packaged Windows installer (`BrainTrust-Setup-0.4.0.exe`), `latest.yml`, and unpacked executable (`win-unpacked/BrainTrust.exe`) are written to `apps/desktop/release-v1/` (configured in `apps/desktop/electron-builder.json`).
 
 ### 6. Run quality gates
 
@@ -119,7 +119,7 @@ npm run build       # Builds all four workspaces (shared, api, web, desktop)
 npm run smoke:desktop # Timeout-bounded Electron smoke check (unsets ELECTRON_RUN_AS_NODE)
 ```
 
-Every push and PR to `main` runs these checks automatically on `windows-latest` via [`.github/workflows/ci.yml`](./.github/workflows/ci.yml), and pushing a version tag (`v*`) also packages and uploads the Windows NSIS installer artifact.
+Every push and PR to `main` runs these checks automatically on `windows-latest` via [`.github/workflows/ci.yml`](./.github/workflows/ci.yml), and pushing a version tag (`v*`) also packages and publishes a GitHub Release (`BrainTrust-Setup-<version>.exe`, `.blockmap`, and `latest.yml`) for the in-app desktop updater.
 
 > **Windows PowerShell 5.1 note:** Chain commands with `;` and check `$LASTEXITCODE` instead of `&&` / `||`.
 
@@ -148,3 +148,11 @@ On first run against an empty database, `seedIfEmpty()` creates only the singlet
 - **[API & IPC Reference](./docs/API_REFERENCE.md)** — Every Hono REST endpoint (query params, Zod schemas, validation constraints, side effects, responses) and Electron `window.braintrustDesktop` IPC methods.
 - **[Milestones](./docs/MILESTONES.md)** — Completed Phases 0–3, v0.2 design overhaul, mini timer, launch motion videos, docs suite, and Phase 4 roadmap.
 - **[Delegation & Workflow](./docs/DELEGATION_AND_WORKFLOW.md)** — Reviewer-first human/AI ownership model, automated quality gates, and Review Pack format.
+
+---
+
+## Contributing & License
+
+Contributions are welcome! See **[CONTRIBUTING.md](./CONTRIBUTING.md)** for setup, principles, and quality gates.
+
+Licensed under the **[MIT License](./LICENSE)**.

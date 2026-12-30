@@ -20,6 +20,9 @@ await build({
   target: 'node24',
   outfile: resolve(distDir, 'main.mjs'),
   external: ['electron', 'node:sqlite'],
+  banner: {
+    js: "import { createRequire as __btCreateRequire } from 'node:module'; const require = __btCreateRequire(import.meta.url);",
+  },
   sourcemap: true,
 });
 

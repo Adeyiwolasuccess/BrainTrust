@@ -60,6 +60,12 @@
 - [x] **Connected Apps & Saved Playlists** (Spotify, Apple Music, YouTube / YouTube Music, SoundCloud, Direct Streams) persisted in SQLite (`music_presets`) with graceful offline detection
 - [x] Global persistent `MusicContext` + sidebar **Now Playing** mini bar + auto-pause during Pomodoro breaks
 
+## Release Engineering & Open Source (`v0.4.0`)
+- [x] In-app **Reset Workspace** and **1-Click JSON Backup Restore** (`POST /api/workspace/reset`, `POST /api/workspace/restore`) with automatic pre-reset / pre-restore safety backups and Zod validation
+- [x] Desktop auto-updater (`electron-updater`) connected to GitHub Releases (`latest.yml`, `BrainTrust-Setup-<version>.exe`, `.blockmap`) with **Settings → Desktop App → App Updates** and `Help → Check for Updates...`
+- [x] Automated GitHub Release publishing on `v*` tags in `.github/workflows/ci.yml`
+- [x] MIT `LICENSE`, `CONTRIBUTING.md`, and public open-source GitHub repository
+
 ## Phase 4 — Sharing, Cloud & Mobile Re-evaluation (Suspended / Parked)
 - *Status: Suspended pending review of Milestones 1–3. Partial uncommitted WIP is safely parked in `git stash` (`wip: milestone 4 cloud sync, auth, and sharing`).*
 - [ ] Hosted Postgres repository adapter implementing `BrainTrustRepository` interface + auth

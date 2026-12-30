@@ -1,3 +1,5 @@
+import type { DesktopUpdateState } from '@braintrust/shared';
+
 export interface BrainTrustDesktopBridge {
   isDesktop: true;
   platform: string;
@@ -14,9 +16,15 @@ export interface BrainTrustDesktopBridge {
   getAutoLaunch: () => Promise<{ supported: boolean; enabled: boolean }>;
   setAutoLaunch: (enabled: boolean) => Promise<{ supported: boolean; enabled: boolean }>;
   notify: (title: string, body: string) => Promise<boolean>;
+  getUpdateState: () => Promise<DesktopUpdateState>;
+  checkForUpdates: () => Promise<DesktopUpdateState>;
+  downloadUpdate: () => Promise<DesktopUpdateState>;
+  installUpdate: () => Promise<boolean>;
+  openExternal: (url: string) => Promise<boolean>;
   onMiniWindowChanged: (callback: (isOpen: boolean) => void) => () => void;
   onOpenQuickCapture: (callback: () => void) => () => void;
   onZoomChanged: (callback: (factor: number) => void) => () => void;
+  onUpdateStateChanged: (callback: (state: DesktopUpdateState) => void) => () => void;
 }
 
 export function getDesktopBridge(): BrainTrustDesktopBridge | null {

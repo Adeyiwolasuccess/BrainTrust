@@ -15,6 +15,7 @@ import type {
   NoteWithBacklinks,
   QuickCaptureResponse,
   ResetWorkspaceResponse,
+  RestoreWorkspaceResponse,
   SavedSearch,
   TodayResponse,
   UpdateNoteResponse,
@@ -639,5 +640,125 @@ describe('BrainTrust API integration', () => {
     expect(today.tracks).toEqual([]);
     expect(today.goals).toEqual([]);
     expect(today.commitments).toEqual([]);
+  });
+
+  it('exports, resets, and losslessly restores a full JSON backup while protecting against invalid payloads', async () => {
+    const onboardRes = await app.request('/api/onboarding/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ displayName: 'Jordan', templateId: 'creator', replaceStarterData: true }),
+    });
+    expect(onboardRes.status).toBe(200);
+
+    const noteRes = await app.request('/api/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Spaced Review Note',
+        type: 'study_note',
+        body: 'Ref [[Other Note]]\n\nQ: What keeps backups portable?\nA: Plain JSON snapshots',
+      }),
+    });
+    expect(noteRes.status).toBe(201);
+
+    const cards = (await (await app.request('/api/flashcards')).json()) as Flashcard[];
+    expect(cards.length).toBe(1);
+    const reviewCardRes = await app.request(`/api/flashcards/${cards[0]!.id}/review`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rating: 'easy', logicalDate: '2026-01-12' }),
+    });
+    expect(reviewCardRes.status).toBe(200);
+
+    const preToday = (await (await app.request('/api/today?date=2026-01-12')).json()) as TodayResponse;
+    const firstCommitment = preToday.commitments[0]!.commitment;
+    await app.request('/api/checkins', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        commitmentId: firstCommitment.id,
+        logicalDate: '2026-01-12',
+        status: 'done',
+        metricValue: firstCommitment.targetValue,
+      }),
+    });
+
+    await app.request('/api/intentions', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        logicalDate: '2026-01-12',
+        items: [{ position: 1, title: 'Ship v0.4', trackId: preToday.tracks[0]!.id, commitmentId: null, completed: false }],
+      }),
+    });
+
+    await app.request('/api/saved-searches', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Portable', query: 'JSON' }),
+    });
+
+    await app.request('/api/music/presets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Focus Beats',
+        category: 'Lo-Fi',
+        sourceUrl: 'https://open.spotify.com/playlist/37i9dQZF1DX8Uebhn9wzrS',
+      }),
+    });
+
+    const exportRes = await app.request('/api/export/json');
+    expect(exportRes.status).toBe(200);
+    const exported = (await exportRes.json()) as Record<string, unknown>;
+
+    const resetRes = await app.request('/api/workspace/reset', { method: 'POST' });
+    expect(resetRes.status).toBe(200);
+
+    const badRestoreRes = await app.request('/api/workspace/restore', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ invalid: true }),
+    });
+    expect(badRestoreRes.status).toBe(400);
+    expect(((await (await app.request('/api/tracks')).json()) as unknown[]).length).toBe(0);
+
+    const restoreRes = await app.request('/api/workspace/restore', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(exported),
+    });
+    expect(restoreRes.status).toBe(200);
+    const restored = (await restoreRes.json()) as RestoreWorkspaceResponse;
+    expect(restored.ok).toBe(true);
+    expect(restored.preRestoreBackupPath).toBeNull();
+    expect(restored.restoredCounts.tracks).toBe(4);
+    expect(restored.restoredCounts.flashcards).toBe(1);
+    expect(restored.restoredCounts.musicPresets).toBe(1);
+
+    const afterToday = (await (await app.request('/api/today?date=2026-01-12')).json()) as TodayResponse;
+    expect(afterToday.settings.displayName).toBe('Jordan');
+    expect(afterToday.settings.onboardingCompleted).toBe(true);
+    expect(afterToday.tracks.length).toBe(4);
+    expect(afterToday.todayIntentions.some((i) => i.title === 'Ship v0.4')).toBe(true);
+
+    const restoredCards = (await (await app.request('/api/flashcards')).json()) as Flashcard[];
+    expect(restoredCards.length).toBe(1);
+    expect(restoredCards[0]!.repetitions).toBeGreaterThan(0);
+    expect(restoredCards[0]!.intervalDays).toBeGreaterThan(0);
+
+    const ftsFound = (await (await app.request('/api/notes?q=snapshots')).json()) as Note[];
+    expect(ftsFound.some((n) => n.title === 'Spaced Review Note')).toBe(true);
+
+    // Second restore when workspace is non-empty should create a pre-restore safety backup
+    const secondRestoreRes = await app.request('/api/workspace/restore', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(exported),
+    });
+    expect(secondRestoreRes.status).toBe(200);
+    const secondRestored = (await secondRestoreRes.json()) as RestoreWorkspaceResponse;
+    expect(typeof secondRestored.preRestoreBackupPath).toBe('string');
+    expect(existsSync(secondRestored.preRestoreBackupPath!)).toBe(true);
   });
 });

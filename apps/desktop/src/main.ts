@@ -5,7 +5,11 @@ import electron, {
   type BrowserWindow as ElectronBrowserWindow,
   type Tray as ElectronTray,
 } from 'electron';
+import electronUpdater from 'electron-updater';
 import { startBrainTrustServer, type RunningBrainTrustServer } from '@braintrust/api';
+import type { DesktopUpdateState } from '@braintrust/shared';
+
+const { autoUpdater } = electronUpdater;
 
 const {
   BrowserWindow,
@@ -30,6 +34,8 @@ const smokeMs = smokeMsRaw ? Number(smokeMsRaw) : 0;
 const ZOOM_STEPS = [0.8, 0.9, 1.0, 1.1, 1.25, 1.4, 1.5] as const;
 const MIN_ZOOM = 0.8;
 const MAX_ZOOM = 1.5;
+const GITHUB_REPO_URL = 'https://github.com/Adeyiwolasuccess/BrainTrust';
+const GITHUB_RELEASES_URL = `${GITHUB_REPO_URL}/releases`;
 
 let mainWindow: ElectronBrowserWindow | null = null;
 let miniWindow: ElectronBrowserWindow | null = null;
@@ -40,6 +46,16 @@ let dataDir = '';
 let isQuitting = false;
 let shownTrayHint = false;
 let currentZoomFactor = 1.0;
+let updateState: DesktopUpdateState = {
+  status: 'idle',
+  currentVersion: app.getVersion(),
+  availableVersion: null,
+  downloadPercent: null,
+  releaseUrl: GITHUB_RELEASES_URL,
+  canAutoInstall: app.isPackaged,
+  message: null,
+  checkedAt: null,
+};
 
 const iconPath = resolve(distDir, 'icon.png');
 const trayIconPath = resolve(distDir, 'tray-icon.png');
@@ -107,6 +123,197 @@ function sendToMain(channel: string, payload?: unknown): void {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send(channel, payload);
   }
+}
+
+function setUpdateState(patch: Partial<DesktopUpdateState>): DesktopUpdateState {
+  updateState = { ...updateState, ...patch };
+  sendToMain('braintrust:updater-changed', updateState);
+  return updateState;
+}
+
+function compareSemver(a: string, b: string): number {
+  const parse = (v: string) =>
+    v.replace(/^v/i, '').split('-')[0]!.split('.').map((n) => Number.parseInt(n, 10) || 0);
+  const pa = parse(a);
+  const pb = parse(b);
+  const len = Math.max(pa.length, pb.length, 3);
+  for (let i = 0; i < len; i += 1) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff > 0 ? 1 : -1;
+  }
+  return 0;
+}
+
+function isNoReleaseError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  return /404|no published versions|cannot find latest\.yml/i.test(msg);
+}
+
+function setupAutoUpdater(): void {
+  if (smokeMs > 0 || !app.isPackaged) return;
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.logger = null;
+
+  autoUpdater.on('checking-for-update', () => {
+    setUpdateState({ status: 'checking', message: null, checkedAt: new Date().toISOString() });
+  });
+  autoUpdater.on('update-available', (info) => {
+    setUpdateState({
+      status: 'available',
+      availableVersion: info.version,
+      downloadPercent: null,
+      canAutoInstall: true,
+      message: null,
+      checkedAt: new Date().toISOString(),
+    });
+  });
+  autoUpdater.on('update-not-available', () => {
+    setUpdateState({
+      status: 'not-available',
+      availableVersion: null,
+      downloadPercent: null,
+      message: 'BrainTrust is up to date.',
+      checkedAt: new Date().toISOString(),
+    });
+  });
+  autoUpdater.on('download-progress', (prog) => {
+    setUpdateState({
+      status: 'downloading',
+      downloadPercent: Math.round(prog.percent),
+    });
+  });
+  autoUpdater.on('update-downloaded', (info) => {
+    setUpdateState({
+      status: 'downloaded',
+      availableVersion: info.version,
+      downloadPercent: 100,
+      message: 'Update downloaded — restart to install.',
+    });
+  });
+  autoUpdater.on('error', (err) => {
+    if (isNoReleaseError(err)) {
+      setUpdateState({
+        status: 'not-available',
+        availableVersion: null,
+        downloadPercent: null,
+        message: 'BrainTrust is up to date (no newer release published yet).',
+        checkedAt: new Date().toISOString(),
+      });
+      return;
+    }
+    setUpdateState({
+      status: 'error',
+      downloadPercent: null,
+      message: 'Could not check for updates right now.',
+      checkedAt: new Date().toISOString(),
+    });
+  });
+}
+
+async function checkForDesktopUpdates(): Promise<DesktopUpdateState> {
+  if (smokeMs > 0) return updateState;
+  if (app.isPackaged) {
+    try {
+      await autoUpdater.checkForUpdates();
+    } catch (err) {
+      if (isNoReleaseError(err)) {
+        return setUpdateState({
+          status: 'not-available',
+          availableVersion: null,
+          downloadPercent: null,
+          message: 'BrainTrust is up to date (no newer release published yet).',
+          checkedAt: new Date().toISOString(),
+        });
+      }
+      return setUpdateState({
+        status: 'error',
+        downloadPercent: null,
+        message: 'Could not check for updates right now.',
+        checkedAt: new Date().toISOString(),
+      });
+    }
+    return updateState;
+  }
+
+  setUpdateState({ status: 'checking', message: null, checkedAt: new Date().toISOString() });
+  try {
+    const res = await fetch('https://api.github.com/repos/Adeyiwolasuccess/BrainTrust/releases/latest', {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'BrainTrust-Desktop',
+      },
+    });
+    if (res.status === 404) {
+      return setUpdateState({
+        status: 'not-available',
+        availableVersion: null,
+        downloadPercent: null,
+        message: 'No public release published yet.',
+        checkedAt: new Date().toISOString(),
+      });
+    }
+    if (!res.ok) {
+      return setUpdateState({
+        status: 'error',
+        message: 'Could not check for updates right now.',
+        checkedAt: new Date().toISOString(),
+      });
+    }
+    const data = (await res.json()) as { tag_name?: string; html_url?: string };
+    const tag = data.tag_name ?? '';
+    if (tag && compareSemver(tag, app.getVersion()) > 0) {
+      return setUpdateState({
+        status: 'available',
+        availableVersion: tag.replace(/^v/i, ''),
+        downloadPercent: null,
+        releaseUrl: data.html_url || GITHUB_RELEASES_URL,
+        canAutoInstall: false,
+        message: 'Dev build — open GitHub Releases to download installer.',
+        checkedAt: new Date().toISOString(),
+      });
+    }
+    return setUpdateState({
+      status: 'not-available',
+      availableVersion: null,
+      downloadPercent: null,
+      message: 'BrainTrust is up to date.',
+      checkedAt: new Date().toISOString(),
+    });
+  } catch {
+    return setUpdateState({
+      status: 'error',
+      message: 'Could not check for updates right now.',
+      checkedAt: new Date().toISOString(),
+    });
+  }
+}
+
+async function downloadDesktopUpdate(): Promise<DesktopUpdateState> {
+  if (!app.isPackaged) {
+    await shell.openExternal(updateState.releaseUrl);
+    return updateState;
+  }
+  setUpdateState({ status: 'downloading', downloadPercent: 0, message: null });
+  try {
+    await autoUpdater.downloadUpdate();
+  } catch {
+    setUpdateState({
+      status: 'error',
+      downloadPercent: null,
+      message: 'Failed to download update.',
+    });
+  }
+  return updateState;
+}
+
+function installDesktopUpdate(): boolean {
+  if (app.isPackaged && updateState.status === 'downloaded') {
+    isQuitting = true;
+    autoUpdater.quitAndInstall(false, true);
+    return true;
+  }
+  return false;
 }
 
 function focusOrShowMainWindow(): void {
@@ -240,6 +447,24 @@ function createApplicationMenu(): void {
         { type: 'separator' },
         { role: 'reload' },
         { role: 'toggleDevTools' },
+      ],
+    },
+    {
+      label: 'Help',
+      submenu: [
+        {
+          label: 'Check for Updates...',
+          click: () => {
+            focusOrShowMainWindow();
+            void checkForDesktopUpdates();
+          },
+        },
+        {
+          label: 'GitHub Repository',
+          click: () => {
+            void shell.openExternal(GITHUB_REPO_URL);
+          },
+        },
       ],
     },
   ]);
@@ -457,6 +682,16 @@ function registerIpcHandlers(): void {
     showDesktopNotification(payload?.title ?? 'BrainTrust', payload?.body ?? '');
     return true;
   });
+  ipcMain.handle('braintrust:updater:get', () => updateState);
+  ipcMain.handle('braintrust:updater:check', () => checkForDesktopUpdates());
+  ipcMain.handle('braintrust:updater:download', () => downloadDesktopUpdate());
+  ipcMain.handle('braintrust:updater:install', () => installDesktopUpdate());
+  ipcMain.handle('braintrust:shell:open-external', (_event, url: string) => {
+    if (typeof url === 'string' && /^https:\/\//i.test(url)) {
+      void shell.openExternal(url);
+    }
+    return true;
+  });
 }
 
 async function bootstrap(): Promise<void> {
@@ -490,6 +725,7 @@ async function bootstrap(): Promise<void> {
   createApplicationMenu();
   registerIpcHandlers();
   createMainWindow();
+  setupAutoUpdater();
   createSystemTray();
   registerGlobalShortcuts();
 

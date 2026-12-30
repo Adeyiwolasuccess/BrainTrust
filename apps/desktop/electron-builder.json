@@ -23,6 +23,15 @@
     "allowToChangeInstallationDirectory": true,
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
-    "shortcutName": "BrainTrust"
-  }
+    "shortcutName": "BrainTrust",
+    "artifactName": "BrainTrust-Setup-${version}.${ext}"
+  },
+  "publish": [
+    {
+      "provider": "github",
+      "owner": "Adeyiwolasuccess",
+      "repo": "BrainTrust",
+      "releaseType": "release"
+    }
+  ]
 }
