@@ -114,7 +114,7 @@ export function KnowledgeGraphView({
   if (layout.length === 0) {
     return (
       <div className="bt-card p-10 text-center text-sm text-[var(--bt-text-muted)]">
-        No notes yet — create notes and connect them with <code className="font-mono">[[wikilinks]]</code> to see your graph.
+        No notes yet. Create notes and connect them with <code className="font-mono">[[wikilinks]]</code> to see your graph.
       </div>
     );
   }

@@ -295,14 +295,40 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
   app.get('/api/music/presets', (c) => c.json(repo.listMusicPresets()));
   app.post('/api/music/presets', async (c) => {
     const input = await parseJson(c, CreateMusicPresetSchema);
+    let candidateUrl = input.sourceUrl;
+
+    // Resolve YouTube Music album browse URLs (/browse/MPREb_...) into OLAK5uy_ playlist URLs when online
+    if (/^https?:\/\/music\.youtube\.com\/browse\/MPREb_[A-Za-z0-9_-]+/i.test(candidateUrl)) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      try {
+        const res = await fetch(candidateUrl, {
+          signal: controller.signal,
+          headers: { 'User-Agent': 'Mozilla/5.0' },
+        });
+        if (res.ok) {
+          const html = await res.text();
+          const match = /OLAK5uy_[A-Za-z0-9_-]{10,}/.exec(html);
+          if (match?.[0]) {
+            candidateUrl = `https://music.youtube.com/playlist?list=${match[0]}`;
+          }
+        }
+      } catch {
+        // Fall through to parseMusicSourceUrl which returns a clear offline/resolution message
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
     let parsed;
     try {
-      parsed = parseMusicSourceUrl(input.sourceUrl);
+      parsed = parseMusicSourceUrl(candidateUrl);
     } catch (err) {
       return c.json({ error: err instanceof Error ? err.message : 'Invalid music URL' }, 400);
     }
     const created = repo.createMusicPreset({
       ...input,
+      sourceUrl: parsed.sourceUrl,
       provider: parsed.provider,
       embedUrl: parsed.embedUrl,
     });

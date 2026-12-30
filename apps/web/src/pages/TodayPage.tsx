@@ -27,6 +27,7 @@ import {
 import { MarkdownPreview, toggleMarkdownCheckboxLine } from '../components/MarkdownPreview.js';
 import { PageHeader } from '../components/PageHeader.js';
 import { RichMarkdownEditor } from '../components/RichMarkdownEditor.js';
+import { SegmentedControl } from '../components/SegmentedControl.js';
 import { usePomodoro } from '../context/PomodoroContext.js';
 import { api } from '../lib/api.js';
 import { playMicroSound, primeAudio } from '../lib/sound.js';
@@ -377,9 +378,10 @@ export function TodayPage({
       <PageHeader
         greeting={greeting}
         title={formatDisplayDate(data.logicalDate)}
+        progressPct={momentumPct}
         badge={data.inRolloverWindow ? (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[8px] border border-[var(--bt-border)] bg-[var(--bt-surface-2)] text-sm text-[var(--bt-text-muted)]">
-            <Moon className="w-3.5 h-3.5" />
+            <Moon className="w-3.5 h-3.5" aria-hidden="true" />
             Before {data.settings.dayRolloverHour}:00
           </span>
         ) : undefined}
@@ -398,13 +400,14 @@ export function TodayPage({
         ]}
         primaryAction={(
           <button
+            type="button"
             onClick={async () => {
               await startFocus({ trackId: data.tracks[0]?.id ?? null, autoStart: false });
               onGoToFocus();
             }}
-            className="bt-btn bt-btn-primary px-3.5 py-2 text-base"
+            className="bt-btn bt-btn-primary px-4 py-2 text-base"
           >
-            <Play className="w-4 h-4 fill-current" />
+            <Play className="w-4 h-4 fill-current" aria-hidden="true" />
             Start Focus
           </button>
         )}
@@ -415,25 +418,29 @@ export function TodayPage({
         {/* Left: Top 3 + Slim Commitments */}
         <div className="xl:col-span-7 space-y-5 min-w-0">
           {/* Top 3 */}
-          <section className="bt-card p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2">
+          <section className="bt-card overflow-hidden">
+            <div className="px-4 py-3 border-b border-[var(--bt-border)] flex items-center justify-between gap-2">
               <h2 className="text-lg font-semibold">Top 3</h2>
-              <span className="text-sm font-mono text-[var(--bt-text-muted)] tabular-nums">
+              <span className="text-sm text-[var(--bt-text-muted)] tabular-nums">
                 {data.todayIntentions.filter((i) => i.completed).length}/{data.todayIntentions.length || 3}
               </span>
             </div>
 
             {data.todayIntentions.length > 0 ? (
-              <div className="space-y-2">
-                {data.todayIntentions.map((item) => {
+              <div className="divide-y divide-[var(--bt-border)]">
+                {data.todayIntentions.map((item, idx) => {
                   const track = data.tracks.find((t) => t.id === item.trackId);
                   return (
                     <div
                       key={item.id}
-                      className={`flex items-center justify-between gap-2 px-3 py-2 rounded-[8px] bg-[var(--bt-bg)] border border-[var(--bt-border)] min-w-0 ${poppingId === item.id ? 'bt-pop' : ''}`}
+                      className={`flex items-center justify-between gap-2.5 px-4 py-2.5 min-w-0 hover:bg-[var(--bt-surface-2)]/60 transition-colors duration-150 ${poppingId === item.id ? 'bt-pop' : ''}`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <span className="w-4 text-sm text-[var(--bt-text-muted)] tabular-nums shrink-0 text-center">
+                          {idx + 1}
+                        </span>
                         <button
+                          type="button"
                           onClick={async () => {
                             primeAudio();
                             const nextDone = !item.completed;
@@ -447,23 +454,23 @@ export function TodayPage({
                             }
                             onRefresh();
                           }}
-                          className="w-4 h-4 rounded-[4px] border flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                          className="w-5 h-5 rounded-[5px] border flex items-center justify-center shrink-0 cursor-pointer transition-[background-color,border-color,color] duration-150"
                           style={{
                             borderColor: item.completed ? 'var(--bt-accent)' : 'var(--bt-border-strong)',
-                            backgroundColor: item.completed ? 'var(--bt-accent)' : 'var(--bt-surface)',
+                            backgroundColor: item.completed ? 'var(--bt-accent)' : 'var(--bt-bg)',
                             color: item.completed ? 'var(--bt-on-accent)' : 'transparent',
                           }}
-                          aria-label={item.completed ? 'Mark incomplete' : 'Mark complete'}
+                          aria-label={item.completed ? `Mark ${item.title} incomplete` : `Mark ${item.title} complete`}
                         >
-                          {item.completed && <Check className="w-3 h-3 stroke-[3]" />}
+                          {item.completed && <Check className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />}
                         </button>
                         <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span className={`text-base font-medium break-words ${item.completed ? 'line-through text-[var(--bt-text-muted)]' : ''}`}>
                             {item.title}
                           </span>
                           {track && (
-                            <span className="inline-flex items-center gap-1 text-sm text-[var(--bt-text-muted)] shrink-0">
-                              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: track.color }} />
+                            <span className="inline-flex items-center gap-1.5 text-sm text-[var(--bt-text-muted)] shrink-0">
+                              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: track.color }} aria-hidden="true" />
                               {track.name}
                             </span>
                           )}
@@ -471,6 +478,7 @@ export function TodayPage({
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
                         <button
+                          type="button"
                           onClick={async () => {
                             await startFocus({
                               trackId: item.trackId ?? data.tracks[0]?.id ?? null,
@@ -481,15 +489,18 @@ export function TodayPage({
                             });
                             onGoToFocus();
                           }}
-                          className="bt-btn bt-btn-ghost p-1.5"
+                          className="p-1.5 rounded-[6px] text-[var(--bt-text-muted)] hover:text-[var(--bt-text)] hover:bg-[var(--bt-surface-2)] cursor-pointer transition-colors duration-150"
                           title="Focus on this task"
+                          aria-label={`Focus on ${item.title}`}
                         >
-                          <Play className="w-3.5 h-3.5 fill-current" />
+                          <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => void handleRemoveTodayIntention(item.id)}
-                          className="text-base text-[var(--bt-text-muted)] hover:text-[var(--bt-danger)] px-1.5 py-0.5 cursor-pointer"
-                          title="Remove"
+                          className="text-base text-[var(--bt-text-muted)] hover:text-[var(--bt-danger)] px-2 py-0.5 rounded-[6px] cursor-pointer transition-colors duration-150"
+                          title="Remove intention"
+                          aria-label={`Remove ${item.title}`}
                         >
                           ×
                         </button>
@@ -499,14 +510,15 @@ export function TodayPage({
                 })}
               </div>
             ) : (
-              <p className="text-sm text-[var(--bt-text-muted)]">
+              <p className="px-4 pt-3 text-sm text-[var(--bt-text-muted)]">
                 Add up to three priorities for today.
               </p>
             )}
 
             {data.todayIntentions.length < 3 && (
-              <div className="flex flex-col sm:flex-row gap-2 pt-1">
+              <div className={`px-4 py-3 flex flex-col sm:flex-row gap-2 ${data.todayIntentions.length > 0 ? 'border-t border-[var(--bt-border)] bg-[var(--bt-surface-2)]/50' : ''}`}>
                 <input
+                  aria-label="New priority intention"
                   value={todayIntentionInput}
                   onChange={(e) => setTodayIntentionInput(e.target.value)}
                   onKeyDown={(e) => {
@@ -517,9 +529,10 @@ export function TodayPage({
                 />
                 {data.tracks.length > 0 && (
                   <select
+                    aria-label="Intention track"
                     value={todayIntentionTrack}
                     onChange={(e) => setTodayIntentionTrack(e.target.value)}
-                    className="bt-input px-2.5 py-1.5 text-sm sm:max-w-[10rem]"
+                    className="bt-input px-2.5 py-1.5 text-sm sm:max-w-[11rem]"
                   >
                     <option value="">No track</option>
                     {data.tracks.map((t) => (
@@ -528,10 +541,11 @@ export function TodayPage({
                   </select>
                 )}
                 <button
+                  type="button"
                   onClick={() => void handleAddTodayIntention()}
                   className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm shrink-0"
                 >
-                  <Plus className="w-4 h-4" /> Add
+                  <Plus className="w-4 h-4" aria-hidden="true" /> Add
                 </button>
               </div>
             )}
@@ -544,45 +558,29 @@ export function TodayPage({
                 No tracks or commitments yet.
               </p>
               <button
+                type="button"
                 onClick={onGoToTracks}
                 className="bt-btn bt-btn-ghost px-4 py-2 text-sm mx-auto"
               >
-                <Plus className="w-4 h-4" /> Set up tracks & commitments
+                <Plus className="w-4 h-4" aria-hidden="true" /> Set up tracks & commitments
               </button>
             </section>
           ) : (
             <>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  onClick={() => setTrackFilter('all')}
-                  className="px-2.5 py-1 rounded-[8px] text-sm font-medium border transition-colors cursor-pointer"
-                  style={{
-                    borderColor: trackFilter === 'all' ? 'var(--bt-border-strong)' : 'var(--bt-border)',
-                    backgroundColor: trackFilter === 'all' ? 'var(--bt-surface-2)' : 'var(--bt-surface)',
-                    color: trackFilter === 'all' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
-                  }}
-                >
-                  All ({data.commitments.length})
-                </button>
-                {data.tracks.map((track) => {
-                  const count = data.commitments.filter((c) => c.track.id === track.id).length;
-                  const active = trackFilter === track.id;
-                  return (
-                    <button
-                      key={track.id}
-                      onClick={() => setTrackFilter(active ? 'all' : track.id)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] text-sm font-medium border transition-colors cursor-pointer"
-                      style={{
-                        borderColor: active ? 'var(--bt-border-strong)' : 'var(--bt-border)',
-                        backgroundColor: active ? 'var(--bt-surface-2)' : 'var(--bt-surface)',
-                        color: active ? 'var(--bt-text)' : 'var(--bt-text-muted)',
-                      }}
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: track.color }} />
-                      <span>{track.name} ({count})</span>
-                    </button>
-                  );
-                })}
+              <div className="flex flex-wrap items-center">
+                <SegmentedControl
+                  ariaLabel="Filter commitments by track"
+                  value={trackFilter}
+                  onChange={setTrackFilter}
+                  options={[
+                    { value: 'all', label: `All (${data.commitments.length})` },
+                    ...data.tracks.map((track) => ({
+                      value: track.id,
+                      label: `${track.name} (${data.commitments.filter((c) => c.track.id === track.id).length})`,
+                      dotColor: track.color,
+                    })),
+                  ]}
+                />
               </div>
 
               <section className="space-y-3">
@@ -593,7 +591,7 @@ export function TodayPage({
                         <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: track.color }} />
                         <span className="truncate">{track.name}</span>
                       </div>
-                      <span className="text-sm text-[var(--bt-text-muted)] font-mono shrink-0">
+                      <span className="text-sm text-[var(--bt-text-muted)] tabular-nums shrink-0">
                         {Math.round(track.weeklyTargetMinutes / 60)}h / wk
                       </span>
                     </div>
@@ -637,7 +635,7 @@ export function TodayPage({
                                     backgroundColor: isDone ? 'var(--bt-accent)' : 'transparent',
                                     color: isDone ? 'var(--bt-on-accent)' : 'transparent',
                                   }}
-                                  title={isDone ? 'Completed — click for options' : 'Mark done'}
+                                  title={isDone ? 'Completed. Click for options' : 'Mark done'}
                                 >
                                   {isDone && <Check className="w-3 h-3 stroke-[3]" />}
                                 </button>
@@ -650,20 +648,20 @@ export function TodayPage({
                                   <div className="hidden sm:flex items-center gap-2 shrink-0 ml-1">
                                     <div className="w-16 h-1 rounded-full bg-[var(--bt-surface-2)] overflow-hidden">
                                       <div
-                                        className="h-full rounded-full transition-all duration-300"
+                                        className="h-full rounded-full transition-[width,background-color] duration-300"
                                         style={{
                                           width: `${pct}%`,
                                           backgroundColor: isPartial ? 'var(--bt-warn)' : 'var(--bt-accent)',
                                         }}
                                       />
                                     </div>
-                                    <span className="text-sm font-mono tabular-nums text-[var(--bt-text-muted)]">
+                                    <span className="text-sm tabular-nums text-[var(--bt-text-muted)]">
                                       {value}/{row.commitment.targetValue}{unitShort}
                                     </span>
                                   </div>
                                 )}
 
-                                <span className="hidden lg:inline text-sm font-mono text-[var(--bt-text-muted)] shrink-0">
+                                <span className="hidden lg:inline text-sm tabular-nums text-[var(--bt-text-muted)] shrink-0">
                                   {isRest
                                     ? 'Rest'
                                     : row.weeklyQuota
@@ -847,47 +845,35 @@ export function TodayPage({
           <section className="bt-card p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold">Daily Note</h2>
-              <span className="text-sm font-mono tabular-nums text-[var(--bt-text-muted)]">
+              <span className="text-sm tabular-nums text-[var(--bt-text-muted)]">
                 {noteSaveState === 'saving' ? 'Saving...' : noteSaveState === 'dirty' ? 'Edited' : 'Saved'} · {dailyWordCount}w
               </span>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex p-0.5 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
-                <button
-                  onClick={() => setNoteMode('write')}
-                  className="bt-btn px-2.5 py-1 text-sm rounded-[8px]"
-                  style={{
-                    backgroundColor: noteMode === 'write' ? 'var(--bt-surface)' : 'transparent',
-                    color: noteMode === 'write' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
-                  }}
-                >
-                  <PenLine className="w-3.5 h-3.5" /> Write
-                </button>
-                <button
-                  onClick={() => setNoteMode('preview')}
-                  className="bt-btn px-2.5 py-1 text-sm rounded-[8px]"
-                  style={{
-                    backgroundColor: noteMode === 'preview' ? 'var(--bt-surface)' : 'transparent',
-                    color: noteMode === 'preview' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
-                  }}
-                >
-                  <Eye className="w-3.5 h-3.5" /> Preview
-                </button>
-              </div>
+              <SegmentedControl
+                ariaLabel="Daily note view"
+                mode="tablist"
+                value={noteMode}
+                onChange={setNoteMode}
+                options={[
+                  { value: 'write', label: 'Write', icon: <PenLine className="w-3.5 h-3.5" aria-hidden="true" /> },
+                  { value: 'preview', label: 'Preview', icon: <Eye className="w-3.5 h-3.5" aria-hidden="true" /> },
+                ]}
+              />
 
               <div className="flex items-center gap-1">
-                <button onClick={() => handleInsertNoteSnippet('## ')} className="bt-chip px-2 py-1 text-sm" title="Insert heading">
-                  <Heading2 className="w-3.5 h-3.5" />
+                <button type="button" onClick={() => handleInsertNoteSnippet('## ')} className="bt-chip p-1.5" title="Insert heading" aria-label="Insert heading">
+                  <Heading2 className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
-                <button onClick={() => handleInsertNoteSnippet('- [ ] ')} className="bt-chip px-2 py-1 text-sm" title="Insert checklist">
-                  <CheckSquare className="w-3.5 h-3.5" />
+                <button type="button" onClick={() => handleInsertNoteSnippet('- [ ] ')} className="bt-chip p-1.5" title="Insert checklist" aria-label="Insert checklist">
+                  <CheckSquare className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
-                <button onClick={() => handleInsertNoteSnippet('```\n\n```\n')} className="bt-chip px-2 py-1 text-sm" title="Insert code block">
-                  <Code2 className="w-3.5 h-3.5" />
+                <button type="button" onClick={() => handleInsertNoteSnippet('```\n\n```\n')} className="bt-chip p-1.5" title="Insert code block" aria-label="Insert code block">
+                  <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
-                <button onClick={() => handleInsertNoteSnippet('[[Note Title]]')} className="bt-chip px-2 py-1 text-sm" title="Insert wikilink">
-                  <Link2 className="w-3.5 h-3.5" />
+                <button type="button" onClick={() => handleInsertNoteSnippet('[[Note Title]]')} className="bt-chip p-1.5" title="Insert wikilink" aria-label="Insert wikilink">
+                  <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -937,19 +923,20 @@ export function TodayPage({
             </div>
           </section>
 
-          <section className="bt-card p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <section className="bt-card overflow-hidden">
+            <div className="px-4 py-3 border-b border-[var(--bt-border)] flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold">Plan Tomorrow</h2>
-              <span className="text-sm font-mono text-[var(--bt-text-muted)]">{data.tomorrowDate}</span>
+              <span className="text-sm text-[var(--bt-text-muted)] tabular-nums">{data.tomorrowDate}</span>
             </div>
 
-            <div className="space-y-2">
+            <div className="divide-y divide-[var(--bt-border)]">
               {tomorrowDraft.map((item, idx) => (
-                <div key={idx} className="flex flex-wrap sm:flex-nowrap gap-2">
-                  <span className="w-5 text-sm font-mono text-[var(--bt-text-muted)] flex items-center justify-center shrink-0">
-                    {idx + 1}.
+                <div key={idx} className="px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-center gap-2">
+                  <span className="w-4 text-sm text-[var(--bt-text-muted)] tabular-nums shrink-0 text-center">
+                    {idx + 1}
                   </span>
                   <input
+                    aria-label={`Tomorrow priority ${idx + 1}`}
                     value={item.title}
                     onChange={(e) =>
                       setTomorrowDraft((prev) =>
@@ -961,6 +948,7 @@ export function TodayPage({
                   />
                   {data.tracks.length > 0 && (
                     <select
+                      aria-label={`Tomorrow priority ${idx + 1} track`}
                       value={item.trackId}
                       onChange={(e) =>
                         setTomorrowDraft((prev) =>
@@ -979,13 +967,14 @@ export function TodayPage({
               ))}
             </div>
 
-            <div className="flex justify-end">
+            <div className="px-4 py-3 border-t border-[var(--bt-border)] bg-[var(--bt-surface-2)]/50 flex justify-end">
               <button
+                type="button"
                 onClick={() => void handleSaveTomorrow()}
                 disabled={savingTomorrow}
                 className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
               >
-                <Save className="w-3.5 h-3.5" />
+                <Save className="w-3.5 h-3.5" aria-hidden="true" />
                 {savingTomorrow ? 'Saving...' : 'Save Tomorrow Plan'}
               </button>
             </div>

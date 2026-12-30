@@ -269,24 +269,20 @@ export function PomodoroProvider({
     }
   }, [isActive, isOvertime, state.chimePlayed, state.mode, settings?.soundEnabled, onToast]);
 
-  // Live document.title countdown
+  // Live document.title countdown (only overrides route title while active)
   useEffect(() => {
-    const name = settings?.displayName?.trim();
-    const baseTitle = name ? `${name}'s Workspace — BrainTrust` : 'BrainTrust';
-    if (!isActive) {
-      document.title = baseTitle;
-      return;
-    }
+    if (!isActive) return;
+    const prevTitle = document.title;
     const trackName = tracks.find((t) => t.id === state.trackId)?.name;
     const clock = isOvertime
       ? `+${formatClock(overtimeSeconds)} Flow`
       : formatClock(remainingSeconds);
     const label = state.mode === 'break' ? 'Break' : (trackName ?? 'Focus');
-    document.title = `${state.paused ? '⏸ ' : ''}${clock} • ${label} | BrainTrust`;
+    document.title = `${state.paused ? 'Paused ' : ''}${clock} · ${label} | BrainTrust`;
     return () => {
-      document.title = baseTitle;
+      document.title = prevTitle;
     };
-  }, [isActive, isOvertime, overtimeSeconds, remainingSeconds, state.mode, state.paused, state.trackId, tracks, settings?.displayName]);
+  }, [isActive, isOvertime, overtimeSeconds, remainingSeconds, state.mode, state.paused, state.trackId, tracks]);
 
   const resolveDurations = useCallback(
     (preset: PomodoroPreset) => {

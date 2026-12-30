@@ -13,6 +13,7 @@ import {
   type VaultWatcherStatus,
 } from '@braintrust/shared';
 import {
+  Check,
   Database,
   Download,
   ExternalLink,
@@ -34,6 +35,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader.js';
+import { SegmentedControl } from '../components/SegmentedControl.js';
 import { api } from '../lib/api.js';
 import { getDesktopBridge } from '../lib/desktop.js';
 
@@ -236,7 +238,7 @@ export function SettingsExportPage({
         localStorage.removeItem('braintrust_text_size');
         sessionStorage.setItem(
           'braintrust_reset_toast',
-          res.backupPath ? 'Workspace reset — JSON backup saved.' : 'Workspace reset.',
+          res.backupPath ? 'Workspace reset. JSON backup saved.' : 'Workspace reset.',
         );
       } catch {
         // ignore storage errors
@@ -326,142 +328,138 @@ export function SettingsExportPage({
         title="Settings"
         secondaryActions={(
           <button
+            type="button"
             onClick={onOpenOnboarding}
             className="bt-btn bt-btn-ghost px-3 py-2 text-sm"
           >
-            <Sparkles className="w-4 h-4" />
+            <Sparkles className="w-4 h-4" aria-hidden="true" />
             Setup Wizard
           </button>
         )}
         primaryAction={(
           <button
+            type="button"
             onClick={() => void handleSave()}
             disabled={saving}
             className="bt-btn bt-btn-primary px-4 py-2 text-base"
           >
-            <Save className="w-4 h-4" />
+            <Save className="w-4 h-4" aria-hidden="true" />
             {saving ? 'Saving...' : 'Save Settings'}
           </button>
         )}
       />
 
-      {/* Appearance & Preferences */}
-      <section className="bt-card p-5 space-y-5">
-        <h2 className="text-lg font-semibold">Appearance</h2>
+      {/* Appearance & Timer Defaults */}
+      <section className="bt-card overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-[var(--bt-border)]">
+          <h2 className="text-lg font-semibold">Appearance & Rhythm</h2>
+        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm text-[var(--bt-text-muted)] mb-1 font-medium">Display Name</label>
+        <div className="divide-y divide-[var(--bt-border)]">
+          <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <label htmlFor="settings-display-name" className="min-w-0">
+              <div className="text-base font-medium">Display Name</div>
+              <div className="text-sm text-[var(--bt-text-muted)]">Used for your workspace title and greeting.</div>
+            </label>
             <input
+              id="settings-display-name"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="Your name"
-              className="bt-input w-full px-3 py-2 text-base"
+              className="bt-input w-full sm:w-64 px-3 py-2 text-base shrink-0"
             />
           </div>
 
-          <div>
-            <label className="block text-sm text-[var(--bt-text-muted)] mb-1 font-medium">Text Size</label>
-            <div className="grid grid-cols-3 gap-2">
-              {TEXT_SIZE_OPTIONS.map((sz) => (
-                <button
-                  key={sz}
-                  onClick={() => handlePickTextSize(sz)}
-                  className="bt-btn py-2 text-sm border"
-                  style={{
-                    borderColor: textSize === sz ? 'var(--bt-accent)' : 'var(--bt-border)',
-                    backgroundColor: textSize === sz ? 'var(--bt-accent-soft)' : 'transparent',
-                    color: textSize === sz ? 'var(--bt-accent)' : 'var(--bt-text)',
-                  }}
-                >
-                  {TEXT_SIZE_LABELS[sz]}
-                </button>
-              ))}
+          <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="text-base font-medium">Theme</div>
+              <div className="text-sm text-[var(--bt-text-muted)]">Shortcut: Alt + T</div>
+            </div>
+            <SegmentedControl
+              ariaLabel="Theme"
+              size="md"
+              value={theme}
+              onChange={handlePickTheme}
+              options={[
+                { value: 'light', label: 'Light', icon: <Sun className="w-4 h-4" aria-hidden="true" /> },
+                { value: 'dark', label: 'Dark', icon: <Moon className="w-4 h-4" aria-hidden="true" /> },
+              ]}
+            />
+          </div>
+
+          <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="text-base font-medium">Accent Palette</div>
+              <div className="text-sm text-[var(--bt-text-muted)]">{ACCENT_PALETTES[accentColor].label}</div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5" role="radiogroup" aria-label="Accent palette">
+              {ACCENT_KEYS.map((key) => {
+                const pal = ACCENT_PALETTES[key];
+                const active = accentColor === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    aria-label={pal.label}
+                    title={pal.label}
+                    onClick={() => handlePickAccent(key)}
+                    className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer transition-transform duration-150 hover:scale-105"
+                    style={{
+                      backgroundColor: pal.swatch,
+                      outline: active ? '2px solid var(--bt-text)' : '2px solid transparent',
+                      outlineOffset: '3px',
+                    }}
+                  >
+                    {active && <Check className="w-3.5 h-3.5 text-white stroke-[3]" aria-hidden="true" />}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm text-[var(--bt-text-muted)] mb-1 font-medium">Density</label>
-            <div className="grid grid-cols-2 gap-2">
-              {(['comfortable', 'compact'] as const).map((d) => (
-                <button
-                  key={d}
-                  onClick={() => handlePickDensity(d)}
-                  className="bt-btn py-2 text-sm border capitalize"
-                  style={{
-                    borderColor: uiDensity === d ? 'var(--bt-accent)' : 'var(--bt-border)',
-                    backgroundColor: uiDensity === d ? 'var(--bt-accent-soft)' : 'transparent',
-                    color: uiDensity === d ? 'var(--bt-accent)' : 'var(--bt-text)',
-                  }}
-                >
-                  {d}
-                </button>
-              ))}
+          <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="text-base font-medium">Text Size</div>
+              <div className="text-sm text-[var(--bt-text-muted)]">Scales all interface typography consistently.</div>
             </div>
+            <SegmentedControl
+              ariaLabel="Text size"
+              size="md"
+              value={textSize}
+              onChange={handlePickTextSize}
+              options={TEXT_SIZE_OPTIONS.map((sz) => ({ value: sz, label: TEXT_SIZE_LABELS[sz] }))}
+            />
           </div>
 
-          <div>
-            <label className="block text-sm text-[var(--bt-text-muted)] mb-1 font-medium">Theme</label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                onClick={() => handlePickTheme('light')}
-                className="bt-btn py-2 text-sm border"
-                style={{
-                  borderColor: theme === 'light' ? 'var(--bt-accent)' : 'var(--bt-border)',
-                  backgroundColor: theme === 'light' ? 'var(--bt-accent-soft)' : 'transparent',
-                  color: theme === 'light' ? 'var(--bt-accent)' : 'var(--bt-text)',
-                }}
-              >
-                <Sun className="w-4 h-4" /> Light
-              </button>
-              <button
-                onClick={() => handlePickTheme('dark')}
-                className="bt-btn py-2 text-sm border"
-                style={{
-                  borderColor: theme === 'dark' ? 'var(--bt-accent)' : 'var(--bt-border)',
-                  backgroundColor: theme === 'dark' ? 'var(--bt-accent-soft)' : 'transparent',
-                  color: theme === 'dark' ? 'var(--bt-accent)' : 'var(--bt-text)',
-                }}
-              >
-                <Moon className="w-4 h-4" /> Dark
-              </button>
+          <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="text-base font-medium">Density</div>
+              <div className="text-sm text-[var(--bt-text-muted)]">Adjust vertical padding across cards and lists.</div>
             </div>
+            <SegmentedControl
+              ariaLabel="UI density"
+              size="md"
+              value={uiDensity}
+              onChange={handlePickDensity}
+              options={[
+                { value: 'comfortable', label: 'Comfortable' },
+                { value: 'compact', label: 'Compact' },
+              ]}
+            />
           </div>
-        </div>
 
-        <div>
-          <label className="block text-sm text-[var(--bt-text-muted)] mb-2 font-medium">Accent Palette</label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-            {ACCENT_KEYS.map((key) => {
-              const pal = ACCENT_PALETTES[key];
-              const active = accentColor === key;
-              return (
-                <button
-                  key={key}
-                  onClick={() => handlePickAccent(key)}
-                  className="px-2.5 py-2 rounded-[8px] border flex flex-col items-center gap-1.5 text-sm font-medium cursor-pointer transition-colors"
-                  style={{
-                    borderColor: active ? pal.swatch : 'var(--bt-border)',
-                    backgroundColor: active ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
-                  }}
-                >
-                  <span className="w-4 h-4 rounded-full" style={{ backgroundColor: pal.swatch }} />
-                  {pal.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[var(--bt-border)]">
-          <div>
-            <label className="block text-sm text-[var(--bt-text-muted)] mb-1 font-medium">
-              Day Rollover Hour
+          <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <label htmlFor="settings-rollover" className="min-w-0">
+              <div className="text-base font-medium">Day Rollover Hour</div>
+              <div className="text-sm text-[var(--bt-text-muted)]">Late-night sessions before this hour count toward yesterday.</div>
             </label>
             <select
+              id="settings-rollover"
               value={rolloverHour}
               onChange={(e) => setRolloverHour(Number(e.target.value))}
-              className="bt-input w-full px-3 py-2 text-base"
+              className="bt-input w-full sm:w-52 px-3 py-2 text-base shrink-0"
             >
               <option value={0}>00:00 (Midnight)</option>
               <option value={1}>01:00 AM</option>
@@ -473,48 +471,65 @@ export function SettingsExportPage({
             </select>
           </div>
 
-          <div>
-            <label className="block text-sm text-[var(--bt-text-muted)] mb-1 font-medium">Default Focus Preset</label>
+          <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <label htmlFor="settings-preset" className="min-w-0">
+              <div className="text-base font-medium">Default Focus Preset</div>
+              <div className="text-sm text-[var(--bt-text-muted)]">Starting focus and break interval.</div>
+            </label>
             <select
+              id="settings-preset"
               value={preset}
               onChange={(e) => setPreset(e.target.value as PomodoroPreset)}
-              className="bt-input w-full px-3 py-2 text-base"
+              className="bt-input w-full sm:w-52 px-3 py-2 text-base shrink-0"
             >
-              <option value="15/3">15 / 3 — Starter</option>
-              <option value="25/5">25 / 5 — Classic</option>
-              <option value="50/10">50 / 10 — Deep Work</option>
+              <option value="15/3">15 / 3 · Starter</option>
+              <option value="25/5">25 / 5 · Classic</option>
+              <option value="50/10">50 / 10 · Deep Work</option>
               <option value="custom">Custom</option>
             </select>
           </div>
 
-          <div>
-            <label className="block text-sm text-[var(--bt-text-muted)] mb-1 font-medium">Custom Timer (Focus / Break min)</label>
-            <div className="flex gap-2">
+          <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="text-base font-medium">Custom Timer</div>
+              <div className="text-sm text-[var(--bt-text-muted)]">Focus and break minutes when Custom is selected.</div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
               <input
+                aria-label="Custom focus minutes"
                 type="number"
                 min={1}
                 max={180}
                 value={customFocus}
                 onChange={(e) => setCustomFocus(Number(e.target.value) || 45)}
-                className="bt-input w-full px-3 py-2 text-base font-mono"
+                className="bt-input w-20 px-3 py-2 text-base tabular-nums text-center"
               />
+              <span className="text-sm text-[var(--bt-text-muted)]">/</span>
               <input
+                aria-label="Custom break minutes"
                 type="number"
                 min={1}
                 max={60}
                 value={customBreak}
                 onChange={(e) => setCustomBreak(Number(e.target.value) || 10)}
-                className="bt-input w-full px-3 py-2 text-base font-mono"
+                className="bt-input w-20 px-3 py-2 text-base tabular-nums text-center"
               />
+              <span className="text-sm text-[var(--bt-text-muted)]">min</span>
             </div>
           </div>
 
-          <div className="flex items-end">
+          <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-base font-medium">Sound Effects</div>
+              <div className="text-sm text-[var(--bt-text-muted)]">Completion chimes and subtle check-in cues.</div>
+            </div>
             <button
+              type="button"
+              aria-pressed={soundEnabled}
               onClick={() => setSoundEnabled((prev) => !prev)}
-              className="bt-btn bt-btn-ghost px-3 py-2 text-sm"
+              className="bt-btn bt-btn-ghost px-3.5 py-2 text-sm"
             >
-              {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              {soundEnabled ? <Volume2 className="w-4 h-4" aria-hidden="true" /> : <VolumeX className="w-4 h-4" aria-hidden="true" />}
               {soundEnabled ? 'Sounds enabled' : 'Sounds muted'}
             </button>
           </div>
@@ -522,327 +537,352 @@ export function SettingsExportPage({
       </section>
 
       {/* Export & Folder Sync */}
-      <section className="bt-card p-5 space-y-4">
-        <h2 className="text-lg font-semibold flex items-center gap-2">
-          <Database className="w-4 h-4 text-[var(--bt-text-muted)]" />
-          Export & Sync
-        </h2>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <a
-            href="/api/export/json"
-            download="braintrust-backup.json"
-            className="bt-card-subtle bt-card-interactive p-3.5 flex items-start gap-3 min-w-0"
-          >
-            <Download className="w-4 h-4 text-[var(--bt-text-muted)] mt-1 shrink-0" />
-            <div className="min-w-0">
-              <div className="text-base font-semibold">Full JSON Backup</div>
-              <div className="text-sm text-[var(--bt-text-muted)]">All tracks, goals, logs, and notes.</div>
-            </div>
-          </a>
-
-          <a
-            href="/api/export/markdown?format=bundle"
-            download="braintrust-vault-bundle.md"
-            className="bt-card-subtle bt-card-interactive p-3.5 flex items-start gap-3 min-w-0"
-          >
-            <FileCode2 className="w-4 h-4 text-[var(--bt-text-muted)] mt-1 shrink-0" />
-            <div className="min-w-0">
-              <div className="text-base font-semibold">Markdown Bundle (.md)</div>
-              <div className="text-sm text-[var(--bt-text-muted)]">All notes as Markdown with frontmatter.</div>
-            </div>
-          </a>
-
-          <a
-            href="/api/export/csv/checkins"
-            download="braintrust-checkins.csv"
-            className="bt-card-subtle bt-card-interactive p-3.5 flex items-start gap-3 min-w-0"
-          >
-            <Download className="w-4 h-4 text-[var(--bt-text-muted)] mt-1 shrink-0" />
-            <div className="min-w-0">
-              <div className="text-base font-semibold">checkins.csv</div>
-              <div className="text-sm text-[var(--bt-text-muted)]">Track, target, floor, status, and tags.</div>
-            </div>
-          </a>
-
-          <a
-            href="/api/export/csv/focus-sessions"
-            download="braintrust-focus-sessions.csv"
-            className="bt-card-subtle bt-card-interactive p-3.5 flex items-start gap-3 min-w-0"
-          >
-            <Download className="w-4 h-4 text-[var(--bt-text-muted)] mt-1 shrink-0" />
-            <div className="min-w-0">
-              <div className="text-base font-semibold">focus-sessions.csv</div>
-              <div className="text-sm text-[var(--bt-text-muted)]">Presets, duration, overtime, and outcomes.</div>
-            </div>
-          </a>
+      <section className="bt-card overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-[var(--bt-border)]">
+          <h2 className="text-lg font-semibold flex items-center gap-2">
+            <Database className="w-4 h-4 text-[var(--bt-text-muted)]" aria-hidden="true" />
+            Export & Sync
+          </h2>
         </div>
 
-        <div className="pt-3 border-t border-[var(--bt-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="text-sm text-[var(--bt-text-muted)]">
-            Write individual <code className="font-mono">.md</code> files to <code className="font-mono">exports/vault/</code>.
-          </div>
-          <button
-            onClick={() => void handleExportVault()}
-            disabled={exportingVault}
-            className="bt-btn bt-btn-ghost px-3.5 py-2 text-sm shrink-0"
-          >
-            <FolderOutput className="w-4 h-4" />
-            {exportingVault ? 'Exporting...' : 'Export Markdown'}
-          </button>
-        </div>
-
-        {vaultResult && (
-          <div className="text-sm font-mono p-2.5 rounded-[8px] bg-[var(--bt-accent-soft)] text-[var(--bt-accent)] break-all">
-            Wrote {vaultResult.fileCount} files to {vaultResult.vaultDir}
-          </div>
-        )}
-
-        <div className="pt-4 border-t border-[var(--bt-border)] space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 className="text-base font-semibold">Two-Way Local Folder Sync</h3>
-              <p className="text-sm text-[var(--bt-text-muted)] mt-0.5">
-                Sync notes cleanly with any local Markdown folder.
-              </p>
-            </div>
-            <button
-              onClick={() => void handleToggleAutoVaultSync()}
-              className="bt-btn px-3 py-1.5 text-sm border shrink-0"
-              style={{
-                borderColor: autoVaultSync ? 'var(--bt-accent)' : 'var(--bt-border)',
-                backgroundColor: autoVaultSync ? 'var(--bt-accent-soft)' : 'transparent',
-                color: autoVaultSync ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
-              }}
+        <div className="divide-y divide-[var(--bt-border)]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 sm:divide-x divide-y sm:divide-y-0 divide-[var(--bt-border)]">
+            <a
+              href="/api/export/json"
+              download="braintrust-backup.json"
+              className="px-5 py-4 flex items-center gap-3 hover:bg-[var(--bt-surface-2)]/60 transition-colors duration-150 min-w-0"
             >
-              <span
-                className={`w-2 h-2 rounded-full ${vaultStatus?.watching ? 'bt-pulse-dot' : ''}`}
-                style={{ backgroundColor: vaultStatus?.watching ? 'var(--bt-accent)' : 'var(--bt-border-strong)' }}
-              />
-              {autoVaultSync ? 'Auto-Sync: ON' : 'Auto-Sync: OFF'}
-            </button>
+              <Download className="w-4 h-4 text-[var(--bt-text-muted)] shrink-0" aria-hidden="true" />
+              <div className="min-w-0">
+                <div className="text-base font-medium">Full JSON Backup</div>
+                <div className="text-sm text-[var(--bt-text-muted)]">All tracks, goals, logs, and notes.</div>
+              </div>
+            </a>
+
+            <a
+              href="/api/export/markdown?format=bundle"
+              download="braintrust-vault-bundle.md"
+              className="px-5 py-4 flex items-center gap-3 hover:bg-[var(--bt-surface-2)]/60 transition-colors duration-150 min-w-0"
+            >
+              <FileCode2 className="w-4 h-4 text-[var(--bt-text-muted)] shrink-0" aria-hidden="true" />
+              <div className="min-w-0">
+                <div className="text-base font-medium">Markdown Bundle (.md)</div>
+                <div className="text-sm text-[var(--bt-text-muted)]">All notes with YAML frontmatter.</div>
+              </div>
+            </a>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              value={vaultSyncDir}
-              onChange={(e) => setVaultSyncDir(e.target.value)}
-              placeholder="Leave blank for exports/vault..."
-              className="bt-input flex-1 px-3 py-2 text-sm font-mono min-w-0"
-            />
-            {desktop && (
-              <button
-                onClick={() => void handleChooseVaultDir()}
-                className="bt-btn bt-btn-ghost px-3 py-2 text-sm shrink-0"
-              >
-                <FolderOpen className="w-4 h-4" />
-                Choose Folder
-              </button>
-            )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 sm:divide-x divide-y sm:divide-y-0 divide-[var(--bt-border)]">
+            <a
+              href="/api/export/csv/checkins"
+              download="braintrust-checkins.csv"
+              className="px-5 py-4 flex items-center gap-3 hover:bg-[var(--bt-surface-2)]/60 transition-colors duration-150 min-w-0"
+            >
+              <Download className="w-4 h-4 text-[var(--bt-text-muted)] shrink-0" aria-hidden="true" />
+              <div className="min-w-0">
+                <div className="text-base font-medium">checkins.csv</div>
+                <div className="text-sm text-[var(--bt-text-muted)]">Track, target, floor, status, and tags.</div>
+              </div>
+            </a>
+
+            <a
+              href="/api/export/csv/focus-sessions"
+              download="braintrust-focus-sessions.csv"
+              className="px-5 py-4 flex items-center gap-3 hover:bg-[var(--bt-surface-2)]/60 transition-colors duration-150 min-w-0"
+            >
+              <Download className="w-4 h-4 text-[var(--bt-text-muted)] shrink-0" aria-hidden="true" />
+              <div className="min-w-0">
+                <div className="text-base font-medium">focus-sessions.csv</div>
+                <div className="text-sm text-[var(--bt-text-muted)]">Presets, duration, overtime, and outcomes.</div>
+              </div>
+            </a>
+          </div>
+
+          <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="text-sm text-[var(--bt-text-muted)]">
+              Write individual <code className="font-mono">.md</code> files to <code className="font-mono">exports/vault/</code>.
+            </div>
             <button
-              onClick={() => void handleSyncVault()}
-              disabled={syncingVault}
+              type="button"
+              onClick={() => void handleExportVault()}
+              disabled={exportingVault}
               className="bt-btn bt-btn-ghost px-3.5 py-2 text-sm shrink-0"
             >
-              <RefreshCw className={`w-4 h-4 ${syncingVault ? 'animate-spin' : ''}`} />
-              {syncingVault ? 'Syncing...' : 'Sync Now'}
+              <FolderOutput className="w-4 h-4" aria-hidden="true" />
+              {exportingVault ? 'Exporting...' : 'Export Markdown'}
             </button>
           </div>
 
-          {vaultStatus?.watching && (
-            <div className="text-sm font-mono text-[var(--bt-text-muted)] break-all">
-              Watching: {vaultStatus.vaultDir}
-              {vaultStatus.lastSyncAt ? ` · Last sync ${new Date(vaultStatus.lastSyncAt).toLocaleTimeString()}` : ''}
+          {vaultResult && (
+            <div className="px-5 py-3 text-sm font-mono bg-[var(--bt-accent-soft)] text-[var(--bt-accent)] break-all">
+              Wrote {vaultResult.fileCount} files to {vaultResult.vaultDir}
             </div>
           )}
 
-          {vaultStatus?.lastError && (
-            <div className="text-sm font-mono p-2 rounded-[8px] bg-[var(--bt-danger-soft)] text-[var(--bt-danger)] break-all">
-              Watcher error: {vaultStatus.lastError}
+          <div className="px-5 py-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="text-base font-medium">Two-Way Local Folder Sync</h3>
+                <p className="text-sm text-[var(--bt-text-muted)] mt-0.5">
+                  Sync notes cleanly with any local Markdown folder.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-pressed={autoVaultSync}
+                onClick={() => void handleToggleAutoVaultSync()}
+                className="bt-btn px-3 py-1.5 text-sm border shrink-0"
+                style={{
+                  borderColor: autoVaultSync ? 'var(--bt-accent)' : 'var(--bt-border)',
+                  backgroundColor: autoVaultSync ? 'var(--bt-accent-soft)' : 'transparent',
+                  color: autoVaultSync ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
+                }}
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${vaultStatus?.watching ? 'bt-pulse-dot' : ''}`}
+                  style={{ backgroundColor: vaultStatus?.watching ? 'var(--bt-accent)' : 'var(--bt-border-strong)' }}
+                  aria-hidden="true"
+                />
+                {autoVaultSync ? 'Auto-Sync: ON' : 'Auto-Sync: OFF'}
+              </button>
             </div>
-          )}
 
-          {syncResult && (
-            <div className="text-sm font-mono p-2.5 rounded-[8px] bg-[var(--bt-accent-soft)] text-[var(--bt-accent)]">
-              {syncResult.imported} imported · {syncResult.pulled} pulled · {syncResult.pushed} pushed · {syncResult.exported} exported · {syncResult.unchanged} unchanged
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                aria-label="Local Markdown vault folder path"
+                value={vaultSyncDir}
+                onChange={(e) => setVaultSyncDir(e.target.value)}
+                placeholder="Leave blank for exports/vault..."
+                className="bt-input flex-1 px-3 py-2 text-sm font-mono min-w-0"
+              />
+              {desktop && (
+                <button
+                  type="button"
+                  onClick={() => void handleChooseVaultDir()}
+                  className="bt-btn bt-btn-ghost px-3 py-2 text-sm shrink-0"
+                >
+                  <FolderOpen className="w-4 h-4" aria-hidden="true" />
+                  Choose Folder
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void handleSyncVault()}
+                disabled={syncingVault}
+                className="bt-btn bt-btn-ghost px-3.5 py-2 text-sm shrink-0"
+              >
+                <RefreshCw className={`w-4 h-4 ${syncingVault ? 'animate-spin' : ''}`} aria-hidden="true" />
+                {syncingVault ? 'Syncing...' : 'Sync Now'}
+              </button>
             </div>
-          )}
+
+            {vaultStatus?.watching && (
+              <div className="text-sm font-mono text-[var(--bt-text-muted)] break-all">
+                Watching: {vaultStatus.vaultDir}
+                {vaultStatus.lastSyncAt ? ` · Last sync ${new Date(vaultStatus.lastSyncAt).toLocaleTimeString()}` : ''}
+              </div>
+            )}
+
+            {vaultStatus?.lastError && (
+              <div role="alert" className="text-sm font-mono p-2.5 rounded-[8px] bg-[var(--bt-danger-soft)] text-[var(--bt-danger)] break-all">
+                Watcher error: {vaultStatus.lastError}
+              </div>
+            )}
+
+            {syncResult && (
+              <div className="text-sm tabular-nums p-2.5 rounded-[8px] bg-[var(--bt-accent-soft)] text-[var(--bt-accent)]">
+                {syncResult.imported} imported · {syncResult.pulled} pulled · {syncResult.pushed} pushed · {syncResult.exported} exported · {syncResult.unchanged} unchanged
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
       {/* Desktop App Settings */}
       {desktop && (
-        <section className="bt-card p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <section className="bt-card overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[var(--bt-border)] flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold flex items-center gap-2">
-              <Monitor className="w-4 h-4 text-[var(--bt-text-muted)]" />
+              <Monitor className="w-4 h-4 text-[var(--bt-text-muted)]" aria-hidden="true" />
               Desktop App
             </h2>
             <button
+              type="button"
               onClick={() => void desktop.openDataFolder()}
               className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
             >
-              <FolderOpen className="w-4 h-4" />
+              <FolderOpen className="w-4 h-4" aria-hidden="true" />
               Open Data Folder
             </button>
           </div>
 
-          <div className="bt-card-subtle p-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="text-base font-medium">
-                App Updates
-                {updateState && (
-                  <span className="ml-2 font-mono text-sm text-[var(--bt-text-muted)]">
-                    v{updateState.currentVersion}
-                  </span>
-                )}
-              </div>
-              <div className="text-sm text-[var(--bt-text-muted)]">
-                {!updateState && 'Check GitHub Releases for newer desktop builds.'}
-                {updateState?.status === 'idle' && 'Check GitHub Releases for newer desktop builds.'}
-                {updateState?.status === 'checking' && 'Checking GitHub Releases...'}
-                {updateState?.status === 'not-available' && (updateState.message ?? 'BrainTrust is up to date.')}
-                {updateState?.status === 'available' && (
-                  updateState.message ?? `Version v${updateState.availableVersion} is available.`
-                )}
-                {updateState?.status === 'downloading' && (
-                  `Downloading update${updateState.downloadPercent !== null ? ` (${updateState.downloadPercent}%)` : '...'}`
-                )}
-                {updateState?.status === 'downloaded' && (
-                  updateState.message ?? `Version v${updateState.availableVersion} ready — restart to install.`
-                )}
-                {updateState?.status === 'error' && (updateState.message ?? 'Could not check for updates right now.')}
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              {updateState && (
-                <button
-                  onClick={() => void desktop.openExternal(updateState.releaseUrl)}
-                  className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  Releases
-                </button>
-              )}
-              <button
-                onClick={() => void handleUpdateAction()}
-                disabled={!updateState || updateState.status === 'checking' || updateState.status === 'downloading'}
-                className="bt-btn px-3.5 py-1.5 text-sm border"
-                style={{
-                  borderColor: updateState?.status === 'available' || updateState?.status === 'downloaded'
-                    ? 'var(--bt-accent)'
-                    : 'var(--bt-border)',
-                  backgroundColor: updateState?.status === 'available' || updateState?.status === 'downloaded'
-                    ? 'var(--bt-accent-soft)'
-                    : 'transparent',
-                  color: updateState?.status === 'available' || updateState?.status === 'downloaded'
-                    ? 'var(--bt-accent)'
-                    : 'var(--bt-text)',
-                }}
-              >
-                {updateState?.status === 'downloaded' ? (
-                  <>
-                    <RefreshCw className="w-4 h-4" />
-                    Restart & Install
-                  </>
-                ) : updateState?.status === 'available' ? (
-                  <>
-                    <Download className="w-4 h-4" />
-                    {updateState.canAutoInstall ? 'Download Update' : 'Open Release'}
-                  </>
-                ) : updateState?.status === 'downloading' ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                    Downloading...
-                  </>
-                ) : updateState?.status === 'checking' ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                    Checking...
-                  </>
-                ) : (
-                  <>
-                    <RefreshCw className="w-4 h-4" />
-                    Check for Updates
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-
-          <div className="bt-card-subtle p-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="text-base font-medium">Window Zoom</div>
-              <div className="text-sm text-[var(--bt-text-muted)]">
-                Shortcuts: Ctrl +, Ctrl =, Ctrl -, Ctrl 0 (including numpad)
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                onClick={() => void desktop.setZoomFactor(zoomFactor - 0.1).then(setZoomFactor)}
-                className="bt-btn bt-btn-ghost p-1.5"
-                aria-label="Zoom out"
-              >
-                <Minus className="w-4 h-4" />
-              </button>
-              <span className="font-mono text-sm font-semibold tabular-nums w-14 text-center">
-                {Math.round(zoomFactor * 100)}%
-              </span>
-              <button
-                onClick={() => void desktop.setZoomFactor(zoomFactor + 0.1).then(setZoomFactor)}
-                className="bt-btn bt-btn-ghost p-1.5"
-                aria-label="Zoom in"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => void desktop.resetZoom().then(setZoomFactor)}
-                className="bt-btn bt-btn-ghost px-2.5 py-1.5 text-sm"
-              >
-                Reset
-              </button>
-            </div>
-          </div>
-
-          {autoLaunch.supported && (
-            <div className="bt-card-subtle p-3.5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <Power className="w-4 h-4 text-[var(--bt-text-muted)] shrink-0" />
-                <div>
-                  <div className="text-base font-medium">Launch with Windows</div>
-                  <div className="text-sm text-[var(--bt-text-muted)]">Starts quietly for hotkeys and timers.</div>
+          <div className="divide-y divide-[var(--bt-border)]">
+            <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-base font-medium">
+                  App Updates
+                  {updateState && (
+                    <span className="ml-2 text-sm tabular-nums text-[var(--bt-text-muted)]">
+                      v{updateState.currentVersion}
+                    </span>
+                  )}
+                </div>
+                <div className="text-sm text-[var(--bt-text-muted)]">
+                  {!updateState && 'Check GitHub Releases for newer desktop builds.'}
+                  {updateState?.status === 'idle' && 'Check GitHub Releases for newer desktop builds.'}
+                  {updateState?.status === 'checking' && 'Checking GitHub Releases...'}
+                  {updateState?.status === 'not-available' && (updateState.message ?? 'BrainTrust is up to date.')}
+                  {updateState?.status === 'available' && (
+                    updateState.message ?? `Version v${updateState.availableVersion} is available.`
+                  )}
+                  {updateState?.status === 'downloading' && (
+                    `Downloading update${updateState.downloadPercent !== null ? ` (${updateState.downloadPercent}%)` : '...'}`
+                  )}
+                  {updateState?.status === 'downloaded' && (
+                    updateState.message ?? `Version v${updateState.availableVersion} ready. Restart to install.`
+                  )}
+                  {updateState?.status === 'error' && (updateState.message ?? 'Could not check for updates right now.')}
                 </div>
               </div>
-              <button
-                onClick={() => void handleToggleAutoLaunch()}
-                className="bt-btn px-3 py-1.5 text-sm border"
-                style={{
-                  borderColor: autoLaunch.enabled ? 'var(--bt-accent)' : 'var(--bt-border)',
-                  backgroundColor: autoLaunch.enabled ? 'var(--bt-accent-soft)' : 'transparent',
-                  color: autoLaunch.enabled ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
-                }}
-              >
-                {autoLaunch.enabled ? 'Enabled' : 'Disabled'}
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {updateState && (
+                  <button
+                    type="button"
+                    onClick={() => void desktop.openExternal(updateState.releaseUrl)}
+                    className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
+                  >
+                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                    Releases
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleUpdateAction()}
+                  disabled={!updateState || updateState.status === 'checking' || updateState.status === 'downloading'}
+                  className="bt-btn px-3.5 py-1.5 text-sm border"
+                  style={{
+                    borderColor: updateState?.status === 'available' || updateState?.status === 'downloaded'
+                      ? 'var(--bt-accent)'
+                      : 'var(--bt-border)',
+                    backgroundColor: updateState?.status === 'available' || updateState?.status === 'downloaded'
+                      ? 'var(--bt-accent-soft)'
+                      : 'transparent',
+                    color: updateState?.status === 'available' || updateState?.status === 'downloaded'
+                      ? 'var(--bt-accent)'
+                      : 'var(--bt-text)',
+                  }}
+                >
+                  {updateState?.status === 'downloaded' ? (
+                    <>
+                      <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                      Restart & Install
+                    </>
+                  ) : updateState?.status === 'available' ? (
+                    <>
+                      <Download className="w-4 h-4" aria-hidden="true" />
+                      {updateState.canAutoInstall ? 'Download Update' : 'Open Release'}
+                    </>
+                  ) : updateState?.status === 'downloading' ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      Downloading...
+                    </>
+                  ) : updateState?.status === 'checking' ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      Checking...
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                      Check for Updates
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
-          )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-[var(--bt-text-muted)]">
-            <div className="bt-card-subtle p-3 flex flex-wrap items-center justify-between gap-2">
-              <span>Quick Capture</span>
-              <span className="font-mono"><kbd className="bt-kbd">Ctrl</kbd>+<kbd className="bt-kbd">Shift</kbd>+<kbd className="bt-kbd">Space</kbd></span>
+            <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-base font-medium">Window Zoom</div>
+                <div className="text-sm text-[var(--bt-text-muted)]">
+                  Shortcuts: Ctrl +, Ctrl =, Ctrl -, Ctrl 0 (including numpad)
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void desktop.setZoomFactor(zoomFactor - 0.1).then(setZoomFactor)}
+                  className="bt-btn bt-btn-ghost p-1.5"
+                  aria-label="Zoom out"
+                >
+                  <Minus className="w-4 h-4" aria-hidden="true" />
+                </button>
+                <span className="text-sm font-semibold tabular-nums w-14 text-center">
+                  {Math.round(zoomFactor * 100)}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void desktop.setZoomFactor(zoomFactor + 0.1).then(setZoomFactor)}
+                  className="bt-btn bt-btn-ghost p-1.5"
+                  aria-label="Zoom in"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void desktop.resetZoom().then(setZoomFactor)}
+                  className="bt-btn bt-btn-ghost px-2.5 py-1.5 text-sm"
+                >
+                  Reset
+                </button>
+              </div>
             </div>
-            <div className="bt-card-subtle p-3 flex flex-wrap items-center justify-between gap-2">
-              <span>Mini Timer</span>
-              <span className="font-mono"><kbd className="bt-kbd">Ctrl</kbd>+<kbd className="bt-kbd">Shift</kbd>+<kbd className="bt-kbd">P</kbd></span>
+
+            {autoLaunch.supported && (
+              <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Power className="w-4 h-4 text-[var(--bt-text-muted)] shrink-0" aria-hidden="true" />
+                  <div>
+                    <div className="text-base font-medium">Launch with Windows</div>
+                    <div className="text-sm text-[var(--bt-text-muted)]">Starts quietly for hotkeys and timers.</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-pressed={autoLaunch.enabled}
+                  onClick={() => void handleToggleAutoLaunch()}
+                  className="bt-btn px-3 py-1.5 text-sm border"
+                  style={{
+                    borderColor: autoLaunch.enabled ? 'var(--bt-accent)' : 'var(--bt-border)',
+                    backgroundColor: autoLaunch.enabled ? 'var(--bt-accent-soft)' : 'transparent',
+                    color: autoLaunch.enabled ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
+                  }}
+                >
+                  {autoLaunch.enabled ? 'Enabled' : 'Disabled'}
+                </button>
+              </div>
+            )}
+
+            <div className="px-5 py-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-[var(--bt-text-muted)]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>Quick Capture</span>
+                <span className="font-mono"><kbd className="bt-kbd">Ctrl</kbd>+<kbd className="bt-kbd">Shift</kbd>+<kbd className="bt-kbd">Space</kbd></span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>Mini Timer</span>
+                <span className="font-mono"><kbd className="bt-kbd">Ctrl</kbd>+<kbd className="bt-kbd">Shift</kbd>+<kbd className="bt-kbd">P</kbd></span>
+              </div>
             </div>
           </div>
         </section>
       )}
 
       {/* Workspace Data */}
-      <section className="bt-card p-5 space-y-4">
-        <h2 className="text-lg font-semibold">Workspace Data</h2>
+      <section className="bt-card overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-[var(--bt-border)]">
+          <h2 className="text-lg font-semibold">Workspace Data</h2>
+        </div>
 
         <input
           ref={restoreInputRef}
@@ -852,109 +892,119 @@ export function SettingsExportPage({
           onChange={(e) => void handleRestoreFileChange(e)}
         />
 
-        {!pendingRestore ? (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p className="text-sm text-[var(--bt-text-muted)]">
-              Restore tracks, goals, commitments, history, and notes from a BrainTrust JSON backup.
-            </p>
-            <button
-              onClick={() => restoreInputRef.current?.click()}
-              className="bt-btn bt-btn-ghost px-3.5 py-2 text-sm shrink-0"
-            >
-              <Upload className="w-4 h-4" />
-              Choose Backup (.json)
-            </button>
-          </div>
-        ) : (
-          <div className="bt-card-subtle p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-0.5 min-w-0">
-              <div className="text-base font-medium truncate">
-                Restore {pendingRestore.fileName}?
-              </div>
-              <p className="text-sm text-[var(--bt-text-muted)]">
-                {pendingRestore.displayName ? `${pendingRestore.displayName} · ` : ''}
-                {pendingRestore.trackCount} tracks · {pendingRestore.commitmentCount} commitments · {pendingRestore.noteCount} notes.
-                Current data is backed up automatically first.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                onClick={() => {
-                  setPendingRestore(null);
-                  setRestoreError(null);
-                }}
-                disabled={restoring}
-                className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => void handleConfirmRestore()}
-                disabled={restoring}
-                className="bt-btn px-3.5 py-1.5 text-sm border"
-                style={{
-                  borderColor: 'var(--bt-accent)',
-                  backgroundColor: 'var(--bt-accent-soft)',
-                  color: 'var(--bt-accent)',
-                }}
-              >
-                {restoring ? 'Restoring...' : 'Confirm Restore'}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {restoreError && (
-          <div className="text-sm p-2.5 rounded-[8px] bg-[var(--bt-danger-soft)] text-[var(--bt-danger)]">
-            {restoreError}
-          </div>
-        )}
-
-        <div className="pt-4 border-t border-[var(--bt-border)]">
-          {!confirmResetOpen ? (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <p className="text-sm text-[var(--bt-text-muted)]">
-                Saves an automatic JSON backup, clears all tracks, commitments, sessions, and notes, and reopens the Setup Wizard.
-              </p>
-              <button
-                onClick={() => setConfirmResetOpen(true)}
-                className="bt-btn bt-btn-ghost px-3.5 py-2 text-sm shrink-0"
-              >
-                <RotateCcw className="w-4 h-4" />
-                Reset Workspace
-              </button>
-            </div>
-          ) : (
-            <div className="bt-card-subtle p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="space-y-0.5">
-                <div className="text-base font-medium">Reset this workspace to blank?</div>
+        <div className="divide-y divide-[var(--bt-border)]">
+          <div className="px-5 py-4 space-y-3">
+            {!pendingRestore ? (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <p className="text-sm text-[var(--bt-text-muted)]">
-                  A JSON backup will be saved to your data backups folder before clearing everything.
+                  Restore tracks, goals, commitments, history, and notes from a BrainTrust JSON backup.
                 </p>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
                 <button
-                  onClick={() => setConfirmResetOpen(false)}
-                  disabled={resetting}
-                  className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
+                  type="button"
+                  onClick={() => restoreInputRef.current?.click()}
+                  className="bt-btn bt-btn-ghost px-3.5 py-2 text-sm shrink-0"
                 >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => void handleResetWorkspace()}
-                  disabled={resetting}
-                  className="bt-btn px-3.5 py-1.5 text-sm border"
-                  style={{
-                    borderColor: 'var(--bt-danger)',
-                    backgroundColor: 'var(--bt-danger-soft)',
-                    color: 'var(--bt-danger)',
-                  }}
-                >
-                  {resetting ? 'Resetting...' : 'Confirm Reset'}
+                  <Upload className="w-4 h-4" aria-hidden="true" />
+                  Choose Backup (.json)
                 </button>
               </div>
-            </div>
-          )}
+            ) : (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5 min-w-0">
+                  <div className="text-base font-medium truncate">
+                    Restore {pendingRestore.fileName}?
+                  </div>
+                  <p className="text-sm text-[var(--bt-text-muted)] tabular-nums">
+                    {pendingRestore.displayName ? `${pendingRestore.displayName} · ` : ''}
+                    {pendingRestore.trackCount} tracks · {pendingRestore.commitmentCount} commitments · {pendingRestore.noteCount} notes.
+                    Current data is backed up automatically first.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingRestore(null);
+                      setRestoreError(null);
+                    }}
+                    disabled={restoring}
+                    className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleConfirmRestore()}
+                    disabled={restoring}
+                    className="bt-btn px-3.5 py-1.5 text-sm border"
+                    style={{
+                      borderColor: 'var(--bt-accent)',
+                      backgroundColor: 'var(--bt-accent-soft)',
+                      color: 'var(--bt-accent)',
+                    }}
+                  >
+                    {restoring ? 'Restoring...' : 'Confirm Restore'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {restoreError && (
+              <div role="alert" className="text-sm p-2.5 rounded-[8px] bg-[var(--bt-danger-soft)] text-[var(--bt-danger)]">
+                {restoreError}
+              </div>
+            )}
+          </div>
+
+          <div className="px-5 py-4">
+            {!confirmResetOpen ? (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-sm text-[var(--bt-text-muted)]">
+                  Saves an automatic JSON backup, clears all tracks, commitments, sessions, and notes, and reopens the Setup Wizard.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setConfirmResetOpen(true)}
+                  className="bt-btn bt-btn-ghost px-3.5 py-2 text-sm shrink-0"
+                >
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                  Reset Workspace
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="text-base font-medium">Reset this workspace to blank?</div>
+                  <p className="text-sm text-[var(--bt-text-muted)]">
+                    A JSON backup will be saved to your data backups folder before clearing everything.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmResetOpen(false)}
+                    disabled={resetting}
+                    className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleResetWorkspace()}
+                    disabled={resetting}
+                    className="bt-btn px-3.5 py-1.5 text-sm border"
+                    style={{
+                      borderColor: 'var(--bt-danger)',
+                      backgroundColor: 'var(--bt-danger-soft)',
+                      color: 'var(--bt-danger)',
+                    }}
+                  >
+                    {resetting ? 'Resetting...' : 'Confirm Reset'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </section>
     </div>

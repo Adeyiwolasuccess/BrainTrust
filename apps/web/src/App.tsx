@@ -28,6 +28,7 @@ import { OnboardingModal } from './components/OnboardingModal.js';
 import { PomodoroBar } from './components/PomodoroBar.js';
 import { PomodoroMiniView } from './components/PomodoroMiniView.js';
 import { QuickCaptureModal } from './components/QuickCaptureModal.js';
+import { SegmentedControl } from './components/SegmentedControl.js';
 import { MusicProvider, useMusic } from './context/MusicContext.js';
 import { PomodoroProvider, usePomodoro } from './context/PomodoroContext.js';
 import { AMBIENT_LABELS } from './lib/ambient.js';
@@ -45,15 +46,17 @@ import { WritingPage } from './pages/WritingPage.js';
 
 type RouteId = 'today' | 'focus' | 'tracks' | 'review' | 'writing' | 'notes' | 'settings';
 
-const NAV_ITEMS: Array<{ id: RouteId; label: string; icon: typeof CalendarCheck2; shortcut: string }> = [
-  { id: 'today', label: 'Today', icon: CalendarCheck2, shortcut: '1' },
-  { id: 'focus', label: 'Focus Timer', icon: Timer, shortcut: '2' },
-  { id: 'tracks', label: 'Tracks & Goals', icon: Layers, shortcut: '3' },
-  { id: 'review', label: 'Weekly Review', icon: Scale, shortcut: '4' },
-  { id: 'writing', label: 'Writing', icon: Feather, shortcut: '5' },
-  { id: 'notes', label: 'Notes', icon: FileText, shortcut: '6' },
-  { id: 'settings', label: 'Settings', icon: SettingsIcon, shortcut: '7' },
+const NAV_ITEMS: Array<{ id: RouteId; label: string; icon: typeof CalendarCheck2; shortcut: string; group: number }> = [
+  { id: 'today', label: 'Today', icon: CalendarCheck2, shortcut: '1', group: 0 },
+  { id: 'focus', label: 'Focus Timer', icon: Timer, shortcut: '2', group: 0 },
+  { id: 'tracks', label: 'Tracks & Goals', icon: Layers, shortcut: '3', group: 1 },
+  { id: 'review', label: 'Weekly Review', icon: Scale, shortcut: '4', group: 1 },
+  { id: 'writing', label: 'Writing', icon: Feather, shortcut: '5', group: 2 },
+  { id: 'notes', label: 'Notes', icon: FileText, shortcut: '6', group: 2 },
+  { id: 'settings', label: 'Settings', icon: SettingsIcon, shortcut: '7', group: 3 },
 ];
+
+const NAV_GROUPS: number[] = [0, 1, 2, 3];
 
 function applyDomTheme(
   theme: Theme,
@@ -194,112 +197,142 @@ function ShellInner({
   const trimmedName = data.settings.displayName.trim();
   const workspaceLabel = trimmedName ? `${trimmedName}'s Workspace` : 'Workspace';
   const wordCommitment = data.commitments.find((c) => c.commitment.metricUnit === 'words')?.commitment ?? null;
+  const activeRouteLabel = NAV_ITEMS.find((item) => item.id === route)?.label ?? 'Today';
+
+  useEffect(() => {
+    if (isActive) return;
+    document.title = trimmedName
+      ? `${activeRouteLabel} | ${trimmedName}'s Workspace`
+      : `${activeRouteLabel} | BrainTrust`;
+  }, [activeRouteLabel, isActive, trimmedName]);
 
   return (
     <div className="min-h-screen flex bt-app-bg text-[var(--bt-text)]">
+      <a href="#main-content" className="bt-skip-link visually-hidden">
+        Skip to content
+      </a>
+
       {/* Desktop Sidebar */}
       {!hideChrome && (
-        <aside className="hidden md:flex md:flex-col w-56 shrink-0 border-r border-[var(--bt-border)] bg-[var(--bt-surface)] sticky top-0 h-screen">
-          <div className="p-3.5 flex items-center gap-2.5 border-b border-[var(--bt-border)]">
+        <aside className="hidden md:flex md:flex-col w-60 shrink-0 border-r border-[var(--bt-border)] bg-[var(--bt-surface)] sticky top-0 h-screen">
+          <div className="px-4 py-3.5 flex items-center gap-2.5 border-b border-[var(--bt-border)]">
             <div className="p-1 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)] shrink-0">
-              <img src="/icon.svg" alt="BrainTrust" className="w-6 h-6 rounded-[4px]" />
+              <img src="/icon.svg" alt="" className="w-6 h-6 rounded-[4px]" />
             </div>
             <div className="min-w-0">
-              <div className="text-base font-bold tracking-tight leading-tight">BrainTrust</div>
+              <div className="text-base font-bold tracking-[-0.015em] leading-tight">BrainTrust</div>
               <div className="text-sm text-[var(--bt-text-muted)] truncate">
                 {workspaceLabel}
               </div>
             </div>
           </div>
 
-          <div className="p-2.5">
+          <div className="p-3">
             <button
+              type="button"
               onClick={() => setCaptureOpen(true)}
-              className="w-full bt-btn bt-btn-ghost justify-between px-2.5 py-2 text-sm text-[var(--bt-text-muted)]"
+              className="w-full bt-btn bt-btn-ghost justify-between px-3 py-2 text-sm text-[var(--bt-text-muted)] min-h-[2.5rem]"
             >
-              <span className="flex items-center gap-1.5 min-w-0 truncate">
-                <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Capture</span>
+              <span className="flex items-center gap-2 min-w-0 truncate">
+                <Sparkles className="w-4 h-4 shrink-0" />
+                <span className="truncate">Quick Capture</span>
               </span>
               <kbd className="bt-kbd shrink-0">^K</kbd>
             </button>
           </div>
 
-          <nav className="px-2 space-y-0.5 flex-1 overflow-y-auto">
-            {NAV_ITEMS.map(({ id, label, icon: Icon, shortcut }) => {
-              const active = route === id;
+          <nav aria-label="Primary" className="px-2.5 flex-1 overflow-y-auto space-y-2 pb-3">
+            {NAV_GROUPS.map((groupId, gIdx) => {
+              const items = NAV_ITEMS.filter((i) => i.group === groupId);
               return (
-                <button
-                  key={id}
-                  onClick={() => navigate(id)}
-                  className="group w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[8px] text-base transition-colors cursor-pointer relative"
-                  style={{
-                    backgroundColor: active ? 'var(--bt-accent-soft)' : 'transparent',
-                    color: active ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
-                    fontWeight: active ? 600 : 500,
-                  }}
+                <div
+                  key={groupId}
+                  className={gIdx > 0 ? 'pt-2 border-t border-[var(--bt-border)] space-y-0.5' : 'space-y-0.5'}
                 >
-                  {active && (
-                    <span
-                      className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-[4px]"
-                      style={{ backgroundColor: 'var(--bt-accent)' }}
-                    />
-                  )}
-                  <span className="flex items-center gap-2 pl-1 min-w-0">
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{label}</span>
-                  </span>
-                  {id === 'focus' && isActive ? (
-                    <span
-                      className="inline-flex items-center gap-1 font-mono text-sm font-semibold tabular-nums shrink-0"
-                      style={{ color: isOvertime ? 'var(--bt-warn)' : 'var(--bt-accent)' }}
-                    >
-                      <span
-                        className="w-1.5 h-1.5 rounded-full bt-pulse-dot"
-                        style={{ backgroundColor: isOvertime ? 'var(--bt-warn)' : 'var(--bt-accent)' }}
-                      />
-                      {isOvertime ? `+${formatClock(overtimeSeconds)}` : formatClock(remainingSeconds)}
-                    </span>
-                  ) : id === 'focus' ? (
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleMiniWindow();
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          toggleMiniWindow();
-                        }
-                      }}
-                      className="p-1 rounded-[8px] opacity-70 group-hover:opacity-100 hover:bg-[var(--bt-surface-2)] transition-opacity shrink-0"
-                      style={{ color: isMiniOpen ? 'var(--bt-accent)' : 'var(--bt-text-muted)' }}
-                      title={isMiniOpen ? 'Close Mini Timer' : 'Pop out Mini Timer'}
-                    >
-                      <PictureInPicture2 className="w-3.5 h-3.5" />
-                    </span>
-                  ) : (
-                    <kbd className="bt-kbd opacity-0 group-hover:opacity-100 transition-opacity shrink-0">{shortcut}</kbd>
-                  )}
-                </button>
+                  {items.map(({ id, label, icon: Icon, shortcut }) => {
+                    const active = route === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-current={active ? 'page' : undefined}
+                        onClick={() => navigate(id)}
+                        className="group w-full flex items-center justify-between gap-2 px-2.5 py-2 min-h-[2.5rem] rounded-[8px] text-base transition-[background-color,color] duration-150 cursor-pointer relative"
+                        style={{
+                          backgroundColor: active ? 'var(--bt-accent-soft)' : 'transparent',
+                          color: active ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
+                          fontWeight: active ? 600 : 500,
+                        }}
+                      >
+                        {active && (
+                          <span
+                            className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r-[4px]"
+                            style={{ backgroundColor: 'var(--bt-accent)' }}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="flex items-center gap-2.5 pl-1 min-w-0">
+                          <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          <span className="truncate">{label}</span>
+                        </span>
+                        {id === 'focus' && isActive ? (
+                          <span
+                            className="inline-flex items-center gap-1.5 text-sm font-semibold tabular-nums shrink-0"
+                            style={{ color: isOvertime ? 'var(--bt-warn)' : 'var(--bt-accent)' }}
+                          >
+                            <span
+                              className="w-1.5 h-1.5 rounded-full bt-pulse-dot"
+                              style={{ backgroundColor: isOvertime ? 'var(--bt-warn)' : 'var(--bt-accent)' }}
+                              aria-hidden="true"
+                            />
+                            {isOvertime ? `+${formatClock(overtimeSeconds)}` : formatClock(remainingSeconds)}
+                          </span>
+                        ) : id === 'focus' ? (
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            aria-label={isMiniOpen ? 'Close Mini Timer' : 'Pop out Mini Timer'}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleMiniWindow();
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                toggleMiniWindow();
+                              }
+                            }}
+                            className="p-1 rounded-[6px] opacity-70 group-hover:opacity-100 hover:bg-[var(--bt-surface-2)] transition-opacity duration-150 shrink-0"
+                            style={{ color: isMiniOpen ? 'var(--bt-accent)' : 'var(--bt-text-muted)' }}
+                            title={isMiniOpen ? 'Close Mini Timer' : 'Pop out Mini Timer'}
+                          >
+                            <PictureInPicture2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          </span>
+                        ) : (
+                          <kbd className="bt-kbd opacity-0 group-hover:opacity-100 transition-opacity duration-150 shrink-0">{shortcut}</kbd>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               );
             })}
           </nav>
 
           {/* Compact Now-Playing Bar */}
           {(music.sourceKind !== 'none' || music.ambientMode !== 'off') && (
-            <div className="mx-2.5 mb-2 p-2.5 rounded-[12px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)] flex items-center justify-between gap-2">
+            <div className="mx-3 mb-2.5 p-2.5 rounded-[10px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)] flex items-center justify-between gap-2">
               <button
+                type="button"
                 onClick={() => navigate('focus')}
                 className="flex items-center gap-2 min-w-0 text-left cursor-pointer"
                 title="Open Focus Timer"
               >
                 <Music2
-                  className={`w-3.5 h-3.5 shrink-0 ${(music.isPlaying || music.sourceKind === 'embed') ? 'bt-pulse-dot' : ''}`}
+                  className={`w-4 h-4 shrink-0 ${(music.isPlaying || music.sourceKind === 'embed') ? 'bt-pulse-dot' : ''}`}
                   style={{ color: (music.isPlaying || music.sourceKind === 'embed') ? 'var(--bt-accent)' : 'var(--bt-text-muted)' }}
+                  aria-hidden="true"
                 />
                 <div className="min-w-0">
                   <div className="text-sm font-semibold truncate">
@@ -314,38 +347,44 @@ function ShellInner({
                 {(music.sourceKind === 'local' || music.sourceKind === 'station') && (
                   <>
                     <button
+                      type="button"
                       onClick={music.togglePlay}
-                      className="p-1 rounded-[8px] hover:bg-[var(--bt-surface)] text-[var(--bt-text)] cursor-pointer"
+                      className="p-1.5 rounded-[6px] hover:bg-[var(--bt-surface)] text-[var(--bt-text)] cursor-pointer transition-colors duration-150"
                       title={music.isPlaying ? 'Pause music' : 'Play music'}
+                      aria-label={music.isPlaying ? 'Pause music' : 'Play music'}
                     >
-                      {music.isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 fill-current" />}
+                      {music.isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
                     </button>
                     <button
+                      type="button"
                       onClick={music.nextTrack}
-                      className="p-1 rounded-[8px] hover:bg-[var(--bt-surface)] text-[var(--bt-text-muted)] cursor-pointer"
-                      title="Next track / station"
+                      className="p-1.5 rounded-[6px] hover:bg-[var(--bt-surface)] text-[var(--bt-text-muted)] cursor-pointer transition-colors duration-150"
+                      title="Next track or station"
+                      aria-label="Next track or station"
                     >
-                      <SkipForward className="w-3 h-3" />
+                      <SkipForward className="w-3.5 h-3.5" />
                     </button>
                   </>
                 )}
                 {music.sourceKind === 'embed' && (
                   <>
                     <button
+                      type="button"
                       onClick={music.toggleEmbedMinimized}
-                      className="p-1 rounded-[8px] hover:bg-[var(--bt-surface)] text-[var(--bt-text)] cursor-pointer"
-                      title={music.embedMinimized ? 'Show player' : 'Minimize player (keeps playing)'}
-                      aria-label={music.embedMinimized ? 'Show player' : 'Minimize player (keeps playing)'}
+                      className="p-1.5 rounded-[6px] hover:bg-[var(--bt-surface)] text-[var(--bt-text)] cursor-pointer transition-colors duration-150"
+                      title={music.embedMinimized ? 'Show player' : 'Minimize player'}
+                      aria-label={music.embedMinimized ? 'Show player' : 'Minimize player'}
                     >
-                      {music.embedMinimized ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                      {music.embedMinimized ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                     </button>
                     <button
+                      type="button"
                       onClick={music.closeEmbed}
-                      className="p-1 rounded-[8px] hover:bg-[var(--bt-surface)] text-[var(--bt-text-muted)] hover:text-[var(--bt-danger)] cursor-pointer"
-                      title="Stop & close player"
+                      className="p-1.5 rounded-[6px] hover:bg-[var(--bt-surface)] text-[var(--bt-text-muted)] hover:text-[var(--bt-danger)] cursor-pointer transition-colors duration-150"
+                      title="Stop player"
                       aria-label="Stop and close player"
                     >
-                      <X className="w-3 h-3" />
+                      <X className="w-3.5 h-3.5" />
                     </button>
                   </>
                 )}
@@ -353,40 +392,18 @@ function ShellInner({
             </div>
           )}
 
-          {/* Light / Dark Mode Switch */}
-          <div className="p-2.5 border-t border-[var(--bt-border)] space-y-2">
-            <div
-              className="grid grid-cols-2 p-1 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)]"
-              role="group"
-              aria-label="Color theme"
-            >
-              <button
-                onClick={() => onToggleTheme('light')}
-                className="bt-btn py-1.5 text-sm rounded-[8px]"
-                style={{
-                  backgroundColor: theme === 'light' ? 'var(--bt-surface)' : 'transparent',
-                  color: theme === 'light' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
-                  border: theme === 'light' ? '1px solid var(--bt-border)' : '1px solid transparent',
-                }}
-                title="Switch to Light Mode (Alt+T)"
-              >
-                <Sun className="w-3.5 h-3.5" />
-                Light
-              </button>
-              <button
-                onClick={() => onToggleTheme('dark')}
-                className="bt-btn py-1.5 text-sm rounded-[8px]"
-                style={{
-                  backgroundColor: theme === 'dark' ? 'var(--bt-surface)' : 'transparent',
-                  color: theme === 'dark' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
-                  border: theme === 'dark' ? '1px solid var(--bt-border)' : '1px solid transparent',
-                }}
-                title="Switch to Dark Mode (Alt+T)"
-              >
-                <Moon className="w-3.5 h-3.5" />
-                Dark
-              </button>
-            </div>
+          {/* Light / Dark Mode Segmented Switch */}
+          <div className="p-3 border-t border-[var(--bt-border)]">
+            <SegmentedControl
+              ariaLabel="Color theme"
+              fullWidth
+              value={theme}
+              onChange={(next) => onToggleTheme(next)}
+              options={[
+                { value: 'light', label: 'Light', icon: <Sun className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />, title: 'Light mode (Alt+T)' },
+                { value: 'dark', label: 'Dark', icon: <Moon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />, title: 'Dark mode (Alt+T)' },
+              ]}
+            />
           </div>
         </aside>
       )}
@@ -397,17 +414,20 @@ function ShellInner({
           <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 border-b border-[var(--bt-border)] bg-[var(--bt-surface)] gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <button
+                type="button"
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className="p-1.5 rounded-[8px] hover:bg-[var(--bt-surface-2)] cursor-pointer shrink-0"
+                className="p-2 rounded-[8px] hover:bg-[var(--bt-surface-2)] cursor-pointer shrink-0 transition-colors duration-150"
                 aria-label="Toggle navigation"
+                aria-expanded={mobileMenuOpen}
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
-              <img src="/icon.svg" alt="BrainTrust" className="w-6 h-6 rounded-[4px] shrink-0" />
-              <span className="font-bold text-base tracking-tight truncate">{workspaceLabel}</span>
+              <img src="/icon.svg" alt="" className="w-6 h-6 rounded-[4px] shrink-0" />
+              <span className="font-bold text-base tracking-tight truncate">BrainTrust</span>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <button
+                type="button"
                 onClick={() => onToggleTheme()}
                 className="bt-btn bt-btn-ghost p-2"
                 title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
@@ -416,10 +436,11 @@ function ShellInner({
                 {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
               <button
+                type="button"
                 onClick={() => setCaptureOpen(true)}
-                className="bt-btn bt-btn-ghost px-2.5 py-1.5 text-sm"
+                className="bt-btn bt-btn-ghost px-2.5 py-2 text-sm"
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                 Capture
               </button>
             </div>
@@ -427,29 +448,33 @@ function ShellInner({
         )}
 
         {!hideChrome && mobileMenuOpen && (
-          <div className="md:hidden border-b border-[var(--bt-border)] bg-[var(--bt-surface)] p-2.5 grid grid-cols-2 gap-1.5 bt-page-in">
+          <nav aria-label="Mobile" className="md:hidden border-b border-[var(--bt-border)] bg-[var(--bt-surface)] p-2.5 grid grid-cols-2 gap-1.5 bt-page-in">
             {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
+                type="button"
+                aria-current={route === id ? 'page' : undefined}
                 onClick={() => navigate(id)}
-                className="flex items-center gap-2 px-3 py-2 rounded-[8px] text-sm font-medium cursor-pointer min-w-0"
+                className="flex items-center gap-2 px-3 py-2.5 min-h-[2.75rem] rounded-[8px] text-sm font-medium cursor-pointer min-w-0 transition-[background-color,color] duration-150"
                 style={{
                   backgroundColor: route === id ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
                   color: route === id ? 'var(--bt-accent)' : 'var(--bt-text)',
                 }}
               >
-                <Icon className="w-4 h-4 shrink-0" />
+                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">{label}</span>
               </button>
             ))}
-          </div>
+          </nav>
         )}
 
         <main
-          className={`flex-1 w-full mx-auto min-w-0 ${
+          id="main-content"
+          tabIndex={-1}
+          className={`flex-1 w-full mx-auto min-w-0 outline-none ${
             hideChrome
               ? 'max-w-3xl p-4 sm:p-6 flex items-center justify-center min-h-screen'
-              : 'max-w-5xl px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-24'
+              : 'max-w-5xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24'
           }`}
         >
           <div key={route} className="bt-page-in w-full min-w-0">
@@ -855,10 +880,12 @@ export function App() {
 
         {toast && (
           <div
-            className="fixed top-4 right-4 z-50 bt-card px-4 py-2.5 text-sm font-semibold bt-page-in flex items-center gap-2 max-w-[calc(100vw-2rem)]"
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bt-card px-4 py-2.5 text-sm font-semibold bt-page-in flex items-center gap-2 max-w-[calc(100vw-2rem)]"
             style={{ borderColor: 'var(--bt-border-strong)' }}
           >
-            <span className="w-2 h-2 rounded-full bg-[var(--bt-accent)] shrink-0" />
+            <span className="w-2 h-2 rounded-full bg-[var(--bt-accent)] shrink-0" aria-hidden="true" />
             <span className="truncate">{toast}</span>
           </div>
         )}

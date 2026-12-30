@@ -39,6 +39,37 @@ describe('music utilities', () => {
     const ytList = parseMusicSourceUrl('https://music.youtube.com/playlist?list=PLxyz12345');
     expect(ytList.provider).toBe('youtube');
     expect(ytList.embedUrl).toBe('https://www.youtube-nocookie.com/embed/videoseries?list=PLxyz12345');
+    expect(ytList.suggestedName).toBe('YouTube Music Playlist');
+
+    const ytRdclak = parseMusicSourceUrl('https://music.youtube.com/playlist?list=RDCLAK5uy_kmPRjHDECIcuVwnKsx2Ng7fyNgFKWNJFs&si=abc123');
+    expect(ytRdclak.embedUrl).toBe('https://www.youtube-nocookie.com/embed/videoseries?list=RDCLAK5uy_kmPRjHDECIcuVwnKsx2Ng7fyNgFKWNJFs');
+
+    const ytOlak = parseMusicSourceUrl('https://music.youtube.com/playlist?list=OLAK5uy_k0d1234567890&si=abc');
+    expect(ytOlak.embedUrl).toBe('https://www.youtube-nocookie.com/embed/videoseries?list=OLAK5uy_k0d1234567890');
+
+    const ytBrowsePl = parseMusicSourceUrl('https://music.youtube.com/browse/VLPLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI');
+    expect(ytBrowsePl.embedUrl).toBe('https://www.youtube-nocookie.com/embed/videoseries?list=PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI');
+
+    const ytBrowseRd = parseMusicSourceUrl('https://music.youtube.com/browse/VLRDCLAK5uy_kmPRjHDECIcuVwnKsx2Ng7fyNgFKWNJFs');
+    expect(ytBrowseRd.embedUrl).toBe('https://www.youtube-nocookie.com/embed/videoseries?list=RDCLAK5uy_kmPRjHDECIcuVwnKsx2Ng7fyNgFKWNJFs');
+
+    const ytVlQuery = parseMusicSourceUrl('https://music.youtube.com/playlist?list=VLPLxyz12345');
+    expect(ytVlQuery.embedUrl).toBe('https://www.youtube-nocookie.com/embed/videoseries?list=PLxyz12345');
+
+    const ytNoProto = parseMusicSourceUrl('music.youtube.com/playlist?list=PLxyz12345');
+    expect(ytNoProto.sourceUrl).toBe('https://music.youtube.com/playlist?list=PLxyz12345');
+    expect(ytNoProto.embedUrl).toBe('https://www.youtube-nocookie.com/embed/videoseries?list=PLxyz12345');
+
+    const ytShareText = parseMusicSourceUrl('Study Mix https://music.youtube.com/playlist?list=PLxyz12345.');
+    expect(ytShareText.sourceUrl).toBe('https://music.youtube.com/playlist?list=PLxyz12345');
+
+    const ytLive = parseMusicSourceUrl('https://www.youtube.com/live/jfKfPfyJRdk?feature=share');
+    expect(ytLive.embedUrl).toBe('https://www.youtube-nocookie.com/embed/jfKfPfyJRdk');
+
+    const ytNocookie = parseMusicSourceUrl('https://www.youtube-nocookie.com/embed/videoseries?list=PLxyz12345');
+    expect(ytNocookie.embedUrl).toBe('https://www.youtube-nocookie.com/embed/videoseries?list=PLxyz12345');
+
+    expect(() => parseMusicSourceUrl('https://music.youtube.com/playlist?list=LM')).toThrow(/private/i);
 
     const sc = parseMusicSourceUrl('https://soundcloud.com/lofi-girl/beats');
     expect(sc.provider).toBe('soundcloud');

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { MarkdownPreview, toggleMarkdownCheckboxLine } from '../components/MarkdownPreview.js';
 import { PageHeader } from '../components/PageHeader.js';
+import { SegmentedControl } from '../components/SegmentedControl.js';
 import { api } from '../lib/api.js';
 import { playMicroSound, primeAudio } from '../lib/sound.js';
 
@@ -199,28 +200,16 @@ export function WeeklyReviewPage({
               </button>
             </div>
 
-            <div className="inline-flex p-0.5 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
-              <button
-                onClick={() => setActiveTab('week')}
-                className="bt-btn px-3 py-1.5 text-sm rounded-[8px]"
-                style={{
-                  backgroundColor: activeTab === 'week' ? 'var(--bt-surface)' : 'transparent',
-                  color: activeTab === 'week' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
-                }}
-              >
-                Week
-              </button>
-              <button
-                onClick={() => setActiveTab('trends')}
-                className="bt-btn px-3 py-1.5 text-sm rounded-[8px]"
-                style={{
-                  backgroundColor: activeTab === 'trends' ? 'var(--bt-surface)' : 'transparent',
-                  color: activeTab === 'trends' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
-                }}
-              >
-                Trends
-              </button>
-            </div>
+            <SegmentedControl
+              ariaLabel="Weekly review view"
+              mode="tablist"
+              value={activeTab}
+              onChange={setActiveTab}
+              options={[
+                { value: 'week', label: 'Week' },
+                { value: 'trends', label: 'Trends' },
+              ]}
+            />
           </>
         ) : undefined}
         primaryAction={!isEmpty && activeTab === 'week' ? (
@@ -277,17 +266,18 @@ export function WeeklyReviewPage({
 
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
+                <caption className="visually-hidden">Weekly habit check-in matrix</caption>
                 <thead>
                   <tr className="text-[var(--bt-text-muted)]">
-                    <th className="text-left font-medium pb-2 pr-3 min-w-[10rem]">Commitment</th>
+                    <th scope="col" className="text-left font-medium pb-2 pr-3 min-w-[10rem]">Commitment</th>
                     {review.weekDates.map((d) => {
                       const isToday = d === logicalDate;
                       return (
-                        <th key={d} className="text-center font-medium pb-2 px-1">
+                        <th key={d} scope="col" className="text-center font-medium pb-2 px-1">
                           <div className={isToday ? 'text-[var(--bt-accent)] font-semibold' : ''}>
                             {DAY_LABELS[getDayOfWeek(d)]}
                           </div>
-                          <div className="font-mono text-sm text-[var(--bt-text-muted)]">{d.slice(8)}</div>
+                          <div className="tabular-nums text-sm text-[var(--bt-text-muted)]">{d.slice(8)}</div>
                         </th>
                       );
                     })}
@@ -298,7 +288,7 @@ export function WeeklyReviewPage({
                     <tr key={row.commitment.id}>
                       <td className="py-2 pr-3">
                         <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: row.track.color }} />
+                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: row.track.color }} aria-hidden="true" />
                           <span className="text-base font-medium truncate max-w-[14rem]">{row.commitment.title}</span>
                         </div>
                       </td>
@@ -308,13 +298,15 @@ export function WeeklyReviewPage({
                         return (
                           <td key={d} className="py-2 px-1 text-center">
                             <button
+                              type="button"
                               onClick={() => void handleToggleCell(row, d)}
-                              className="w-8 h-8 rounded-[8px] border font-bold text-sm inline-flex items-center justify-center transition-colors cursor-pointer"
+                              className="w-9 h-9 rounded-[8px] border font-bold text-sm inline-flex items-center justify-center transition-[background-color,border-color,color] duration-150 cursor-pointer"
                               style={{
                                 backgroundColor: style.bg,
                                 borderColor: style.border,
                                 color: style.text,
                               }}
+                              aria-label={`${row.commitment.title}, ${d}: ${status ?? 'unlogged'}`}
                               title={`${row.commitment.title} · ${d}: ${status ?? 'unlogged'}`}
                             >
                               {style.symbol}
@@ -330,13 +322,13 @@ export function WeeklyReviewPage({
           </section>
 
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-            <section className="xl:col-span-7 bt-card p-5 space-y-4 min-w-0">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <section className="xl:col-span-7 bt-card overflow-hidden min-w-0">
+              <div className="px-5 py-3.5 border-b border-[var(--bt-border)] flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-lg font-semibold">Track Balance</h2>
                 <span className="text-sm text-[var(--bt-text-muted)]">Click to filter</span>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="divide-y divide-[var(--bt-border)]">
                 {review.trackBalance.map((t) => {
                   const focusPct = t.plannedMinutes > 0
                     ? Math.min(100, Math.round((t.actualFocusMinutes / t.plannedMinutes) * 100))
@@ -345,30 +337,38 @@ export function WeeklyReviewPage({
                   return (
                     <button
                       key={t.trackId}
+                      type="button"
+                      aria-pressed={isSelected}
                       onClick={() => setSelectedTrackId(isSelected ? null : t.trackId)}
-                      className="w-full text-left p-3 rounded-[12px] border transition-colors cursor-pointer space-y-1.5"
+                      className="w-full text-left px-5 py-3.5 transition-colors duration-150 cursor-pointer space-y-2 relative hover:bg-[var(--bt-surface-2)]/60"
                       style={{
-                        borderColor: isSelected ? 'var(--bt-border-strong)' : 'var(--bt-border)',
-                        backgroundColor: 'var(--bt-surface-2)',
+                        backgroundColor: isSelected ? 'var(--bt-accent-soft)' : undefined,
                       }}
                     >
+                      {isSelected && (
+                        <span
+                          className="absolute left-0 top-0 bottom-0 w-0.5"
+                          style={{ backgroundColor: t.color }}
+                          aria-hidden="true"
+                        />
+                      )}
                       <div className="flex flex-wrap items-center justify-between text-sm gap-2">
                         <div className="flex items-center gap-2 text-base font-medium min-w-0">
-                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
+                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: t.color }} aria-hidden="true" />
                           <span className="truncate">{t.trackName}</span>
                         </div>
-                        <div className="font-mono tabular-nums text-[var(--bt-text-muted)]">
+                        <div className="tabular-nums text-[var(--bt-text-muted)]">
                           <span className="text-[var(--bt-text)] font-semibold">{t.actualFocusMinutes}m</span> / {t.plannedMinutes}m
                           <span className="ml-2">({t.completionRate}%)</span>
                         </div>
                       </div>
-                      <div className="h-2 rounded-full bg-[var(--bt-bg)] overflow-hidden">
+                      <div className="h-2 rounded-full bg-[var(--bt-surface-2)] overflow-hidden">
                         <div
-                          className="h-full rounded-full transition-all duration-300"
+                          className="h-full rounded-full transition-[width] duration-300"
                           style={{ width: `${focusPct}%`, backgroundColor: t.color }}
                         />
                       </div>
-                      <div className="flex flex-wrap gap-3 text-sm text-[var(--bt-text-muted)]">
+                      <div className="flex flex-wrap gap-3 text-sm text-[var(--bt-text-muted)] tabular-nums">
                         <span>{t.completedCount} done</span>
                         <span>{t.partialCount} partial</span>
                         <span>{t.skippedCount} skipped</span>
@@ -399,7 +399,7 @@ export function WeeklyReviewPage({
                       </div>
                       <div className="h-2 rounded-full bg-[var(--bt-surface-2)] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[var(--bt-warn)] transition-all duration-300"
+                          className="h-full rounded-full bg-[var(--bt-warn)] transition-[width] duration-300"
                           style={{ width: `${item.percentage}%` }}
                         />
                       </div>
@@ -431,43 +431,34 @@ export function WeeklyReviewPage({
           <section className="bt-card p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold">Weekly Reflection</h2>
-              <div className="inline-flex p-0.5 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
-                <button
-                  onClick={() => setReflectionMode('write')}
-                  className="bt-btn px-2.5 py-1 text-sm rounded-[8px]"
-                  style={{
-                    backgroundColor: reflectionMode === 'write' ? 'var(--bt-surface)' : 'transparent',
-                    color: reflectionMode === 'write' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
-                  }}
-                >
-                  <PenLine className="w-3.5 h-3.5" /> Write
-                </button>
-                <button
-                  onClick={() => setReflectionMode('preview')}
-                  className="bt-btn px-2.5 py-1 text-sm rounded-[8px]"
-                  style={{
-                    backgroundColor: reflectionMode === 'preview' ? 'var(--bt-surface)' : 'transparent',
-                    color: reflectionMode === 'preview' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
-                  }}
-                >
-                  <Eye className="w-3.5 h-3.5" /> Preview
-                </button>
-              </div>
+              <SegmentedControl
+                ariaLabel="Reflection mode"
+                mode="tablist"
+                value={reflectionMode}
+                onChange={setReflectionMode}
+                options={[
+                  { value: 'write', label: 'Write', icon: <PenLine className="w-3.5 h-3.5" aria-hidden="true" /> },
+                  { value: 'preview', label: 'Preview', icon: <Eye className="w-3.5 h-3.5" aria-hidden="true" /> },
+                ]}
+              />
             </div>
 
             {reflectionMode === 'write' ? (
               <textarea
+                aria-label="Weekly reflection Markdown"
                 value={reflectionBody}
                 onChange={(e) => setReflectionBody(e.target.value)}
                 rows={12}
                 className="w-full bt-input p-3.5 text-sm font-mono leading-relaxed resize-y"
               />
             ) : (
-              <div className="min-h-[15rem] p-4 rounded-[12px] border border-[var(--bt-border)] bg-[var(--bt-bg)]">
-                <MarkdownPreview
-                  content={reflectionBody}
-                  onToggleCheckbox={(idx) => setReflectionBody((prev) => toggleMarkdownCheckboxLine(prev, idx))}
-                />
+              <div className="min-h-[15rem] p-5 rounded-[12px] border border-[var(--bt-border)] bg-[var(--bt-bg)]">
+                <div className="max-w-[65ch]">
+                  <MarkdownPreview
+                    content={reflectionBody}
+                    onToggleCheckbox={(idx) => setReflectionBody((prev) => toggleMarkdownCheckboxLine(prev, idx))}
+                  />
+                </div>
               </div>
             )}
           </section>
@@ -497,7 +488,7 @@ export function WeeklyReviewPage({
                           </span>
                           <div className="w-full flex-1 flex items-end">
                             <div
-                              className="w-full rounded-t-[4px] transition-all"
+                              className="w-full rounded-t-[4px] transition-[height] duration-300"
                               style={{
                                 height: `${Math.max(w.focusMinutes > 0 ? 8 : 2, pct)}%`,
                                 backgroundColor: w.focusMinutes > 0 ? 'var(--bt-accent)' : 'var(--bt-border-strong)',

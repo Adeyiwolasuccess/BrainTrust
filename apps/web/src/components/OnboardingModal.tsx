@@ -13,6 +13,7 @@ import {
 } from '@braintrust/shared';
 import { ArrowLeft, ArrowRight, Check, Minus, Moon, Plus, Sun, Trash2, X } from 'lucide-react';
 import { api } from '../lib/api.js';
+import { SegmentedControl } from './SegmentedControl.js';
 
 const ACCENT_KEYS = Object.keys(ACCENT_PALETTES) as AccentColor[];
 const TRACK_COLORS = ['#10B981', '#6366F1', '#F59E0B', '#EC4899', '#0EA5E9', '#8B5CF6'];
@@ -146,7 +147,7 @@ export function OnboardingModal({
             {([1, 2, 3, 4] as const).map((s) => (
               <span
                 key={s}
-                className="h-1.5 rounded-full transition-all"
+                className="h-1.5 rounded-full transition-[width,background-color] duration-200"
                 style={{
                   width: step === s ? '1.5rem' : '0.625rem',
                   backgroundColor: step >= s ? 'var(--bt-accent)' : 'var(--bt-border-strong)',
@@ -297,7 +298,7 @@ export function OnboardingModal({
                 <div className="bt-card-subtle p-5 text-sm text-[var(--bt-text-muted)]">
                   {isRerun
                     ? 'You can update weekly targets anytime inside Tracks & Goals.'
-                    : 'No tracks selected yet — you can add tracks and weekly targets later in Tracks & Goals.'}
+                    : 'No tracks selected yet. You can add tracks and weekly targets later in Tracks & Goals.'}
                 </div>
               ) : (
                 <div className="space-y-2.5">
@@ -345,82 +346,67 @@ export function OnboardingModal({
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  onClick={() => { setTheme('light'); onPreviewTheme('light'); }}
-                  className="p-4 rounded-[12px] border text-left transition-colors cursor-pointer"
-                  style={{
-                    borderColor: theme === 'light' ? 'var(--bt-accent)' : 'var(--bt-border)',
-                    backgroundColor: theme === 'light' ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
-                  }}
-                >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <Sun className="w-4 h-4 text-[var(--bt-text-muted)]" />
-                    {theme === 'light' && <Check className="w-4 h-4 text-[var(--bt-accent)]" />}
-                  </div>
-                  <div className="text-base font-semibold">Light</div>
-                </button>
-                <button
-                  onClick={() => { setTheme('dark'); onPreviewTheme('dark'); }}
-                  className="p-4 rounded-[12px] border text-left transition-colors cursor-pointer"
-                  style={{
-                    borderColor: theme === 'dark' ? 'var(--bt-accent)' : 'var(--bt-border)',
-                    backgroundColor: theme === 'dark' ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
-                  }}
-                >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <Moon className="w-4 h-4 text-[var(--bt-text-muted)]" />
-                    {theme === 'dark' && <Check className="w-4 h-4 text-[var(--bt-accent)]" />}
-                  </div>
-                  <div className="text-base font-semibold">Dark</div>
-                </button>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-[var(--bt-text-muted)] mb-2">
-                  Accent
-                </label>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  {ACCENT_KEYS.map((key) => {
-                    const palette = ACCENT_PALETTES[key];
-                    const active = accentColor === key;
-                    return (
-                      <button
-                        key={key}
-                        onClick={() => { setAccentColor(key); onPreviewAccent(key); }}
-                        className="px-2 py-2 rounded-[8px] border flex flex-col items-center gap-1.5 text-sm font-medium cursor-pointer transition-colors"
-                        style={{
-                          borderColor: active ? palette.swatch : 'var(--bt-border)',
-                          backgroundColor: active ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
-                        }}
-                      >
-                        <span className="w-4 h-4 rounded-full" style={{ backgroundColor: palette.swatch }} />
-                        <span>{palette.label}</span>
-                      </button>
-                    );
-                  })}
+              <div className="space-y-4">
+                <div>
+                  <span className="block text-sm font-medium text-[var(--bt-text-muted)] mb-2">
+                    Theme
+                  </span>
+                  <SegmentedControl
+                    ariaLabel="Theme"
+                    fullWidth
+                    size="md"
+                    value={theme}
+                    onChange={(next) => { setTheme(next); onPreviewTheme(next); }}
+                    options={[
+                      { value: 'light', label: 'Light', icon: <Sun className="w-4 h-4 shrink-0" aria-hidden="true" /> },
+                      { value: 'dark', label: 'Dark', icon: <Moon className="w-4 h-4 shrink-0" aria-hidden="true" /> },
+                    ]}
+                  />
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-sm font-medium text-[var(--bt-text-muted)] mb-2">
-                  Text size
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {TEXT_SIZE_OPTIONS.map((sz) => (
-                    <button
-                      key={sz}
-                      onClick={() => { setTextSize(sz); onPreviewTextSize(sz); }}
-                      className="py-2 rounded-[8px] border text-sm font-medium cursor-pointer transition-colors"
-                      style={{
-                        borderColor: textSize === sz ? 'var(--bt-accent)' : 'var(--bt-border)',
-                        backgroundColor: textSize === sz ? 'var(--bt-accent-soft)' : 'transparent',
-                        color: textSize === sz ? 'var(--bt-accent)' : 'var(--bt-text)',
-                      }}
-                    >
-                      {TEXT_SIZE_LABELS[sz]}
-                    </button>
-                  ))}
+                <div>
+                  <span className="block text-sm font-medium text-[var(--bt-text-muted)] mb-2">
+                    Accent · {ACCENT_PALETTES[accentColor].label}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2.5" role="radiogroup" aria-label="Accent color">
+                    {ACCENT_KEYS.map((key) => {
+                      const palette = ACCENT_PALETTES[key];
+                      const active = accentColor === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          aria-label={palette.label}
+                          title={palette.label}
+                          onClick={() => { setAccentColor(key); onPreviewAccent(key); }}
+                          className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-transform duration-150 hover:scale-105"
+                          style={{
+                            backgroundColor: palette.swatch,
+                            outline: active ? '2px solid var(--bt-text)' : '2px solid transparent',
+                            outlineOffset: '3px',
+                          }}
+                        >
+                          {active && <Check className="w-3.5 h-3.5 text-white stroke-[3]" aria-hidden="true" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block text-sm font-medium text-[var(--bt-text-muted)] mb-2">
+                    Text size
+                  </span>
+                  <SegmentedControl
+                    ariaLabel="Text size"
+                    fullWidth
+                    size="md"
+                    value={textSize}
+                    onChange={(sz) => { setTextSize(sz); onPreviewTextSize(sz); }}
+                    options={TEXT_SIZE_OPTIONS.map((sz) => ({ value: sz, label: TEXT_SIZE_LABELS[sz] }))}
+                  />
                 </div>
               </div>
             </div>

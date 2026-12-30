@@ -259,7 +259,7 @@ export function MarkdownPreview({
             type="button"
             onClick={() => onToggleCheckbox?.(lineIndex)}
             disabled={!onToggleCheckbox}
-            className="mt-0.5 w-4 h-4 rounded flex items-center justify-center shrink-0 border transition-all cursor-pointer disabled:cursor-default"
+            className="mt-0.5 w-4 h-4 rounded flex items-center justify-center shrink-0 border transition-[background-color,border-color,color] duration-150 cursor-pointer disabled:cursor-default"
             style={{
               borderColor: checked ? 'var(--bt-accent)' : 'var(--bt-border-strong)',
               backgroundColor: checked ? 'var(--bt-accent)' : 'var(--bt-bg)',

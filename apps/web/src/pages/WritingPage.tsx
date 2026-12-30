@@ -23,6 +23,7 @@ import {
 import { MarkdownPreview, toggleMarkdownCheckboxLine } from '../components/MarkdownPreview.js';
 import { PageHeader } from '../components/PageHeader.js';
 import { RichMarkdownEditor } from '../components/RichMarkdownEditor.js';
+import { SegmentedControl } from '../components/SegmentedControl.js';
 import { usePomodoro } from '../context/PomodoroContext.js';
 import { api } from '../lib/api.js';
 import { playMicroSound, primeAudio } from '../lib/sound.js';
@@ -248,115 +249,98 @@ export function WritingPage({
             className="w-full bg-transparent border-0 text-[1.75rem] font-bold tracking-tight outline-none text-[var(--bt-text)] min-w-0"
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-1.5">
-              {WRITING_STAGE_ORDER.map((st) => {
-                const active = stageDraft === st;
-                return (
-                  <button
-                    key={st}
-                    onClick={() => {
-                      setStageDraft(st);
+          <div className="space-y-4">
+            <SegmentedControl
+              ariaLabel="Draft stage"
+              value={stageDraft}
+              onChange={(st) => {
+                setStageDraft(st);
+                setDirty(true);
+                if (st === 'published') {
+                  if (data.settings.soundEnabled) playMicroSound('done');
+                  onCelebrate(linkedTrack?.color);
+                }
+              }}
+              options={WRITING_STAGE_ORDER.map((st) => ({
+                value: st,
+                label: WRITING_STAGE_LABELS[st],
+              }))}
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                {data.tracks.length > 0 && (
+                  <select
+                    value={trackDraft}
+                    onChange={(e) => {
+                      setTrackDraft(e.target.value);
                       setDirty(true);
-                      if (st === 'published') {
-                        if (data.settings.soundEnabled) playMicroSound('done');
-                        onCelebrate(linkedTrack?.color);
-                      }
                     }}
-                    className="px-2.5 py-1 rounded-[8px] text-sm font-semibold border transition-colors cursor-pointer"
-                    style={{
-                      borderColor: active ? 'var(--bt-accent)' : 'var(--bt-border)',
-                      backgroundColor: active ? 'var(--bt-accent-soft)' : 'transparent',
-                      color: active ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
-                    }}
+                    className="bt-input px-2.5 py-1 text-sm"
+                    aria-label="Track"
                   >
-                    {WRITING_STAGE_LABELS[st]}
+                    <option value="">No track</option>
+                    {data.tracks.map((t) => (
+                      <option key={t.id} value={t.id}>{t.name}</option>
+                    ))}
+                  </select>
+                )}
+
+                <label htmlFor="writing-target-input" className="text-[var(--bt-text-muted)]">Target</label>
+                {TARGET_PRESETS.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => {
+                      setTargetDraft(String(p));
+                      setDirty(true);
+                    }}
+                    className="bt-chip px-2 py-0.5 text-sm tabular-nums"
+                  >
+                    {p}
                   </button>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              {data.tracks.length > 0 && (
-                <select
-                  value={trackDraft}
+                ))}
+                <input
+                  id="writing-target-input"
+                  type="number"
+                  min={50}
+                  value={targetDraft}
                   onChange={(e) => {
-                    setTrackDraft(e.target.value);
+                    setTargetDraft(e.target.value);
                     setDirty(true);
                   }}
-                  className="bt-input px-2.5 py-1 text-sm"
-                  aria-label="Track"
-                >
-                  <option value="">No track</option>
-                  {data.tracks.map((t) => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
-                  ))}
-                </select>
-              )}
-
-              <span className="text-[var(--bt-text-muted)]">Target</span>
-              {TARGET_PRESETS.map((p) => (
-                <button
-                  key={p}
-                  onClick={() => {
-                    setTargetDraft(String(p));
-                    setDirty(true);
-                  }}
-                  className="bt-chip px-2 py-0.5 text-sm font-mono"
-                >
-                  {p}
-                </button>
-              ))}
-              <input
-                type="number"
-                min={50}
-                value={targetDraft}
-                onChange={(e) => {
-                  setTargetDraft(e.target.value);
-                  setDirty(true);
-                }}
-                className="bt-input w-20 px-2 py-0.5 text-sm font-mono text-right"
-              />
+                  className="bt-input w-20 px-2 py-0.5 text-sm tabular-nums text-right"
+                />
+              </div>
+              <span className="tabular-nums text-[var(--bt-text-muted)]">
+                {liveWords} / {targetNum} words ({pct}%) · ~{readMins} min read
+              </span>
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <div className="h-1.5 rounded-full bg-[var(--bt-surface-2)] overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all duration-300 bg-[var(--bt-accent)]"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
-            <div className="flex flex-wrap justify-between gap-2 text-sm font-mono text-[var(--bt-text-muted)]">
-              <span>{liveWords} / {targetNum} words ({pct}%)</span>
-              <span>~{readMins} min read</span>
-            </div>
+          <div className="h-[2px] rounded-full bg-[var(--bt-surface-2)] overflow-hidden">
+            <div
+              className="h-full rounded-full transition-[width] duration-300 bg-[var(--bt-accent)]"
+              style={{ width: `${pct}%` }}
+            />
           </div>
         </div>
 
         <div className="flex justify-end">
-          <div className="inline-flex p-0.5 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
-            {([
-              { id: 'write', label: 'Write', Icon: PenLine },
-              { id: 'split', label: 'Split', Icon: Columns2 },
-              { id: 'preview', label: 'Preview', Icon: Eye },
-            ] as const).map(({ id, label, Icon }) => (
-              <button
-                key={id}
-                onClick={() => setEditorMode(id)}
-                className="bt-btn px-2.5 py-1 text-sm rounded-[8px]"
-                style={{
-                  backgroundColor: editorMode === id ? 'var(--bt-surface)' : 'transparent',
-                  color: editorMode === id ? 'var(--bt-text)' : 'var(--bt-text-muted)',
-                }}
-              >
-                <Icon className="w-3.5 h-3.5" /> {label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            ariaLabel="Editor view mode"
+            mode="tablist"
+            value={editorMode}
+            onChange={setEditorMode}
+            options={[
+              { value: 'write', label: 'Write', icon: <PenLine className="w-3.5 h-3.5" aria-hidden="true" /> },
+              { value: 'split', label: 'Split', icon: <Columns2 className="w-3.5 h-3.5" aria-hidden="true" /> },
+              { value: 'preview', label: 'Preview', icon: <Eye className="w-3.5 h-3.5" aria-hidden="true" /> },
+            ]}
+          />
         </div>
 
-        <div className={`grid gap-4 min-h-[28rem] ${editorMode === 'split' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
+        <div className={`grid gap-4 min-h-[28rem] ${editorMode === 'split' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1 max-w-3xl mx-auto w-full'}`}>
           {(editorMode === 'write' || editorMode === 'split') && (
             <RichMarkdownEditor
               value={bodyDraft}
@@ -405,28 +389,16 @@ export function WritingPage({
           { value: `${data.summary.wordsLogged}w`, label: 'today' },
         ] : undefined}
         secondaryActions={drafts.length > 0 ? (
-          <div className="inline-flex p-0.5 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
-            <button
-              onClick={() => setListMode('board')}
-              className="bt-btn px-2.5 py-1.5 text-sm rounded-[8px]"
-              style={{
-                backgroundColor: listMode === 'board' ? 'var(--bt-surface)' : 'transparent',
-                color: listMode === 'board' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
-              }}
-            >
-              <LayoutGrid className="w-4 h-4" /> Board
-            </button>
-            <button
-              onClick={() => setListMode('table')}
-              className="bt-btn px-2.5 py-1.5 text-sm rounded-[8px]"
-              style={{
-                backgroundColor: listMode === 'table' ? 'var(--bt-surface)' : 'transparent',
-                color: listMode === 'table' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
-              }}
-            >
-              <List className="w-4 h-4" /> Table
-            </button>
-          </div>
+          <SegmentedControl
+            ariaLabel="Writing view layout"
+            mode="tablist"
+            value={listMode}
+            onChange={setListMode}
+            options={[
+              { value: 'board', label: 'Board', icon: <LayoutGrid className="w-4 h-4" aria-hidden="true" /> },
+              { value: 'table', label: 'Table', icon: <List className="w-4 h-4" aria-hidden="true" /> },
+            ]}
+          />
         ) : undefined}
         primaryAction={(
           <button
@@ -453,20 +425,21 @@ export function WritingPage({
           </button>
         </div>
       ) : listMode === 'board' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 items-start">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-start">
           {WRITING_STAGE_ORDER.map((stage) => {
             const stageDrafts = drafts.filter((d) => (d.writingStage ?? 'idea') === stage);
             return (
-              <div key={stage} className="bt-card p-3 space-y-2.5 min-w-0">
-                <div className="flex items-center justify-between px-1 gap-2">
+              <div key={stage} className="bg-[var(--bt-surface-2)] rounded-[12px] p-2.5 space-y-2.5 min-w-0">
+                <div className="flex items-center justify-between px-1.5 pt-0.5 gap-2">
                   <div className="flex items-center gap-2 text-sm font-semibold min-w-0">
                     <span
                       className="w-2 h-2 rounded-full shrink-0"
                       style={{ backgroundColor: stage === 'published' ? 'var(--bt-accent)' : 'var(--bt-border-strong)' }}
+                      aria-hidden="true"
                     />
                     <span className="truncate">{WRITING_STAGE_LABELS[stage]}</span>
                   </div>
-                  <span className="text-sm font-mono text-[var(--bt-text-muted)] shrink-0">{stageDrafts.length}</span>
+                  <span className="text-sm tabular-nums text-[var(--bt-text-muted)] shrink-0">{stageDrafts.length}</span>
                 </div>
 
                 <div className="space-y-2">
@@ -477,31 +450,32 @@ export function WritingPage({
                     return (
                       <div
                         key={d.id}
-                        className="bt-card-subtle p-3 space-y-2 hover:border-[var(--bt-border-strong)] transition-colors cursor-pointer min-w-0"
+                        className="bt-card bt-card-interactive p-3 space-y-2 cursor-pointer min-w-0"
                         onClick={() => openPiece(d)}
                       >
                         <div className="text-base font-medium leading-snug line-clamp-2 break-words">{d.title}</div>
                         {linkedTrack && (
                           <div className="inline-flex items-center gap-1.5 text-sm text-[var(--bt-text-muted)] max-w-full">
-                            <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: linkedTrack.color }} />
+                            <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: linkedTrack.color }} aria-hidden="true" />
                             <span className="truncate">{linkedTrack.name}</span>
                           </div>
                         )}
-                        <div className="h-1 rounded-full bg-[var(--bt-bg)] overflow-hidden">
+                        <div className="h-1 rounded-full bg-[var(--bt-surface-2)] overflow-hidden">
                           <div className="h-full rounded-full bg-[var(--bt-accent)]" style={{ width: `${pct}%` }} />
                         </div>
-                        <div className="flex flex-wrap items-center justify-between gap-1 text-sm font-mono text-[var(--bt-text-muted)]">
+                        <div className="flex flex-wrap items-center justify-between gap-1 text-sm tabular-nums text-[var(--bt-text-muted)]">
                           <span>{d.wordCount}/{target}w</span>
                           {stage !== 'published' && (
                             <button
+                              type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 void handleAdvanceStage(d, 1);
                               }}
-                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[8px] bg-[var(--bt-surface)] border border-[var(--bt-border)] hover:border-[var(--bt-accent)] hover:text-[var(--bt-accent)] cursor-pointer"
-                              title="Advance stage"
+                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[6px] hover:bg-[var(--bt-accent-soft)] hover:text-[var(--bt-accent)] cursor-pointer transition-colors duration-150"
+                              title={`Move ${d.title} to next stage`}
                             >
-                              Next <ArrowRight className="w-3 h-3" />
+                              Next <ArrowRight className="w-3 h-3" aria-hidden="true" />
                             </button>
                           )}
                         </div>
@@ -509,8 +483,9 @@ export function WritingPage({
                     );
                   })}
                   <button
+                    type="button"
                     onClick={() => void handleCreatePiece(stage)}
-                    className="w-full py-1.5 rounded-[8px] border border-dashed border-[var(--bt-border)] text-sm text-[var(--bt-text-muted)] hover:border-[var(--bt-border-strong)] hover:text-[var(--bt-text)] transition-colors cursor-pointer"
+                    className="w-full py-1.5 rounded-[8px] border border-dashed border-[var(--bt-border-strong)]/70 text-sm text-[var(--bt-text-muted)] hover:border-[var(--bt-border-strong)] hover:text-[var(--bt-text)] transition-[border-color,color] duration-150 cursor-pointer"
                   >
                     + Add {WRITING_STAGE_LABELS[stage]}
                   </button>
@@ -523,13 +498,14 @@ export function WritingPage({
         <section className="bt-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
+              <caption className="visually-hidden">Writing drafts pipeline</caption>
               <thead className="text-[var(--bt-text-muted)] border-b border-[var(--bt-border)] bg-[var(--bt-surface-2)]">
                 <tr>
-                  <th className="py-2.5 px-4 font-medium">Title</th>
-                  <th className="py-2.5 px-4 font-medium">Track</th>
-                  <th className="py-2.5 px-4 font-medium">Stage</th>
-                  <th className="py-2.5 px-4 font-medium">Words</th>
-                  <th className="py-2.5 px-4 font-medium text-right">Action</th>
+                  <th scope="col" className="py-2.5 px-4 font-medium">Title</th>
+                  <th scope="col" className="py-2.5 px-4 font-medium">Track</th>
+                  <th scope="col" className="py-2.5 px-4 font-medium">Stage</th>
+                  <th scope="col" className="py-2.5 px-4 font-medium">Words</th>
+                  <th scope="col" className="py-2.5 px-4 font-medium text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--bt-border)]">
@@ -540,33 +516,39 @@ export function WritingPage({
                     <tr
                       key={d.id}
                       onClick={() => openPiece(d)}
-                      className="hover:bg-[var(--bt-surface-2)]/60 cursor-pointer"
+                      className="hover:bg-[var(--bt-surface-2)]/60 cursor-pointer transition-colors duration-150"
                     >
-                      <td className="py-2.5 px-4 text-base font-medium">{d.title}</td>
-                      <td className="py-2.5 px-4 text-[var(--bt-text-muted)] whitespace-nowrap">
+                      <td className="py-3 px-4 text-base font-medium">{d.title}</td>
+                      <td className="py-3 px-4 text-[var(--bt-text-muted)] whitespace-nowrap">
                         {linkedTrack ? (
                           <span className="inline-flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: linkedTrack.color }} />
+                            <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: linkedTrack.color }} aria-hidden="true" />
                             {linkedTrack.name}
                           </span>
-                        ) : '—'}
+                        ) : 'None'}
                       </td>
-                      <td className="py-2.5 px-4">
-                        <span className="px-2 py-0.5 rounded-[8px] text-sm font-medium bg-[var(--bt-surface-2)] border border-[var(--bt-border)] text-[var(--bt-text-muted)]">
+                      <td className="py-3 px-4 whitespace-nowrap text-[var(--bt-text-muted)]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span
+                            className="w-1.5 h-1.5 rounded-full"
+                            style={{ backgroundColor: stage === 'published' ? 'var(--bt-accent)' : 'var(--bt-border-strong)' }}
+                            aria-hidden="true"
+                          />
                           {WRITING_STAGE_LABELS[stage]}
                         </span>
                       </td>
-                      <td className="py-2.5 px-4 font-mono tabular-nums whitespace-nowrap">{d.wordCount} / {d.wordTarget ?? 1000}</td>
-                      <td className="py-2.5 px-4 text-right">
+                      <td className="py-3 px-4 tabular-nums whitespace-nowrap">{d.wordCount} / {d.wordTarget ?? 1000}</td>
+                      <td className="py-3 px-4 text-right">
                         <button
+                          type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             void handleDeletePiece(d.id);
                           }}
-                          className="text-[var(--bt-text-muted)] hover:text-[var(--bt-danger)] cursor-pointer"
-                          aria-label="Delete draft"
+                          className="text-[var(--bt-text-muted)] hover:text-[var(--bt-danger)] cursor-pointer transition-colors duration-150"
+                          aria-label={`Delete ${d.title}`}
                         >
-                          <Trash2 className="w-4 h-4 inline" />
+                          <Trash2 className="w-4 h-4 inline" aria-hidden="true" />
                         </button>
                       </td>
                     </tr>

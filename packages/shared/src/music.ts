@@ -28,10 +28,31 @@ export const MusicPresetSchema = z.object({
 });
 export type MusicPreset = z.infer<typeof MusicPresetSchema>;
 
+export function normalizeMusicSourceUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return trimmed;
+
+  // Extract the first http(s) URL when users paste share-sheet text or iframe snippets
+  const embeddedMatch = /https?:\/\/[^\s"'<>]+/i.exec(trimmed);
+  if (embeddedMatch) {
+    return embeddedMatch[0].replace(/[.,);]+$/, '');
+  }
+
+  // Allow protocol-less URLs such as "music.youtube.com/playlist?list=..."
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+\//i.test(trimmed)) {
+    return `https://${trimmed.replace(/[.,);]+$/, '')}`;
+  }
+
+  return trimmed;
+}
+
 export const CreateMusicPresetSchema = z.object({
   name: z.string().trim().min(1).max(80),
   category: z.string().trim().min(1).max(40).default('Custom'),
-  sourceUrl: z.string().trim().url().max(1000),
+  sourceUrl: z.preprocess(
+    (v) => (typeof v === 'string' ? normalizeMusicSourceUrl(v) : v),
+    z.string().trim().url().max(1000),
+  ),
 });
 export type CreateMusicPresetInput = z.infer<typeof CreateMusicPresetSchema>;
 
@@ -144,17 +165,19 @@ export const CURATED_STUDY_STATIONS: CuratedStation[] = [
 export interface ParsedMusicSource {
   provider: MusicProvider;
   embedUrl: string;
+  sourceUrl: string;
   suggestedName: string;
 }
 
 /**
- * Safely parses a user-pasted Spotify, Apple Music, YouTube, SoundCloud, or direct stream URL
- * into its embeddable player URL. Rejects non-http(s) URLs.
+ * Safely parses a user-pasted Spotify, Apple Music, YouTube, YouTube Music, SoundCloud,
+ * or direct stream URL into its embeddable player URL. Rejects non-http(s) URLs.
  */
 export function parseMusicSourceUrl(rawUrl: string): ParsedMusicSource {
+  const normalized = normalizeMusicSourceUrl(rawUrl);
   let url: URL;
   try {
-    url = new URL(rawUrl.trim());
+    url = new URL(normalized);
   } catch {
     throw new Error('Invalid music URL. Paste a full https:// link.');
   }
@@ -175,6 +198,7 @@ export function parseMusicSourceUrl(rawUrl: string): ParsedMusicSource {
     return {
       provider: 'spotify',
       embedUrl: `https://open.spotify.com/embed/${kind}/${id}?utm_source=generator&theme=0`,
+      sourceUrl: url.toString(),
       suggestedName: `Spotify ${kind!.charAt(0).toUpperCase() + kind!.slice(1)}`,
     };
   }
@@ -184,37 +208,68 @@ export function parseMusicSourceUrl(rawUrl: string): ParsedMusicSource {
     return {
       provider: 'apple_music',
       embedUrl: `https://embed.music.apple.com${url.pathname}${url.search}`,
+      sourceUrl: url.toString(),
       suggestedName: 'Apple Music Playlist',
     };
   }
 
-  // YouTube / YouTube Music / youtu.be
+  // YouTube / YouTube Music / youtu.be / youtube-nocookie.com
   if (
     host === 'youtube.com' ||
     host === 'www.youtube.com' ||
     host === 'm.youtube.com' ||
     host === 'music.youtube.com' ||
-    host === 'youtu.be'
+    host === 'youtu.be' ||
+    host === 'youtube-nocookie.com' ||
+    host === 'www.youtube-nocookie.com'
   ) {
-    const listId = url.searchParams.get('list');
+    let listId = url.searchParams.get('list');
+    if (!listId) {
+      const browsePlaylist = /^\/browse\/VL([A-Za-z0-9_-]+)/i.exec(url.pathname);
+      if (browsePlaylist?.[1]) {
+        listId = browsePlaylist[1];
+      }
+    }
+    if (listId && /^VL(?:PL|OLAK|RD|UU|LL|FL)/i.test(listId)) {
+      listId = listId.slice(2);
+    }
+
+    if (listId && listId.toUpperCase() === 'LM') {
+      throw new Error(
+        'YouTube Music "Liked Music" (list=LM) is private and cannot be embedded. Share a public or unlisted playlist link instead.',
+      );
+    }
+
+    if (/^\/browse\/MPREb_[A-Za-z0-9_-]+/i.test(url.pathname)) {
+      throw new Error(
+        'YouTube Music album links (/browse/MPREb_...) need an active connection to resolve, or paste the playlist link (?list=OLAK5uy_...).',
+      );
+    }
+
     let videoId = url.searchParams.get('v');
     if (host === 'youtu.be') {
       const seg = url.pathname.split('/').filter(Boolean)[0];
       if (seg) videoId = seg;
     } else if (!videoId && url.pathname.startsWith('/embed/')) {
       const seg = url.pathname.split('/')[2];
-      if (seg) videoId = seg;
+      if (seg && seg.toLowerCase() !== 'videoseries') videoId = seg;
     } else if (!videoId && url.pathname.startsWith('/shorts/')) {
+      const seg = url.pathname.split('/')[2];
+      if (seg) videoId = seg;
+    } else if (!videoId && url.pathname.startsWith('/live/')) {
       const seg = url.pathname.split('/')[2];
       if (seg) videoId = seg;
     }
 
+    const isYtMusic = host === 'music.youtube.com';
+
     if (videoId && /^[A-Za-z0-9_-]{6,}$/.test(videoId)) {
-      const extra = listId ? `?list=${encodeURIComponent(listId)}` : '';
+      const extra = listId && /^[A-Za-z0-9_-]+$/.test(listId) ? `?list=${encodeURIComponent(listId)}` : '';
       return {
         provider: 'youtube',
         embedUrl: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}${extra}`,
-        suggestedName: listId ? 'YouTube Playlist' : 'YouTube Mix',
+        sourceUrl: url.toString(),
+        suggestedName: isYtMusic ? 'YouTube Music Playlist' : (listId ? 'YouTube Playlist' : 'YouTube Mix'),
       };
     }
 
@@ -222,7 +277,8 @@ export function parseMusicSourceUrl(rawUrl: string): ParsedMusicSource {
       return {
         provider: 'youtube',
         embedUrl: `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(listId)}`,
-        suggestedName: 'YouTube Playlist',
+        sourceUrl: url.toString(),
+        suggestedName: isYtMusic ? 'YouTube Music Playlist' : 'YouTube Playlist',
       };
     }
 
@@ -234,7 +290,8 @@ export function parseMusicSourceUrl(rawUrl: string): ParsedMusicSource {
     const encoded = encodeURIComponent(url.toString());
     return {
       provider: 'soundcloud',
-      embedUrl: `https://w.soundcloud.com/player/?url=${encoded}&color=%236366f1&auto_play=false&hide_related=true&show_comments=false&visual=false`,
+      embedUrl: `https://w.soundcloud.com/player/?url=${encoded}&color=%2310b981&auto_play=false&hide_related=true&show_comments=false&visual=false`,
+      sourceUrl: url.toString(),
       suggestedName: 'SoundCloud Track',
     };
   }
@@ -243,6 +300,7 @@ export function parseMusicSourceUrl(rawUrl: string): ParsedMusicSource {
   return {
     provider: 'direct_stream',
     embedUrl: url.toString(),
+    sourceUrl: url.toString(),
     suggestedName: host.replace(/^www\./, ''),
   };
 }

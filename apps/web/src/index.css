@@ -19,7 +19,7 @@
   font-size: 18px;
 }
 
-/* Light Mode — Warm Flat Surfaces with Emerald Accent */
+/* Light Mode: Warm Flat Surfaces with Emerald Accent */
 :root {
   color-scheme: light;
   --bt-bg: #FAFAF9;
@@ -39,10 +39,12 @@
   --bt-warn-soft: rgba(180, 83, 9, 0.11);
   --bt-danger: #DC2626;
   --bt-danger-soft: rgba(220, 38, 38, 0.10);
+  --bt-scrollbar-thumb: #78716C;
+  --bt-scrollbar-track: #F5F5F4;
   --bt-card-pad: 1.25rem;
 }
 
-/* Dark Mode — Deep Flat Surfaces with Emerald Accent */
+/* Dark Mode: Deep Flat Surfaces with Emerald Accent */
 html.dark {
   color-scheme: dark;
   --bt-bg: #0B0D10;
@@ -62,9 +64,11 @@ html.dark {
   --bt-warn-soft: rgba(245, 158, 11, 0.14);
   --bt-danger: #EF4444;
   --bt-danger-soft: rgba(239, 68, 68, 0.14);
+  --bt-scrollbar-thumb: #52525B;
+  --bt-scrollbar-track: #12141A;
 }
 
-/* Optional Accent Palettes — override ONLY accent and on-accent (emerald uses defaults) */
+/* Optional Accent Palettes: override ONLY accent and on-accent (emerald uses defaults) */
 :root[data-accent="indigo"] { --bt-accent: #4338CA; --bt-on-accent: #FFFFFF; }
 html.dark[data-accent="indigo"] { --bt-accent: #818CF8; --bt-on-accent: #1E1B4B; }
 
@@ -97,6 +101,12 @@ html.dark[data-accent="graphite"] { --bt-accent: #D4D4D8; --bt-on-accent: #18181
   padding: 0.8rem;
 }
 
+html {
+  accent-color: var(--bt-accent);
+  scrollbar-color: var(--bt-scrollbar-thumb) var(--bt-scrollbar-track);
+  scrollbar-width: thin;
+}
+
 html,
 body,
 #root {
@@ -105,12 +115,58 @@ body,
   color: var(--bt-text);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  transition: background-color 180ms ease, color 150ms ease;
 }
 
 body {
   font-size: 1rem;
   line-height: 1.5;
+}
+
+/* Accessible focus indicators */
+:where(a:any-link, button, input, select, textarea, summary, [role="button"], [role="tab"], [role="radio"]):focus-visible {
+  outline: 2px solid var(--bt-accent);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .bt-card,
+  .bt-card-subtle,
+  .bt-input,
+  .bt-btn,
+  .bt-segmented,
+  dialog.bt-dialog {
+    border: 1px solid CanvasText;
+  }
+  :where(a:any-link, button, input, select, textarea):focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* Visually hidden utility (opts out on focus for skip links) */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.bt-skip-link:focus-visible {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.5rem 0.875rem;
+  border-radius: 8px;
+  background-color: var(--bt-accent);
+  color: var(--bt-on-accent);
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-decoration: none;
 }
 
 .bt-app-bg {
@@ -121,7 +177,7 @@ body {
   background-color: var(--bt-surface);
   border: 1px solid var(--bt-border);
   border-radius: 12px;
-  transition: border-color 150ms ease, background-color 180ms ease;
+  transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .bt-card-interactive:hover {
@@ -132,11 +188,15 @@ body {
   background-color: var(--bt-surface-2);
   border: 1px solid var(--bt-border);
   border-radius: 12px;
-  transition: border-color 150ms ease, background-color 180ms ease;
+  transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .bt-glass {
   background-color: var(--bt-surface);
+}
+
+.bt-divider-list > :not(:last-child) {
+  border-bottom: 1px solid var(--bt-border);
 }
 
 .bt-input {
@@ -144,16 +204,21 @@ body {
   border: 1px solid var(--bt-border);
   color: var(--bt-text);
   border-radius: 8px;
-  outline: none;
-  transition: border-color 140ms ease, background-color 180ms ease;
+  transition: border-color 140ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.bt-input:hover:not(:focus) {
+.bt-input:hover:not(:focus):not(:disabled) {
   border-color: var(--bt-border-strong);
 }
 
 .bt-input:focus {
   border-color: var(--bt-accent);
+  outline: none;
+}
+
+.bt-input:focus-visible {
+  outline: 2px solid var(--bt-accent);
+  outline-offset: 1px;
 }
 
 .bt-btn {
@@ -163,7 +228,7 @@ body {
   gap: 0.4rem;
   border-radius: 8px;
   font-weight: 600;
-  transition: background-color 140ms ease, border-color 140ms ease, opacity 120ms ease;
+  transition: background-color 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
 }
 
@@ -202,13 +267,77 @@ body {
   background-color: var(--bt-surface-2);
   color: var(--bt-text-muted);
   font-weight: 600;
-  transition: border-color 130ms ease, color 130ms ease, background-color 130ms ease;
+  transition: border-color 130ms cubic-bezier(0.22, 1, 0.36, 1), color 130ms cubic-bezier(0.22, 1, 0.36, 1), background-color 130ms cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
 }
 
-.bt-chip:hover {
+.bt-chip:hover:not(:disabled) {
   border-color: var(--bt-border-strong);
   color: var(--bt-text);
+}
+
+.bt-segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background-color: var(--bt-surface-2);
+  border: 1px solid var(--bt-border);
+}
+
+.bt-segmented-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  color: var(--bt-text-muted);
+  background-color: transparent;
+  cursor: pointer;
+  transition: background-color 140ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bt-segmented-item:hover:not(:disabled):not([data-active="true"]) {
+  color: var(--bt-text);
+}
+
+.bt-segmented-item[data-active="true"] {
+  background-color: var(--bt-surface);
+  color: var(--bt-text);
+  border-color: var(--bt-border);
+}
+
+/* Native top-layer <dialog> styling */
+dialog.bt-dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--bt-border-strong);
+  border-radius: 12px;
+  background-color: var(--bt-surface);
+  color: var(--bt-text);
+  max-height: 90dvh;
+  width: min(var(--bt-dialog-max-w, 34rem), calc(100vw - 2rem));
+  overflow: hidden;
+}
+
+dialog.bt-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  animation: bt-page-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+dialog.bt-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.bt-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.58);
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .bt-kbd {
@@ -216,7 +345,7 @@ body {
   font-size: 0.875rem;
   line-height: 1;
   padding: 0.15rem 0.4rem;
-  border-radius: 8px;
+  border-radius: 6px;
   background-color: var(--bt-surface-2);
   border: 1px solid var(--bt-border);
   color: var(--bt-text-muted);
@@ -230,7 +359,7 @@ body {
 @keyframes bt-page-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(5px);
   }
   to {
     opacity: 1;
@@ -239,17 +368,17 @@ body {
 }
 
 .bt-page-in {
-  animation: bt-page-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bt-page-in 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes bt-pop {
   0% { transform: scale(1); }
-  45% { transform: scale(1.04); }
+  45% { transform: scale(1.03); }
   100% { transform: scale(1); }
 }
 
 .bt-pop {
-  animation: bt-pop 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: bt-pop 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @keyframes bt-spark {
@@ -269,7 +398,7 @@ body {
 
 @keyframes bt-pulse-dot {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
+  50% { opacity: 0.45; }
 }
 
 .bt-pulse-dot {
@@ -280,23 +409,34 @@ body {
   .bt-page-in,
   .bt-pop,
   .bt-spark,
-  .bt-pulse-dot {
+  .bt-pulse-dot,
+  dialog.bt-dialog[open] {
     animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
   }
 }
 
-/* Custom scrollbars */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--bt-border-strong);
-  border-radius: 8px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--bt-text-muted);
+/* Legacy scrollbar fallback for engines without scrollbar-color */
+@supports not (scrollbar-color: auto) {
+  html {
+    scrollbar-width: auto;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--bt-scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--bt-scrollbar-thumb);
+    border-radius: 8px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--bt-text-muted);
+  }
 }

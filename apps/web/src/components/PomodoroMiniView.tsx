@@ -222,7 +222,7 @@ export function PomodoroMiniView({
               strokeLinecap="round"
               strokeDasharray={c}
               strokeDashoffset={isActive ? dashOffset : c * 0.25}
-              className="transition-all duration-300"
+              className="transition-[stroke-dashoffset,stroke] duration-300"
             />
           </svg>
           {state.mode === 'break' ? (

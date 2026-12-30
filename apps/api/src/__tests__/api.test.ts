@@ -532,6 +532,32 @@ describe('BrainTrust API integration', () => {
     const delRes = await app.request(`/api/music/presets/${spotify.id}`, { method: 'DELETE' });
     expect(delRes.status).toBe(200);
 
+    const ytBrowseRes = await app.request('/api/music/presets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'YT Music Browse',
+        category: 'Study',
+        sourceUrl: 'music.youtube.com/browse/VLRDCLAK5uy_kmPRjHDECIcuVwnKsx2Ng7fyNgFKWNJFs',
+      }),
+    });
+    expect(ytBrowseRes.status).toBe(201);
+    const ytBrowse = (await ytBrowseRes.json()) as MusicPreset;
+    expect(ytBrowse.provider).toBe('youtube');
+    expect(ytBrowse.sourceUrl).toBe('https://music.youtube.com/browse/VLRDCLAK5uy_kmPRjHDECIcuVwnKsx2Ng7fyNgFKWNJFs');
+    expect(ytBrowse.embedUrl).toBe('https://www.youtube-nocookie.com/embed/videoseries?list=RDCLAK5uy_kmPRjHDECIcuVwnKsx2Ng7fyNgFKWNJFs');
+
+    const ytPrivateRes = await app.request('/api/music/presets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Liked',
+        category: 'Study',
+        sourceUrl: 'https://music.youtube.com/playlist?list=LM',
+      }),
+    });
+    expect(ytPrivateRes.status).toBe(400);
+
     const musicDir = join(tempDir, 'music');
     mkdirSync(join(musicDir, 'Ambient'), { recursive: true });
     const fakeMp3 = Buffer.from('0123456789ABCDEF0123456789ABCDEF');
