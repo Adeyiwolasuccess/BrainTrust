@@ -14,6 +14,7 @@ import type {
   NoteGraphResponse,
   NoteWithBacklinks,
   QuickCaptureResponse,
+  ResetWorkspaceResponse,
   SavedSearch,
   TodayResponse,
   UpdateNoteResponse,
@@ -41,8 +42,9 @@ describe('BrainTrust API integration', () => {
     seedIfEmpty(db);
     const repo = new BrainTrustRepository(db);
     const vaultDir = join(tempDir, 'vault');
+    const backupDir = join(tempDir, 'backups');
     vaultController = new VaultSyncController(repo, vaultDir);
-    app = createApp(repo, { vaultExportDir: vaultDir, vaultController });
+    app = createApp(repo, { vaultExportDir: vaultDir, vaultController, backupDir });
   });
 
   afterEach(() => {
@@ -562,5 +564,80 @@ describe('BrainTrust API integration', () => {
 
     const traversalRes = await app.request(`/api/music/file?path=${encodeURIComponent('../secret.mp3')}`);
     expect(traversalRes.status).toBe(404);
+  });
+
+  it('backs up JSON and resets the workspace to an empty fresh-start state', async () => {
+    const onboardRes = await app.request('/api/onboarding/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ displayName: 'Alex', templateId: 'student', replaceStarterData: true }),
+    });
+    expect(onboardRes.status).toBe(200);
+
+    const noteRes = await app.request('/api/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Complexity Note',
+        type: 'study_note',
+        body: 'Links to [[Big O]].\n\nQ: What is O(1)?\nA: Constant time',
+      }),
+    });
+    expect(noteRes.status).toBe(201);
+
+    const searchRes = await app.request('/api/saved-searches', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Complexity', query: 'Constant' }),
+    });
+    expect(searchRes.status).toBe(201);
+
+    const presetRes = await app.request('/api/music/presets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Deep Focus',
+        category: 'Lo-Fi',
+        sourceUrl: 'https://open.spotify.com/playlist/37i9dQZF1DX8Uebhn9wzrS',
+      }),
+    });
+    expect(presetRes.status).toBe(201);
+
+    const resetRes = await app.request('/api/workspace/reset', { method: 'POST' });
+    expect(resetRes.status).toBe(200);
+    const resetData = (await resetRes.json()) as ResetWorkspaceResponse;
+    expect(resetData.ok).toBe(true);
+    expect(typeof resetData.backupPath).toBe('string');
+    expect(existsSync(resetData.backupPath!)).toBe(true);
+
+    const backup = JSON.parse(readFileSync(resetData.backupPath!, 'utf8')) as {
+      settings: { displayName: string };
+      tracks: unknown[];
+      notes: unknown[];
+      flashcards: unknown[];
+      savedSearches: unknown[];
+      musicPresets: unknown[];
+    };
+    expect(backup.settings.displayName).toBe('Alex');
+    expect(backup.tracks.length).toBeGreaterThan(0);
+    expect(backup.notes.length).toBeGreaterThan(0);
+    expect(backup.flashcards.length).toBe(1);
+    expect(backup.savedSearches.length).toBe(1);
+    expect(backup.musicPresets.length).toBe(1);
+
+    expect((await (await app.request('/api/notes')).json()) as Note[]).toEqual([]);
+    expect((await (await app.request('/api/flashcards')).json()) as Flashcard[]).toEqual([]);
+    expect((await (await app.request('/api/saved-searches')).json()) as SavedSearch[]).toEqual([]);
+    expect((await (await app.request('/api/music/presets')).json()) as MusicPreset[]).toEqual([]);
+    expect((await (await app.request('/api/notes?q=Constant')).json()) as Note[]).toEqual([]);
+
+    const todayRes = await app.request('/api/today?date=2026-01-12');
+    expect(todayRes.status).toBe(200);
+    const today = (await todayRes.json()) as TodayResponse;
+    expect(today.settings.displayName).toBe('');
+    expect(today.settings.onboardingCompleted).toBe(false);
+    expect(today.tracks).toEqual([]);
+    expect(today.goals).toEqual([]);
+    expect(today.commitments).toEqual([]);
   });
 });

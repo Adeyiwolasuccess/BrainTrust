@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { extname, resolve, sep } from 'node:path';
+import { dirname, extname, resolve, sep } from 'node:path';
 import { serve, type ServerType } from '@hono/node-server';
 import { createApp } from './app.js';
 import { openDatabase } from './db/connection.js';
@@ -79,11 +79,12 @@ function attachStaticWebHandler(app: ReturnType<typeof createApp>, webDistDir: s
 
 export function createBrainTrustAppWithStatic(
   repo: BrainTrustRepository,
-  options: { vaultExportDir: string; webDistDir?: string; vaultController?: VaultSyncController },
+  options: { vaultExportDir: string; webDistDir?: string; vaultController?: VaultSyncController; backupDir?: string },
 ) {
   const app = createApp(repo, {
     vaultExportDir: options.vaultExportDir,
     vaultController: options.vaultController,
+    backupDir: options.backupDir,
   });
   if (options.webDistDir) {
     attachStaticWebHandler(app, options.webDistDir);
@@ -128,6 +129,7 @@ export async function startBrainTrustServer(
     vaultExportDir: options.vaultExportDir,
     webDistDir: options.webDistDir,
     vaultController,
+    backupDir: options.dbPath === ':memory:' ? undefined : resolve(dirname(options.dbPath), 'backups'),
   });
 
   let bound: { server: ServerType; port: number };

@@ -44,6 +44,7 @@ async function parseJson<S extends ZodTypeAny>(c: Context, schema: S): Promise<z
 export interface CreateAppOptions {
   vaultExportDir?: string;
   vaultController?: VaultSyncController;
+  backupDir?: string;
 }
 
 export function createApp(repo: BrainTrustRepository, options: CreateAppOptions = {}): Hono {
@@ -90,6 +91,18 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
   app.post('/api/onboarding/apply', async (c) => {
     const input = await parseJson(c, ApplyOnboardingSchema);
     return c.json(repo.applyOnboarding(input));
+  });
+  app.post('/api/workspace/reset', (c) => {
+    options.vaultController?.reconfigure('', false);
+    let backupPath: string | null = null;
+    if (options.backupDir) {
+      mkdirSync(options.backupDir, { recursive: true });
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      backupPath = resolve(options.backupDir, `braintrust-backup-${stamp}.json`);
+      writeFileSync(backupPath, JSON.stringify(repo.exportJson(), null, 2), 'utf8');
+    }
+    const settings = repo.resetWorkspace();
+    return c.json({ ok: true, backupPath, settings });
   });
 
   // ---- Tracks ----

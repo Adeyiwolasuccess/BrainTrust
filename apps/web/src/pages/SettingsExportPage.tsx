@@ -23,6 +23,7 @@ import {
   Plus,
   Power,
   RefreshCw,
+  RotateCcw,
   Save,
   Sparkles,
   Sun,
@@ -80,6 +81,8 @@ export function SettingsExportPage({
     enabled: false,
   });
   const [zoomFactor, setZoomFactor] = useState<number>(1.0);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   const desktop = getDesktopBridge();
 
@@ -197,6 +200,30 @@ export function SettingsExportPage({
       onToast(`Exported ${res.fileCount} Markdown files.`);
     } finally {
       setExportingVault(false);
+    }
+  };
+
+  const handleResetWorkspace = async () => {
+    setResetting(true);
+    try {
+      const res = await api.resetWorkspace();
+      try {
+        localStorage.removeItem('braintrust_pomodoro_v1');
+        localStorage.removeItem('braintrust_theme');
+        localStorage.removeItem('braintrust_accent');
+        localStorage.removeItem('braintrust_density');
+        localStorage.removeItem('braintrust_text_size');
+        sessionStorage.setItem(
+          'braintrust_reset_toast',
+          res.backupPath ? 'Workspace reset — JSON backup saved.' : 'Workspace reset.',
+        );
+      } catch {
+        // ignore storage errors
+      }
+      window.location.reload();
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'Failed to reset workspace.');
+      setResetting(false);
     }
   };
 
@@ -636,6 +663,56 @@ export function SettingsExportPage({
           </div>
         </section>
       )}
+
+      {/* Workspace Data */}
+      <section className="bt-card p-5 space-y-4">
+        <h2 className="text-lg font-semibold">Workspace Data</h2>
+
+        {!confirmResetOpen ? (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-sm text-[var(--bt-text-muted)]">
+              Saves an automatic JSON backup, clears all tracks, commitments, sessions, and notes, and reopens the Setup Wizard.
+            </p>
+            <button
+              onClick={() => setConfirmResetOpen(true)}
+              className="bt-btn bt-btn-ghost px-3.5 py-2 text-sm shrink-0"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Reset Workspace
+            </button>
+          </div>
+        ) : (
+          <div className="bt-card-subtle p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="text-base font-medium">Reset this workspace to blank?</div>
+              <p className="text-sm text-[var(--bt-text-muted)]">
+                A JSON backup will be saved to your data backups folder before clearing everything.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={() => setConfirmResetOpen(false)}
+                disabled={resetting}
+                className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => void handleResetWorkspace()}
+                disabled={resetting}
+                className="bt-btn px-3.5 py-1.5 text-sm border"
+                style={{
+                  borderColor: 'var(--bt-danger)',
+                  backgroundColor: 'var(--bt-danger-soft)',
+                  color: 'var(--bt-danger)',
+                }}
+              >
+                {resetting ? 'Resetting...' : 'Confirm Reset'}
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

@@ -857,3 +857,9 @@ export interface CompleteFocusSessionResponse {
   dailyNote: Note;
   creditedCheckIn: CheckIn | null;
 }
+
+export interface ResetWorkspaceResponse {
+  ok: boolean;
+  backupPath: string | null;
+  settings: Settings;
+}

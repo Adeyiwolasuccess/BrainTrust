@@ -632,16 +632,39 @@ export function App() {
     return () => window.clearTimeout(t);
   }, [toast]);
 
+  useEffect(() => {
+    try {
+      const savedToast = sessionStorage.getItem('braintrust_reset_toast');
+      if (savedToast) {
+        sessionStorage.removeItem('braintrust_reset_toast');
+        showToast(savedToast);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [showToast]);
+
   const refresh = useCallback(async () => {
     try {
       const res = await api.getToday();
       setData(res);
       setError(null);
+      const isFreshWorkspace = !res.settings.onboardingCompleted && res.tracks.length === 0;
+      if (isFreshWorkspace) {
+        try {
+          localStorage.removeItem('braintrust_pomodoro_v1');
+          localStorage.removeItem('braintrust_theme');
+        } catch {
+          // ignore storage errors
+        }
+      }
       let savedLocal: string | null = null;
-      try {
-        savedLocal = localStorage.getItem('braintrust_theme');
-      } catch {
-        // ignore
+      if (!isFreshWorkspace) {
+        try {
+          savedLocal = localStorage.getItem('braintrust_theme');
+        } catch {
+          // ignore
+        }
       }
       const resolvedTheme: Theme = savedLocal === 'light' || savedLocal === 'dark'
         ? savedLocal

@@ -23,6 +23,7 @@ import type {
   NoteWithBacklinks,
   QuickCaptureInput,
   QuickCaptureResponse,
+  ResetWorkspaceResponse,
   ReviewFlashcardInput,
   SaveIntentionsInput,
   SaveWeeklyReflectionInput,
@@ -79,6 +80,8 @@ export const api = {
     request<Settings>('/api/settings', { method: 'PATCH', body: JSON.stringify(input) }),
   applyOnboarding: (input: ApplyOnboardingInput) =>
     request<ApplyOnboardingResponse>('/api/onboarding/apply', { method: 'POST', body: JSON.stringify(input) }),
+  resetWorkspace: () =>
+    request<ResetWorkspaceResponse>('/api/workspace/reset', { method: 'POST' }),
 
   listTracks: (includeArchived = false) =>
     request<Track[]>(`/api/tracks${includeArchived ? '?includeArchived=true' : ''}`),

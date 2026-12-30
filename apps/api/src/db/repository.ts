@@ -1826,8 +1826,45 @@ export class BrainTrustRepository {
     });
   }
 
+  resetWorkspace(): Settings {
+    return this.runInTransaction(() => {
+      this.db.prepare('DELETE FROM flashcards').run();
+      this.db.prepare('DELETE FROM note_links').run();
+      this.db.prepare('DELETE FROM notes').run();
+      this.db.exec("INSERT INTO notes_fts(notes_fts) VALUES('rebuild');");
+      this.db.prepare('DELETE FROM saved_searches').run();
+      this.db.prepare('DELETE FROM daily_intentions').run();
+      this.db.prepare('DELETE FROM focus_sessions').run();
+      this.db.prepare('DELETE FROM check_ins').run();
+      this.db.prepare('DELETE FROM commitments').run();
+      this.db.prepare('DELETE FROM goals').run();
+      this.db.prepare('DELETE FROM tracks').run();
+      this.db.prepare('DELETE FROM music_presets').run();
+
+      return this.updateSettings({
+        dayRolloverHour: 3,
+        theme: 'dark',
+        displayName: '',
+        accentColor: 'emerald',
+        uiDensity: 'comfortable',
+        textSize: 'default',
+        defaultPomodoroPreset: '25/5',
+        customFocusMinutes: 45,
+        customBreakMinutes: 10,
+        soundEnabled: true,
+        vaultSyncDir: '',
+        autoVaultSync: false,
+        onboardingCompleted: false,
+        musicDir: '',
+      });
+    });
+  }
+
   // ---- Exports ----
   exportJson(): Record<string, unknown> {
+    const dailyIntentionRows = this.db
+      .prepare('SELECT * FROM daily_intentions ORDER BY logical_date DESC, position ASC')
+      .all() as Array<Record<string, unknown>>;
     return {
       exportedAt: new Date().toISOString(),
       app: 'BrainTrust',
@@ -1839,6 +1876,10 @@ export class BrainTrustRepository {
       checkIns: this.listCheckIns(),
       focusSessions: this.listFocusSessions(),
       notes: this.listNotes(),
+      dailyIntentions: dailyIntentionRows.map((raw) => toPlainRow<Record<string, unknown>>(raw)),
+      savedSearches: this.listSavedSearches(),
+      flashcards: this.listFlashcards(),
+      musicPresets: this.listMusicPresets(),
     };
   }
 
