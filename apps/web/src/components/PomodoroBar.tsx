@@ -51,12 +51,12 @@ export function PomodoroBar({
         />
         <Timer className="w-4 h-4 text-[var(--bt-text-muted)]" />
         <span
-          className="font-mono text-[14px] font-bold tabular-nums"
+          className="font-mono text-base font-bold tabular-nums"
           style={{ color: isOvertime && state.mode === 'focus' ? 'var(--bt-warn)' : 'var(--bt-text)' }}
         >
           {timeText}
         </span>
-        <span className="hidden sm:inline text-[12px] text-[var(--bt-text-muted)] max-w-[160px] truncate">
+        <span className="hidden sm:inline text-sm text-[var(--bt-text-muted)] max-w-[160px] truncate">
           {state.mode === 'break' ? 'Break' : (state.intention || track?.name || 'Focus')}
         </span>
       </button>

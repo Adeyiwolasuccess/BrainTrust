@@ -8,7 +8,7 @@ BrainTrust uses a **Reviewer-First Delegation Model**: the user owns product dir
 
 | Tier | Mode | User (Reviewer / Product Owner) | AI (Architect & Builder) |
 | :--- | :--- | :--- | :--- |
-| **1. Human-Owned** | User decides; AI critiques | 2027 goals, scope discipline, daily UX feel, privacy & sharing stance | Stress-test ideas, surface tradeoffs, flag scope creep |
+| **1. Human-Owned** | User decides; AI critiques | Goals, scope discipline, daily UX feel, privacy & sharing stance | Stress-test ideas, surface tradeoffs, flag scope creep |
 | **2. Co-Designed** | User sets invariants; AI proposes | Core mental model, day-rollover rules, schema & export invariants | Data model drafts, architecture options, spike prototypes |
 | **3. AI-Built, Human-Gated** | AI builds inside spec; user reviews | Review schema changes, accountability math, vault sync behavior, export formats, future auth | Domain logic, SQLite migrations, Pomodoro-to-CheckIn wiring, Electron IPC, tests |
 | **4. AI-Delegated** | AI executes behind automated checks | Approve quality bar (`typecheck`, `test`, `build`, desktop smoke test) | UI components, CRUD plumbing, synthetic/seed data, docs, refactors, launch video pipeline |
@@ -17,7 +17,7 @@ BrainTrust uses a **Reviewer-First Delegation Model**: the user owns product dir
 
 ## What the User Always Reviews
 
-1. **Schema & export changes** — Your 2027 data lives in SQLite and exports cleanly to JSON, Pandas-ready CSV, and Obsidian-compatible Markdown (two-way vault sync).
+1. **Schema & export changes** — Your data lives in SQLite and exports cleanly to JSON, analytics-ready CSV, and Markdown (two-way folder sync).
 2. **Accountability logic** — Streak rules, grace days, rest days, Floor vs. Target evaluation, day-rollover hour (`3:00 AM` default), positive Writing word-delta crediting, and weekly track balance math.
 3. **Daily feel** — Click-through testing in the real web and Windows desktop app (capture friction, Pomodoro & Mini Timer flow, White/Dark readability).
 4. **Future privacy/sharing boundaries** — Whenever multi-user or cloud sync is added in Phase 4.

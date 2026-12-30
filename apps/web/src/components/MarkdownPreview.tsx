@@ -40,7 +40,7 @@ export function MarkdownPreview({
               key={key}
               type="button"
               onClick={() => onWikilinkClick(target)}
-              className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md text-[0.88em] font-medium bg-[var(--bt-accent-soft)] text-[var(--bt-accent)] hover:underline cursor-pointer"
+              className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md text-[0.95em] font-medium bg-[var(--bt-accent-soft)] text-[var(--bt-accent)] hover:underline cursor-pointer"
             >
               {label}
             </button>
@@ -49,7 +49,7 @@ export function MarkdownPreview({
         return (
           <span
             key={key}
-            className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md text-[0.88em] font-medium bg-[var(--bt-accent-soft)] text-[var(--bt-accent)]"
+            className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md text-[0.95em] font-medium bg-[var(--bt-accent-soft)] text-[var(--bt-accent)]"
           >
             {label}
           </span>
@@ -65,7 +65,7 @@ export function MarkdownPreview({
         return (
           <code
             key={key}
-            className="font-mono text-[0.88em] px-1.5 py-0.5 rounded bg-[var(--bt-surface-2)] border border-[var(--bt-border)] text-[var(--bt-text)]"
+            className="font-mono text-[0.95em] px-1.5 py-0.5 rounded bg-[var(--bt-surface-2)] border border-[var(--bt-border)] text-[var(--bt-text)]"
           >
             {part.slice(1, -1)}
           </code>
@@ -104,7 +104,7 @@ export function MarkdownPreview({
       elements.push(
         <pre
           key={`code-${start}`}
-          className="font-mono text-xs p-3 rounded-lg bg-[var(--bt-surface-2)] border border-[var(--bt-border)] overflow-x-auto leading-relaxed"
+          className="font-mono text-sm p-3 rounded-lg bg-[var(--bt-surface-2)] border border-[var(--bt-border)] overflow-x-auto leading-relaxed"
         >
           <code>{codeLines.join('\n')}</code>
         </pre>,
@@ -126,7 +126,7 @@ export function MarkdownPreview({
       }
       elements.push(
         <div key={`tbl-${start}`} className="overflow-x-auto rounded-lg border border-[var(--bt-border)] my-1.5">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="bg-[var(--bt-surface-2)] border-b border-[var(--bt-border)]">
                 {headers.map((h, hi) => (
@@ -220,12 +220,12 @@ export function MarkdownPreview({
             borderLeftColor: style.color,
           }}
         >
-          <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: style.color }}>
+          <div className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: style.color }}>
             <CalloutIcon className="w-3.5 h-3.5" />
             <span>{title}</span>
           </div>
           {bodyLines.map((bLine, bi) => (
-            <p key={bi} className="text-[var(--bt-text)]/90 leading-relaxed text-[0.92em]">
+            <p key={bi} className="text-[var(--bt-text)]/90 leading-relaxed text-[0.95em]">
               {renderInline(bLine, `co-${start}-${bi}`)}
             </p>
           ))}
@@ -299,7 +299,7 @@ export function MarkdownPreview({
   }
 
   return (
-    <div className={`space-y-2 ${compact ? 'text-xs' : 'text-sm'}`}>
+    <div className={`space-y-2 ${compact ? 'text-sm' : 'text-sm'}`}>
       {elements.length > 0 ? elements : (
         <p className="text-[var(--bt-text-faint)] italic">Nothing here yet — start typing in Write mode.</p>
       )}

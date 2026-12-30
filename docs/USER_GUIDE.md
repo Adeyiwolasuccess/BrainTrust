@@ -6,7 +6,7 @@ This guide covers every screen, workflow, shortcut, accountability rule, and exp
 
 ## 1. Core Mental Model & Daily Loop
 
-BrainTrust is designed to keep four demanding 2027 tracks moving forward **without burnout or all-or-nothing guilt**:
+BrainTrust is designed to keep your personal tracks moving forward **without burnout or all-or-nothing guilt**:
 
 1. **Start on Today (`1`)** — Check your logical date (3:00 AM rollover), lock in your **Top 3 Launchpad** intentions, and review scheduled habits and weekly quotas.
 2. **Execute in Focus Timer (`2`) or Mini Window (`Ctrl+Shift+P`)** — Launch a Pomodoro directly from any Top 3 item or commitment, pick an offline soundscape (`Brown Noise`, `Soft Rain`, `Warm Drone`), ride **Flow Overtime** when deep work clicks, and park stray distractions straight into Today's Daily Note.
@@ -35,7 +35,7 @@ Every numeric commitment (`minutes`, `words`, or `sessions`) has a **Target** (`
 
 - **Metric `>= targetValue`** → **`done`** (Target Met)
 - **Metric `>= floorValue`** (or any positive value **`> 0`** below target) → **`partial`** (Floor Kept)
-- Both **`done`** and **`partial`** preserve your scheduled streak — during CS crunch weeks, doing a 15-minute Data Science floor keeps momentum intact instead of breaking your chain.
+- Both **`done`** and **`partial`** preserve your scheduled streak — during heavy workload weeks, keeping a smaller floor keeps momentum intact instead of breaking your chain.
 
 ### Scheduled Habits vs. Flexible Weekly Quotas
 
@@ -63,7 +63,7 @@ Your daily launchpad organized for fast, low-friction check-ins:
   - Quick-log metric chips (`+` increments for minutes/words/sessions) and 1-click status toggles (`Done`, `Partial`, `Skip`, `Rest`).
   - **Floor vs. Target progress bar** showing where your floor sits relative to your full target.
   - **Friction Tags**: On `Skipped` or `Partial` check-ins, record *why* using one of 6 tags:
-    - `CS crunch` (`cs_crunch`)
+    - `Heavy workload` (internal key `cs_crunch`)
     - `Too tired` (`too_tired`)
     - `Unclear next step` (`unclear_next_step`)
     - `Distracted` (`distracted`)
@@ -81,7 +81,7 @@ Your daily launchpad organized for fast, low-friction check-ins:
 
 ### Screen `2` — Focus Timer (Pomodoro Focus Studio)
 
-Built for sustained CS debugging, Data Science modeling, and writing blocks:
+Built for sustained deep work, study, and writing blocks:
 
 - **Presets**:
   - **`15/3` (Starter)** — Anti-procrastination sprint to break inertia.
@@ -122,10 +122,10 @@ Built for sustained CS debugging, Data Science modeling, and writing blocks:
 
 ### Screen `3` — Tracks & Goals
 
-Manage the structure of your 2027 system:
+Manage the structure of your workspace:
 
 - **Tracks**: Create, edit, reorder, or archive tracks. Each track defines a display name, hex color (`#RRGGBB`), icon, and **`weeklyTargetMinutes`** (used by the Weekly Review Track Balance Mirror).
-- **Goals**: Concrete 2027 milestones tied to a track, with description, optional target date (`YYYY-MM-DD`), and status (`active`, `completed`, `paused`).
+- **Goals**: Concrete milestones tied to a track, with description, optional target date (`YYYY-MM-DD`), and status (`active`, `completed`, `paused`).
 - **Commitments**: Create, edit, or archive habits linked to a track (and optional goal). Configure:
   - Schedule type (`scheduled` with weekday picker or `weekly_quota` with `1–7×/week`)
   - Metric unit (`boolean`, `minutes`, `words`, `sessions`)
@@ -142,7 +142,7 @@ An honest Monday–Sunday retrospective:
 - **Week Switcher**: Jump between previous/next weeks or return to the current week (`Mon → Sun`).
 - **7-Day Interactive Habit Matrix**: Displays every commitment across `Mon`–`Sun`; click cells directly to log or toggle statuses (`done`, `partial`, `skipped`, `rest`) without leaving Weekly Review.
 - **Track Balance Mirror**: Compares `plannedMinutes` (from each Track's `weeklyTargetMinutes`) against actual completed focus minutes, alongside check-in completion rate (`(done + 0.5 × partial) / scheduledTotal`, adjusted for `rest` days) and logged words.
-- **Ranked Friction Insights**: Aggregates `frictionTag` counts and percentages across all `skipped` and `partial` check-ins in that week so patterns like `CS crunch` or `Too tired` stand out immediately.
+- **Ranked Friction Insights**: Aggregates `frictionTag` counts and percentages across all `skipped` and `partial` check-ins in that week so patterns like `Heavy workload` or `Too tired` stand out immediately.
 - **Commitment Scoreboard**: Shows active streaks, longest streaks, weekly grace usage, and weekly quota status.
 - **Weekly Reflection Editor**: Pre-filled from a live Markdown template summarizing total focus minutes, words logged, top friction, and track balance, with prompts for *What Worked?*, *What Crowded Out What?*, and *One Concrete Adjustment for Next Week*. Saved as a `weekly_review` Note searchable in Notes and exported to your Markdown vault.
 
@@ -178,7 +178,7 @@ Your connected, Obsidian-compatible local knowledge base:
   - Saves as a `capture` Note and appends a bullet under `## Captures & Parked Thoughts` in Today's Daily Note.
 - **Instant SQLite FTS5 Search**:
   - Full-text search across `title`, `body`, and `tags` maintained automatically by SQLite triggers.
-  - Punctuation-safe query builder — searching for symbols like `C++`, `2027-01`, or `#cs-y2` never crashes FTS5 (and pure punctuation falls back to `LIKE`).
+  - Punctuation-safe query builder — searching for symbols like `C++`, `2026-01`, or `#project` works cleanly.
 - **Filters, Pinning & Saved Searches**:
   - Filter by Note Type (`daily_note`, `capture`, `study_note`, `writing_draft`, `weekly_review`) and Track.
   - **Pin** important reference notes (e.g., roadmaps, canons) so they always float to the top of note lists and search results.
@@ -201,7 +201,7 @@ Your connected, Obsidian-compatible local knowledge base:
 
 - **`[[` Wikilink Autocomplete & Aliases**:
   - Type `[[` to search up to 8 matching note titles in real time (or create a brand-new note directly from the link).
-  - Supports standard links (`[[RAII Pattern]]`) and aliased links (`[[Welcome to BrainTrust (2027)|Welcome Guide]]`).
+  - Supports standard links (`[[Project Notes]]`) and aliased links (`[[Reading List|Books]]`).
   - Clicking an unresolved link creates the referenced note in one click.
 - **XSS-Safe Live Markdown Preview**:
   - Renders headings, bold/italic/inline code, fenced code blocks, interactive `- [ ]` / `- [x]` checkboxes, GFM tables, clickable `[[wikilinks]]`, and **5 Obsidian-style callouts**:
@@ -217,7 +217,7 @@ Your connected, Obsidian-compatible local knowledge base:
 
 ### Screen `7` — Settings & Export
 
-- **Theme Switch (Obsidian Dark / Studio White)**: Segmented toggle in the sidebar or press **`Alt+T`** anywhere. Persists both in SQLite (`settings.theme`) and `localStorage` (`braintrust_theme`), and stays synced with the Mini Pomodoro Window.
+- **Theme Switch (Light / Dark)**: Segmented toggle in the sidebar or press **`Alt+T`** anywhere. Persists both in SQLite (`settings.theme`) and `localStorage` (`braintrust_theme`), and stays synced with the Mini Pomodoro Window.
 - **Rollover & Pomodoro Defaults**: Customize `dayRolloverHour` (`0..6`), default preset (`15/3`, `25/5`, `50/10`, `custom`), custom durations, and completion chime toggle (`soundEnabled`).
 - **Two-Way Local Markdown Vault Sync** (Obsidian / VS Code interoperable):
   - Choose any local folder (`Pick Folder` opens the native OS folder dialog in the Electron desktop app; web users can enter a local path).
@@ -237,7 +237,7 @@ Your connected, Obsidian-compatible local knowledge base:
 
 #### Python / Pandas Analysis Recipe
 
-Drop your exported CSVs next to a notebook and analyze your own 2027 habits:
+Drop your exported CSVs next to a notebook and analyze your habits:
 
 ```python
 import pandas as pd
@@ -280,7 +280,7 @@ print(pd.crosstab(checkins["track"], checkins["status"], normalize="index").roun
 | Shortcut | Action |
 | :--- | :--- |
 | `Ctrl+K` *(or `Cmd+K`)* | Toggle **Quick Capture** modal |
-| `Alt+T` | Toggle **Obsidian Dark Mode** / **Studio White Mode** |
+| `Alt+T` | Toggle **Light Mode** / **Dark Mode** |
 | `1` | Go to **Today** *(when not typing in an input)* |
 | `2` | Go to **Focus Timer** |
 | `3` | Go to **Tracks & Goals** |

@@ -199,7 +199,7 @@ erDiagram
 | Column | Type | Constraints / Default | Notes |
 | :--- | :--- | :--- | :--- |
 | `id` | `TEXT` | `PRIMARY KEY` | UUID |
-| `name` | `TEXT` | `NOT NULL` | e.g., `CS Degree (Y2)`, `Data Science` |
+| `name` | `TEXT` | `NOT NULL` | e.g., `Deep Work`, `Skill Growth` |
 | `slug` | `TEXT` | `NOT NULL UNIQUE` | URL-safe slug |
 | `color` | `TEXT` | `NOT NULL` | Hex `#RRGGBB` |
 | `icon` | `TEXT` | `NOT NULL` | Lucide icon name |
@@ -247,7 +247,7 @@ erDiagram
 | `logical_date` | `TEXT` | `NOT NULL` | `YYYY-MM-DD` logical date |
 | `status` | `TEXT` | `NOT NULL` | `'done' \| 'partial' \| 'skipped' \| 'rest'` |
 | `metric_value` | `REAL` | `NOT NULL DEFAULT 0` | Cumulative value for the day |
-| `friction_tag` | `TEXT` | nullable | `'cs_crunch' \| 'too_tired' \| 'unclear_next_step' \| 'distracted' \| 'overplanned' \| 'other'` |
+| `friction_tag` | `TEXT` | nullable | `'cs_crunch' \| 'too_tired' \| 'unclear_next_step' \| 'distracted' \| 'overplanned' \| 'other'` (`cs_crunch` displays as `Heavy workload`) |
 | `note` | `TEXT` | `NOT NULL DEFAULT ''` | Optional context note |
 | `updated_at` | `TEXT` | `NOT NULL` | ISO-8601 timestamp |
 
@@ -404,14 +404,14 @@ logical_date,track,commitment,preset,planned_minutes,actual_minutes,overtime_min
 braintrust_id: 6d9b1c2e-...
 title: "Why Systems Thinking Improves Both CS and Writing"
 type: writing_draft
-date: 2027-01-04
+date: 2026-01-12
 track: Writing
 writing_stage: outline
 word_target: 1000
 pinned: true
-tags: [essay, 2027]
+tags: [writing, notes]
 word_count: 142
-updated_at: 2027-01-04T20:15:00.000Z
+updated_at: 2026-01-12T20:15:00.000Z
 ---
 ```
 *(Optional fields `date`, `track`, `writing_stage`, `word_target`, and `pinned` are emitted only when present/true; `tags` always emits a YAML array.)*

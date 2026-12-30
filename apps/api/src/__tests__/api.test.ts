@@ -50,37 +50,43 @@ describe('BrainTrust API integration', () => {
     rmSync(tempDir, { recursive: true, force: true });
   });
 
-  it('seeds 4 universal starter tracks and returns today snapshot', async () => {
-    const res = await app.request('/api/today?date=2027-01-04');
+  it('starts new users with zero personal/seeded tracks, goals, commitments, or notes', async () => {
+    const res = await app.request('/api/today?date=2026-01-12');
     expect(res.status).toBe(200);
     const data = (await res.json()) as TodayResponse;
-    expect(data.tracks.map((t) => t.name)).toEqual([
-      'Deep Work',
-      'Learning & Craft',
-      'Writing & Ideas',
-      'Health & Recharge',
-    ]);
-    expect(data.commitments.length).toBe(4);
+    expect(data.tracks).toEqual([]);
+    expect(data.goals).toEqual([]);
+    expect(data.commitments).toEqual([]);
     expect(data.dailyNote.type).toBe('daily_note');
     expect(data.settings.dayRolloverHour).toBe(3);
     expect(data.settings.onboardingCompleted).toBe(false);
     expect(data.settings.accentColor).toBe('emerald');
     expect(data.settings.uiDensity).toBe('comfortable');
+    expect(data.settings.textSize).toBe('default');
+
+    // Only the auto-created Daily Note exists for the queried date
+    const notes = (await (await app.request('/api/notes')).json()) as Note[];
+    expect(notes.length).toBe(1);
+    expect(notes[0]?.type).toBe('daily_note');
   });
 
   it('starts and completes a Pomodoro session, auto-crediting commitment minutes and Daily Note', async () => {
-    const todayRes = await app.request('/api/today?date=2027-01-04');
-    const today = (await todayRes.json()) as TodayResponse;
-    const learn = today.commitments.find((c) => c.track.name === 'Learning & Craft')!;
+    await app.request('/api/onboarding/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ displayName: 'Sam', templateId: 'professional', replaceStarterData: true }),
+    });
+    const today = (await (await app.request('/api/today?date=2026-01-12')).json()) as TodayResponse;
+    const skill = today.commitments.find((c) => c.track.name === 'Skill Growth')!;
 
     const startRes = await app.request('/api/focus-sessions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        trackId: learn.track.id,
-        commitmentId: learn.commitment.id,
-        logicalDate: '2027-01-04',
-        intention: 'Finish practice notebook',
+        trackId: skill.track.id,
+        commitmentId: skill.commitment.id,
+        logicalDate: '2026-01-12',
+        intention: 'Finish practice exercise',
         preset: '25/5',
         plannedMinutes: 25,
       }),
@@ -102,25 +108,29 @@ describe('BrainTrust API integration', () => {
     const completed = (await completeRes.json()) as CompleteFocusSessionResponse;
 
     expect(completed.creditedCheckIn).not.toBeNull();
-    // 30m >= 15m floor and < 45m target -> partial!
+    // 30m >= 15m floor and < 45m target -> partial
     expect(completed.creditedCheckIn?.status).toBe('partial');
     expect(completed.creditedCheckIn?.metricValue).toBe(30);
-    expect(completed.dailyNote.body).toContain('Finish practice notebook');
+    expect(completed.dailyNote.body).toContain('Finish practice exercise');
     expect(completed.dailyNote.body).toContain('+5m flow');
   });
 
-  it('captures parked thoughts to Notes + Daily Note and optionally credits Writing words', async () => {
-    const todayRes = await app.request('/api/today?date=2027-01-04');
-    const today = (await todayRes.json()) as TodayResponse;
-    const writingTrack = today.tracks.find((t) => t.name === 'Writing & Ideas')!;
+  it('captures parked thoughts and credits words to any word-based commitment regardless of track name', async () => {
+    await app.request('/api/onboarding/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ displayName: 'Jordan', templateId: 'creator', replaceStarterData: true }),
+    });
+    const today = (await (await app.request('/api/today?date=2026-01-12')).json()) as TodayResponse;
+    const craftTrack = today.tracks.find((t) => t.name === 'Main Craft')!;
 
     const captureRes = await app.request('/api/notes/capture', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        logicalDate: '2027-01-04',
-        text: 'Draft opening paragraph about why learning systems thinking helps CS and writing equally well.',
-        trackId: writingTrack.id,
+        logicalDate: '2026-01-12',
+        text: 'Opening paragraph about building reliable habits every single day without burnout.',
+        trackId: craftTrack.id,
         source: 'parking_lot',
         creditWritingWords: true,
       }),
@@ -128,11 +138,44 @@ describe('BrainTrust API integration', () => {
     expect(captureRes.status).toBe(201);
     const captured = (await captureRes.json()) as QuickCaptureResponse;
     expect(captured.note.type).toBe('capture');
-    expect(captured.creditedWords).toBeGreaterThan(10);
-    expect(captured.dailyNote.body).toContain('systems thinking');
+    expect(captured.creditedWords).toBeGreaterThan(8);
+    expect(captured.dailyNote.body).toContain('reliable habits');
 
-    const afterToday = (await (await app.request('/api/today?date=2027-01-04')).json()) as TodayResponse;
+    const afterToday = (await (await app.request('/api/today?date=2026-01-12')).json()) as TodayResponse;
     expect(afterToday.summary.wordsLogged).toBe(captured.creditedWords);
+  });
+
+  it('supports writing drafts with no track (trackId: null) or any user track', async () => {
+    const createRes = await app.request('/api/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Standalone Draft',
+        type: 'writing_draft',
+        trackId: null,
+        body: '# Standalone Draft\n\nFirst line.',
+        writingStage: 'idea',
+        wordTarget: 500,
+      }),
+    });
+    expect(createRes.status).toBe(201);
+    const draft = (await createRes.json()) as Note;
+    expect(draft.trackId).toBeNull();
+    expect(draft.writingStage).toBe('idea');
+
+    const updateRes = await app.request(`/api/notes/${draft.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        body: `${draft.body}\n\nAdding ten new words right here with zero errors.`,
+        writingStage: 'draft',
+        creditWordDelta: true,
+      }),
+    });
+    expect(updateRes.status).toBe(200);
+    const updated = (await updateRes.json()) as UpdateNoteResponse;
+    expect(updated.writingStage).toBe('draft');
+    expect(updated.creditedWordsDelta).toBeGreaterThanOrEqual(8);
   });
 
   it('indexes wikilinks for backlinks and handles FTS5 punctuation safely', async () => {
@@ -140,10 +183,10 @@ describe('BrainTrust API integration', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        title: 'Gradient Boosting Notes',
+        title: 'Tree Search Notes',
         type: 'study_note',
-        body: 'Core ideas for C++ vs Python tree libraries in 2027-01.',
-        tags: ['ds', 'ml'],
+        body: 'Core ideas for C++ vs Python libraries in 2026-01.',
+        tags: ['code'],
       }),
     });
     const target = (await targetRes.json()) as Note;
@@ -152,21 +195,20 @@ describe('BrainTrust API integration', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        title: 'DS Project Plan',
+        title: 'Project Plan',
         type: 'study_note',
-        body: 'Compare baselines against [[Gradient Boosting Notes|XGBoost]] carefully.',
-        tags: ['ds'],
+        body: 'Compare baselines against [[Tree Search Notes|Trees]] carefully.',
+        tags: ['plan'],
       }),
     });
     expect(sourceRes.status).toBe(201);
 
     const detailRes = await app.request(`/api/notes/${target.id}`);
     const detail = (await detailRes.json()) as NoteWithBacklinks;
-    expect(detail.backlinks.map((b) => b.title)).toEqual(['DS Project Plan']);
-    expect(detail.backlinks[0]?.snippet).toContain('Gradient Boosting Notes');
+    expect(detail.backlinks.map((b) => b.title)).toEqual(['Project Plan']);
+    expect(detail.backlinks[0]?.snippet).toContain('Tree Search Notes');
 
-    // Search with tricky punctuation that would break unsanitized FTS5
-    for (const q of ['C++', '2027-01', 'boosting', 'foo*bar (test)']) {
+    for (const q of ['C++', '2026-01', 'search', 'foo*bar (test)']) {
       const searchRes = await app.request(`/api/notes?q=${encodeURIComponent(q)}`);
       expect(searchRes.status).toBe(200);
     }
@@ -175,7 +217,17 @@ describe('BrainTrust API integration', () => {
   });
 
   it('computes Weekly Review track balance, friction tags, and exports JSON/CSV/vault', async () => {
-    const today = (await (await app.request('/api/today?date=2027-01-04')).json()) as TodayResponse;
+    await app.request('/api/onboarding/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ displayName: 'Taylor', templateId: 'professional', replaceStarterData: true }),
+    });
+    await app.request('/api/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Project Overview', type: 'study_note', body: '# Project Overview\nNotes.' }),
+    });
+    const today = (await (await app.request('/api/today?date=2026-01-12')).json()) as TodayResponse;
     const deepWork = today.commitments.find((c) => c.track.name === 'Deep Work')!;
 
     await app.request('/api/checkins', {
@@ -183,7 +235,7 @@ describe('BrainTrust API integration', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         commitmentId: deepWork.commitment.id,
-        logicalDate: '2027-01-04',
+        logicalDate: '2026-01-12',
         status: 'skipped',
         metricValue: 0,
         frictionTag: 'cs_crunch',
@@ -191,7 +243,7 @@ describe('BrainTrust API integration', () => {
       }),
     });
 
-    const reviewRes = await app.request('/api/review/weekly?weekStart=2027-01-04');
+    const reviewRes = await app.request('/api/review/weekly?weekStart=2026-01-12');
     expect(reviewRes.status).toBe(200);
     const review = (await reviewRes.json()) as WeeklyReviewResponse;
     expect(review.frictionSummary[0]?.tag).toBe('cs_crunch');
@@ -208,8 +260,8 @@ describe('BrainTrust API integration', () => {
     expect(vaultRes.status).toBe(200);
     const vaultJson = (await vaultRes.json()) as { fileCount: number; vaultDir: string };
     expect(vaultJson.fileCount).toBeGreaterThanOrEqual(2);
-    const welcomeFile = readFileSync(join(vaultJson.vaultDir, 'notes', 'welcome-to-braintrust.md'), 'utf8');
-    expect(welcomeFile).toContain('title: Welcome to BrainTrust');
+    const overviewFile = readFileSync(join(vaultJson.vaultDir, 'notes', 'project-overview.md'), 'utf8');
+    expect(overviewFile).toContain('title: Project Overview');
   });
 
   it('serves static web bundle and SPA fallback alongside API routes', async () => {
@@ -242,17 +294,27 @@ describe('BrainTrust API integration', () => {
     expect(missingApi.status).toBe(404);
   });
 
-  it('supports Writing Studio word-delta crediting, saved searches, and idempotent two-way vault sync', async () => {
-    // 1. Starter writing draft exists
-    const draftsRes = await app.request('/api/notes?type=writing_draft');
-    const drafts = (await draftsRes.json()) as Note[];
-    expect(drafts.length).toBeGreaterThanOrEqual(1);
-    const draft = drafts[0]!;
-    expect(draft.writingStage).toBe('outline');
+  it('supports Writing word-delta crediting, saved searches, and idempotent two-way vault sync', async () => {
+    await app.request('/api/onboarding/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ displayName: 'Casey', templateId: 'creator', replaceStarterData: true }),
+    });
 
-    // 2. Adding words with creditWordDelta credits only positive increases
-    const expandedBody = `${draft.body}\n\nAdding ten brand new thoughtful words for this essay today.`;
-    const updateRes = await app.request(`/api/notes/${draft.id}`, {
+    const createdDraft = (await (await app.request('/api/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Systems Note',
+        type: 'writing_draft',
+        body: '# Systems Note\n\nStarting draft for systems.',
+        writingStage: 'outline',
+        wordTarget: 500,
+      }),
+    })).json()) as Note;
+
+    const expandedBody = `${createdDraft.body}\n\nAdding ten brand new thoughtful words for this draft today.`;
+    const updateRes = await app.request(`/api/notes/${createdDraft.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ body: expandedBody, writingStage: 'draft', creditWordDelta: true }),
@@ -262,8 +324,7 @@ describe('BrainTrust API integration', () => {
     expect(updated.writingStage).toBe('draft');
     expect(updated.creditedWordsDelta).toBeGreaterThanOrEqual(8);
 
-    // Deleting words does NOT subtract credited words
-    const shrinkRes = await app.request(`/api/notes/${draft.id}`, {
+    const shrinkRes = await app.request(`/api/notes/${createdDraft.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ body: 'Short edit.', creditWordDelta: true }),
@@ -271,11 +332,10 @@ describe('BrainTrust API integration', () => {
     const shrunk = (await shrinkRes.json()) as UpdateNoteResponse;
     expect(shrunk.creditedWordsDelta).toBe(0);
 
-    // 3. Saved searches CRUD
     const createSearchRes = await app.request('/api/saved-searches', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'Essays', query: 'systems', noteType: 'writing_draft', trackId: null }),
+      body: JSON.stringify({ name: 'Drafts', query: 'systems', noteType: 'writing_draft', trackId: null }),
     });
     expect(createSearchRes.status).toBe(201);
     const createdSearch = (await createSearchRes.json()) as SavedSearch;
@@ -284,8 +344,14 @@ describe('BrainTrust API integration', () => {
     const delSearchRes = await app.request(`/api/saved-searches/${createdSearch.id}`, { method: 'DELETE' });
     expect(delSearchRes.status).toBe(200);
 
-    // 4. Two-way vault sync: export -> external edit + new note -> pull & import -> idempotent sync
-    const syncDir = join(tempDir, 'obsidian-sync');
+    // Seed a note so vault sync has content to pull
+    await app.request('/api/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Handbook', type: 'study_note', body: '# Handbook\nInitial notes.' }),
+    });
+
+    const syncDir = join(tempDir, 'markdown-sync');
     const sync1 = (await (await app.request('/api/vault/sync', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -293,17 +359,15 @@ describe('BrainTrust API integration', () => {
     })).json()) as VaultSyncResult;
     expect(sync1.exported).toBeGreaterThanOrEqual(2);
 
-    // Create a brand new external Obsidian note
     const externalNotePath = join(syncDir, 'External Idea.md');
-    writeFileSync(externalNotePath, '# External Idea\nCreated straight inside Obsidian.', 'utf8');
+    writeFileSync(externalNotePath, '# External Idea\nCreated externally.', 'utf8');
 
-    // Edit exported welcome note with newer mtime (+10s)
-    const welcomePath = join(syncDir, 'notes', 'welcome-to-braintrust.md');
-    expect(existsSync(welcomePath)).toBe(true);
-    const oldWelcome = readFileSync(welcomePath, 'utf8');
-    writeFileSync(welcomePath, `${oldWelcome}\nEdited from Obsidian!\n`, 'utf8');
+    const handbookPath = join(syncDir, 'notes', 'handbook.md');
+    expect(existsSync(handbookPath)).toBe(true);
+    const oldHandbook = readFileSync(handbookPath, 'utf8');
+    writeFileSync(handbookPath, `${oldHandbook}\nEdited externally!\n`, 'utf8');
     const future = new Date(Date.now() + 10_000);
-    utimesSync(welcomePath, future, future);
+    utimesSync(handbookPath, future, future);
 
     const sync2 = (await (await app.request('/api/vault/sync', {
       method: 'POST',
@@ -313,7 +377,6 @@ describe('BrainTrust API integration', () => {
     expect(sync2.imported).toBe(1);
     expect(sync2.pulled).toBe(1);
 
-    // Verify immediate third sync converges to 0 mutations
     const sync3 = (await (await app.request('/api/vault/sync', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -325,16 +388,16 @@ describe('BrainTrust API integration', () => {
     expect(sync3.exported).toBe(0);
   });
 
-  it('applies onboarding template/custom tracks safely and exposes live vault watcher status', async () => {
-    // Apply engineer_maker template with displayName, accentColor, uiDensity
+  it('applies student/professional/creator/blank onboarding, persists textSize, and protects history', async () => {
     const res1 = await app.request('/api/onboarding/apply', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         displayName: 'Alex',
-        templateId: 'engineer_maker',
+        templateId: 'student',
         accentColor: 'emerald',
         uiDensity: 'compact',
+        textSize: 'large',
         theme: 'light',
         replaceStarterData: true,
       }),
@@ -345,21 +408,30 @@ describe('BrainTrust API integration', () => {
     expect(onboarded.settings.displayName).toBe('Alex');
     expect(onboarded.settings.accentColor).toBe('emerald');
     expect(onboarded.settings.uiDensity).toBe('compact');
+    expect(onboarded.settings.textSize).toBe('large');
     expect(onboarded.settings.theme).toBe('light');
     expect(onboarded.tracks.map((t) => t.name)).toEqual([
-      'Building & Shipping',
-      'Learning & R&D',
-      'Writing & Logs',
+      'Courses & Lectures',
+      'Practice & Projects',
+      'Reading & Notes',
+      'Health & Rest',
     ]);
 
-    // Log a real check-in, then confirm re-running onboarding never deletes user history
+    const patchTextSize = await app.request('/api/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ textSize: 'small' }),
+    });
+    expect(patchTextSize.status).toBe(200);
+    expect((await patchTextSize.json()).textSize).toBe('small');
+
     const firstCommitment = onboarded.commitments[0]!;
     await app.request('/api/checkins', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         commitmentId: firstCommitment.id,
-        logicalDate: '2027-01-04',
+        logicalDate: '2026-01-12',
         status: 'done',
         metricValue: firstCommitment.targetValue,
       }),
@@ -374,9 +446,8 @@ describe('BrainTrust API integration', () => {
       }),
     });
     const afterReapply = (await res2.json()) as ApplyOnboardingResponse;
-    expect(afterReapply.tracks.length).toBe(3);
+    expect(afterReapply.tracks.length).toBe(4);
 
-    // Enable live auto vault sync and check watcher status
     const watchDir = join(tempDir, 'live-vault');
     const patchRes = await app.request('/api/settings', {
       method: 'PATCH',
@@ -413,13 +484,13 @@ describe('BrainTrust API integration', () => {
     const reviewRes = await app.request(`/api/flashcards/${cards[0]!.id}/review`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ rating: 'good', logicalDate: '2027-01-04' }),
+      body: JSON.stringify({ rating: 'good', logicalDate: '2026-01-12' }),
     });
     expect(reviewRes.status).toBe(200);
     const reviewed = (await reviewRes.json()) as Flashcard;
     expect(reviewed.repetitions).toBe(1);
     expect(reviewed.intervalDays).toBe(1);
-    expect(reviewed.dueDate).toBe('2027-01-05');
+    expect(reviewed.dueDate).toBe('2026-01-13');
 
     const graphRes = await app.request('/api/notes/graph');
     expect(graphRes.status).toBe(200);
@@ -428,7 +499,7 @@ describe('BrainTrust API integration', () => {
     expect(graph.nodes.some((n) => n.type === 'unresolved' && n.title === 'Unresolved Future Topic')).toBe(true);
     expect(graph.edges.some((e) => e.sourceId === note.id && !e.resolved)).toBe(true);
 
-    const trendsRes = await app.request('/api/review/trends?weeks=8&refDate=2027-01-04');
+    const trendsRes = await app.request('/api/review/trends?weeks=8&refDate=2026-01-12');
     expect(trendsRes.status).toBe(200);
     const trends = (await trendsRes.json()) as HabitTrendsResponse;
     expect(trends.weeks.length).toBe(8);
@@ -436,7 +507,6 @@ describe('BrainTrust API integration', () => {
   });
 
   it('manages Focus Music presets, scans local audio folder, streams HTTP 206 ranges, and blocks traversal', async () => {
-    // 1. Presets CRUD
     const createSpotify = await app.request('/api/music/presets', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -459,7 +529,6 @@ describe('BrainTrust API integration', () => {
     const delRes = await app.request(`/api/music/presets/${spotify.id}`, { method: 'DELETE' });
     expect(delRes.status).toBe(200);
 
-    // 2. Local music folder scan + 200 full + 206 range + traversal rejection
     const musicDir = join(tempDir, 'music');
     mkdirSync(join(musicDir, 'Ambient'), { recursive: true });
     const fakeMp3 = Buffer.from('0123456789ABCDEF0123456789ABCDEF');

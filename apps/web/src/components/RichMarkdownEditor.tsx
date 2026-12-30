@@ -226,7 +226,7 @@ export function RichMarkdownEditor({
           className="absolute left-3 bottom-3 sm:bottom-auto sm:top-12 z-40 w-72 max-h-72 overflow-y-auto bt-card p-1.5 bt-page-in"
           style={{ borderColor: 'var(--bt-border-strong)' }}
         >
-          <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--bt-text-faint)]">
+          <div className="px-2 py-1 text-sm font-semibold uppercase tracking-wider text-[var(--bt-text-faint)]">
             Insert Block (↑↓ Enter)
           </div>
           {slashMatches.map((item, idx) => {
@@ -240,7 +240,7 @@ export function RichMarkdownEditor({
                   e.preventDefault();
                   chooseSlashItem(item);
                 }}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-xs cursor-pointer transition-colors"
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-sm cursor-pointer transition-colors"
                 style={{
                   backgroundColor: active ? 'var(--bt-accent-soft)' : 'transparent',
                   color: active ? 'var(--bt-accent)' : 'var(--bt-text)',
@@ -249,7 +249,7 @@ export function RichMarkdownEditor({
                 <Icon className="w-4 h-4 shrink-0" />
                 <div className="min-w-0">
                   <div className="font-semibold truncate">{item.label}</div>
-                  <div className="text-[10px] text-[var(--bt-text-faint)] truncate">{item.hint}</div>
+                  <div className="text-sm text-[var(--bt-text-faint)] truncate">{item.hint}</div>
                 </div>
               </button>
             );
@@ -263,7 +263,7 @@ export function RichMarkdownEditor({
           className="absolute left-3 bottom-3 sm:bottom-auto sm:top-12 z-40 w-80 max-h-72 overflow-y-auto bt-card p-1.5 bt-page-in"
           style={{ borderColor: 'var(--bt-border-strong)' }}
         >
-          <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--bt-text-faint)] flex items-center gap-1">
+          <div className="px-2 py-1 text-sm font-semibold uppercase tracking-wider text-[var(--bt-text-faint)] flex items-center gap-1">
             <Link2 className="w-3 h-3" /> Link Note (↑↓ Enter)
           </div>
           {wikiMatches.map((note, idx) => {
@@ -276,14 +276,14 @@ export function RichMarkdownEditor({
                   e.preventDefault();
                   chooseWikilink(note.title);
                 }}
-                className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left text-xs cursor-pointer transition-colors"
+                className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left text-sm cursor-pointer transition-colors"
                 style={{
                   backgroundColor: active ? 'var(--bt-accent-soft)' : 'transparent',
                   color: active ? 'var(--bt-accent)' : 'var(--bt-text)',
                 }}
               >
                 <span className="font-medium truncate">{note.title}</span>
-                <span className="text-[10px] text-[var(--bt-text-faint)] shrink-0">
+                <span className="text-sm text-[var(--bt-text-faint)] shrink-0">
                   {NOTE_TYPE_LABELS[note.type]}
                 </span>
               </button>
@@ -296,7 +296,7 @@ export function RichMarkdownEditor({
                 e.preventDefault();
                 chooseWikilink(trigger.query.trim());
               }}
-              className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-xs cursor-pointer transition-colors"
+              className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left text-sm cursor-pointer transition-colors"
               style={{
                 backgroundColor: selectedIndex === wikiMatches.length ? 'var(--bt-warn-soft)' : 'transparent',
                 color: 'var(--bt-warn)',

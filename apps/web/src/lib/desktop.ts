@@ -6,6 +6,9 @@ export interface BrainTrustDesktopBridge {
   toggleMiniWindow: () => Promise<boolean>;
   isMiniWindowOpen: () => Promise<boolean>;
   focusMainWindow: () => Promise<boolean>;
+  getZoomFactor: () => Promise<number>;
+  setZoomFactor: (factor: number) => Promise<number>;
+  resetZoom: () => Promise<number>;
   openDataFolder: () => Promise<boolean>;
   pickDirectory: () => Promise<string | null>;
   getAutoLaunch: () => Promise<{ supported: boolean; enabled: boolean }>;
@@ -13,6 +16,7 @@ export interface BrainTrustDesktopBridge {
   notify: (title: string, body: string) => Promise<boolean>;
   onMiniWindowChanged: (callback: (isOpen: boolean) => void) => () => void;
   onOpenQuickCapture: (callback: () => void) => () => void;
+  onZoomChanged: (callback: (factor: number) => void) => () => void;
 }
 
 export function getDesktopBridge(): BrainTrustDesktopBridge | null {

@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import electron, {
@@ -27,6 +27,10 @@ const isDevMode = Boolean(process.env.BRAINTRUST_DEV_URL);
 const smokeMsRaw = process.env.BRAINTRUST_DESKTOP_SMOKE_MS;
 const smokeMs = smokeMsRaw ? Number(smokeMsRaw) : 0;
 
+const ZOOM_STEPS = [0.8, 0.9, 1.0, 1.1, 1.25, 1.4, 1.5] as const;
+const MIN_ZOOM = 0.8;
+const MAX_ZOOM = 1.5;
+
 let mainWindow: ElectronBrowserWindow | null = null;
 let miniWindow: ElectronBrowserWindow | null = null;
 let tray: ElectronTray | null = null;
@@ -35,6 +39,7 @@ let baseUrl = '';
 let dataDir = '';
 let isQuitting = false;
 let shownTrayHint = false;
+let currentZoomFactor = 1.0;
 
 const iconPath = resolve(distDir, 'icon.png');
 const trayIconPath = resolve(distDir, 'tray-icon.png');
@@ -43,6 +48,59 @@ const preloadPath = resolve(distDir, 'preload.cjs');
 // Ensure crisp Windows AppUserModelId for notifications
 if (process.platform === 'win32') {
   app.setAppUserModelId('com.braintrust.desktop');
+}
+
+function prefsFilePath(): string {
+  return join(dataDir || app.getPath('userData'), 'window-prefs.json');
+}
+
+function clampZoom(factor: number): number {
+  if (!Number.isFinite(factor)) return 1.0;
+  return Math.round(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, factor)) * 100) / 100;
+}
+
+function loadSavedZoomFactor(): number {
+  try {
+    const file = prefsFilePath();
+    if (!existsSync(file)) return 1.0;
+    const raw = JSON.parse(readFileSync(file, 'utf8')) as { zoomFactor?: number };
+    return clampZoom(raw.zoomFactor ?? 1.0);
+  } catch {
+    return 1.0;
+  }
+}
+
+function saveZoomFactor(factor: number): void {
+  try {
+    const file = prefsFilePath();
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify({ zoomFactor: clampZoom(factor) }, null, 2), 'utf8');
+  } catch {
+    // ignore preference write failures
+  }
+}
+
+function applyZoomFactor(target: ElectronBrowserWindow | null, nextFactor: number, persist = true): number {
+  const clamped = clampZoom(nextFactor);
+  currentZoomFactor = clamped;
+  if (target && !target.isDestroyed()) {
+    target.webContents.setZoomFactor(clamped);
+    target.webContents.send('braintrust:zoom-changed', clamped);
+  }
+  if (persist) {
+    saveZoomFactor(clamped);
+  }
+  return clamped;
+}
+
+function stepZoom(direction: 1 | -1): number {
+  const base = currentZoomFactor;
+  if (direction === 1) {
+    const next = ZOOM_STEPS.find((step) => step > base + 0.005) ?? MAX_ZOOM;
+    return applyZoomFactor(mainWindow, next, true);
+  }
+  const lower = [...ZOOM_STEPS].reverse().find((step) => step < base - 0.005) ?? MIN_ZOOM;
+  return applyZoomFactor(mainWindow, lower, true);
 }
 
 function sendToMain(channel: string, payload?: unknown): void {
@@ -89,7 +147,7 @@ function createOrFocusMiniWindow(): void {
     frame: false,
     alwaysOnTop: true,
     skipTaskbar: false,
-    backgroundColor: '#090b11',
+    backgroundColor: '#0B0D10',
     title: 'BrainTrust — Mini Timer',
     icon: iconPath,
     webPreferences: {
@@ -145,15 +203,60 @@ function showDesktopNotification(title: string, body: string): void {
   }
 }
 
+function createApplicationMenu(): void {
+  const menu = Menu.buildFromTemplate([
+    {
+      label: 'File',
+      submenu: [
+        { label: 'Quick Capture', accelerator: 'CommandOrControl+K', click: () => sendToMain('braintrust:open-quick-capture') },
+        { type: 'separator' },
+        {
+          label: 'Quit',
+          click: () => {
+            isQuitting = true;
+            app.quit();
+          },
+        },
+      ],
+    },
+    {
+      label: 'Edit',
+      submenu: [
+        { role: 'undo' },
+        { role: 'redo' },
+        { type: 'separator' },
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        { role: 'selectAll' },
+      ],
+    },
+    {
+      label: 'View',
+      submenu: [
+        { label: 'Zoom In', click: () => { stepZoom(1); } },
+        { label: 'Zoom Out', click: () => { stepZoom(-1); } },
+        { label: 'Reset Zoom', click: () => { applyZoomFactor(mainWindow, 1.0, true); } },
+        { type: 'separator' },
+        { role: 'reload' },
+        { role: 'toggleDevTools' },
+      ],
+    },
+  ]);
+  Menu.setApplicationMenu(menu);
+}
+
 function createMainWindow(): void {
+  currentZoomFactor = loadSavedZoomFactor();
+
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 840,
-    minWidth: 900,
-    minHeight: 620,
+    minWidth: 820,
+    minHeight: 580,
     autoHideMenuBar: true,
-    backgroundColor: '#090b11',
-    title: 'BrainTrust — Accountability & Focus',
+    backgroundColor: '#0B0D10',
+    title: 'BrainTrust',
     icon: iconPath,
     show: false,
     webPreferences: {
@@ -163,7 +266,51 @@ function createMainWindow(): void {
     },
   });
 
+  // Disable accidental pinch-zoom drift while keeping crisp layout zoom controlled explicitly
+  void mainWindow.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
+
+  const restoreZoom = () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.setZoomFactor(currentZoomFactor);
+      mainWindow.webContents.send('braintrust:zoom-changed', currentZoomFactor);
+    }
+  };
+  mainWindow.webContents.on('dom-ready', restoreZoom);
+  mainWindow.webContents.on('did-finish-load', restoreZoom);
+
+  // Explicit zoom shortcut handler covering Ctrl+, Ctrl=, Ctrl-, Ctrl0 and all Numpad equivalents
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || input.alt || (!input.control && !input.meta)) return;
+
+    const isZoomIn =
+      input.key === '+' ||
+      input.key === '=' ||
+      input.code === 'Equal' ||
+      input.code === 'NumpadAdd';
+    const isZoomOut =
+      input.key === '-' ||
+      input.key === '_' ||
+      input.code === 'Minus' ||
+      input.code === 'NumpadSubtract';
+    const isZoomReset =
+      input.key === '0' ||
+      input.code === 'Digit0' ||
+      input.code === 'Numpad0';
+
+    if (isZoomIn) {
+      event.preventDefault();
+      stepZoom(1);
+    } else if (isZoomOut) {
+      event.preventDefault();
+      stepZoom(-1);
+    } else if (isZoomReset) {
+      event.preventDefault();
+      applyZoomFactor(mainWindow, 1.0, true);
+    }
+  });
+
   mainWindow.once('ready-to-show', () => {
+    restoreZoom();
     if (!smokeMs) {
       mainWindow?.show();
     }
@@ -188,7 +335,7 @@ function createMainWindow(): void {
         shownTrayHint = true;
         showDesktopNotification(
           'BrainTrust is still running',
-          'Minimized to your System Tray so your Pomodoro timer stays active. Right-click the tray icon to Quit.',
+          'Minimized to your System Tray so your timer stays active. Right-click the tray icon to Quit.',
         );
       }
     }
@@ -205,7 +352,7 @@ function createSystemTray(): void {
   if (smokeMs > 0) return;
   const img = nativeImage.createFromPath(trayIconPath);
   tray = new Tray(img);
-  tray.setToolTip('BrainTrust — Accountability & Focus');
+  tray.setToolTip('BrainTrust');
 
   const menu = Menu.buildFromTemplate([
     {
@@ -213,7 +360,7 @@ function createSystemTray(): void {
       click: () => focusOrShowMainWindow(),
     },
     {
-      label: 'Toggle Mini Pomodoro (Ctrl+Shift+P)',
+      label: 'Toggle Mini Timer (Ctrl+Shift+P)',
       click: () => toggleMiniWindow(),
     },
     {
@@ -270,6 +417,9 @@ function registerIpcHandlers(): void {
     focusOrShowMainWindow();
     return true;
   });
+  ipcMain.handle('braintrust:zoom:get', () => currentZoomFactor);
+  ipcMain.handle('braintrust:zoom:set', (_event, factor: number) => applyZoomFactor(mainWindow, Number(factor), true));
+  ipcMain.handle('braintrust:zoom:reset', () => applyZoomFactor(mainWindow, 1.0, true));
   ipcMain.handle('braintrust:data:open', async () => {
     if (!dataDir) return false;
     mkdirSync(dataDir, { recursive: true });
@@ -281,11 +431,11 @@ function registerIpcHandlers(): void {
     const result = parent
       ? await dialog.showOpenDialog(parent, {
           properties: ['openDirectory', 'createDirectory'],
-          title: 'Select Obsidian / Markdown Vault Folder',
+          title: 'Select Markdown Sync Folder',
         })
       : await dialog.showOpenDialog({
           properties: ['openDirectory', 'createDirectory'],
-          title: 'Select Obsidian / Markdown Vault Folder',
+          title: 'Select Markdown Sync Folder',
         });
     if (result.canceled || result.filePaths.length === 0) return null;
     return result.filePaths[0] ?? null;
@@ -337,6 +487,7 @@ async function bootstrap(): Promise<void> {
     baseUrl = runningServer.url;
   }
 
+  createApplicationMenu();
   registerIpcHandlers();
   createMainWindow();
   createSystemTray();

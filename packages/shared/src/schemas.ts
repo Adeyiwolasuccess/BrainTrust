@@ -20,6 +20,15 @@ export const ACCENT_PALETTES: Record<AccentColor, { label: string; swatch: strin
 export const UiDensitySchema = z.enum(['comfortable', 'compact']);
 export type UiDensity = z.infer<typeof UiDensitySchema>;
 
+export const TextSizeSchema = z.enum(['small', 'default', 'large']);
+export type TextSize = z.infer<typeof TextSizeSchema>;
+
+export const TEXT_SIZE_LABELS: Record<TextSize, string> = {
+  small: 'Small',
+  default: 'Default',
+  large: 'Large',
+};
+
 export const PomodoroPresetSchema = z.enum(['15/3', '25/5', '50/10', 'custom']);
 export type PomodoroPreset = z.infer<typeof PomodoroPresetSchema>;
 
@@ -35,6 +44,7 @@ export const SettingsSchema = z.object({
   displayName: z.string(),
   accentColor: AccentColorSchema,
   uiDensity: UiDensitySchema,
+  textSize: TextSizeSchema,
   defaultPomodoroPreset: PomodoroPresetSchema,
   customFocusMinutes: z.number().int().min(1).max(180),
   customBreakMinutes: z.number().int().min(1).max(60),
@@ -413,13 +423,20 @@ export interface VaultWatcherStatus {
 }
 
 export const WorkspaceTemplateIdSchema = z.enum([
+  'student',
+  'professional',
+  'creator',
+  'blank',
+  // Legacy template IDs retained for backward compatibility with earlier API callers
   'balanced_life',
   'builder_student',
   'creator_writer',
   'engineer_maker',
-  'blank',
 ]);
 export type WorkspaceTemplateId = z.infer<typeof WorkspaceTemplateIdSchema>;
+
+export const STARTER_TEMPLATE_IDS = ['student', 'professional', 'creator', 'blank'] as const;
+export type StarterTemplateId = (typeof STARTER_TEMPLATE_IDS)[number];
 
 export const OnboardingTrackDraftSchema = z.object({
   name: z.string().trim().min(1).max(60),
@@ -431,10 +448,11 @@ export type OnboardingTrackDraft = z.infer<typeof OnboardingTrackDraftSchema>;
 
 export const ApplyOnboardingSchema = z.object({
   displayName: z.string().trim().max(60).default(''),
-  templateId: WorkspaceTemplateIdSchema.default('balanced_life'),
+  templateId: WorkspaceTemplateIdSchema.default('blank'),
   theme: ThemeSchema.optional(),
   accentColor: AccentColorSchema.optional(),
   uiDensity: UiDensitySchema.optional(),
+  textSize: TextSizeSchema.optional(),
   dayRolloverHour: z.number().int().min(0).max(6).optional(),
   defaultPomodoroPreset: PomodoroPresetSchema.optional(),
   customTracks: z.array(OnboardingTrackDraftSchema).max(8).optional(),
@@ -469,181 +487,163 @@ export interface WorkspaceTemplate {
   tracks: WorkspaceTemplateTrack[];
 }
 
+const STUDENT_TEMPLATE: WorkspaceTemplate = {
+  id: 'student',
+  label: 'Student',
+  description: 'Courses, projects, reading, and rest.',
+  tracks: [
+    {
+      name: 'Courses & Lectures',
+      color: '#10B981',
+      icon: 'book-open',
+      weeklyTargetMinutes: 360,
+      goalTitle: 'Stay ahead on coursework',
+      goalDescription: 'Build steady weekly momentum before deadlines.',
+      commitments: [
+        { title: 'Study Block', scheduleType: 'weekly_quota', daysOfWeek: [1, 2, 3, 4, 5], weeklyQuotaCount: 5, metricUnit: 'minutes', targetValue: 60, floorValue: 20 },
+      ],
+    },
+    {
+      name: 'Practice & Projects',
+      color: '#6366F1',
+      icon: 'cpu',
+      weeklyTargetMinutes: 240,
+      goalTitle: 'Finish a key term project',
+      goalDescription: 'Turn concepts into completed work every week.',
+      commitments: [
+        { title: 'Project Session', scheduleType: 'scheduled', daysOfWeek: [1, 3, 5], weeklyQuotaCount: null, metricUnit: 'minutes', targetValue: 50, floorValue: 15 },
+      ],
+    },
+    {
+      name: 'Reading & Notes',
+      color: '#F59E0B',
+      icon: 'pen-tool',
+      weeklyTargetMinutes: 180,
+      commitments: [
+        { title: 'Notes & Summaries', scheduleType: 'scheduled', daysOfWeek: [1, 2, 3, 4, 5], weeklyQuotaCount: null, metricUnit: 'words', targetValue: 250, floorValue: 75 },
+      ],
+    },
+    {
+      name: 'Health & Rest',
+      color: '#EC4899',
+      icon: 'heart',
+      weeklyTargetMinutes: 150,
+      commitments: [
+        { title: 'Movement / Break', scheduleType: 'weekly_quota', daysOfWeek: [0, 1, 2, 3, 4, 5, 6], weeklyQuotaCount: 4, metricUnit: 'minutes', targetValue: 30, floorValue: 10 },
+      ],
+    },
+  ],
+};
+
+const PROFESSIONAL_TEMPLATE: WorkspaceTemplate = {
+  id: 'professional',
+  label: 'Professional',
+  description: 'Deep work, skill growth, planning, and recharge.',
+  tracks: [
+    {
+      name: 'Deep Work',
+      color: '#10B981',
+      icon: 'cpu',
+      weeklyTargetMinutes: 420,
+      goalTitle: 'Deliver one high-impact milestone',
+      goalDescription: 'Protect uninterrupted focus blocks each week.',
+      commitments: [
+        { title: 'Focus Block', scheduleType: 'scheduled', daysOfWeek: [1, 2, 3, 4, 5], weeklyQuotaCount: null, metricUnit: 'minutes', targetValue: 60, floorValue: 20 },
+      ],
+    },
+    {
+      name: 'Skill Growth',
+      color: '#6366F1',
+      icon: 'book-open',
+      weeklyTargetMinutes: 180,
+      commitments: [
+        { title: 'Deliberate Practice', scheduleType: 'weekly_quota', daysOfWeek: [1, 2, 3, 4, 5], weeklyQuotaCount: 3, metricUnit: 'minutes', targetValue: 45, floorValue: 15 },
+      ],
+    },
+    {
+      name: 'Planning & Notes',
+      color: '#F59E0B',
+      icon: 'pen-tool',
+      weeklyTargetMinutes: 120,
+      commitments: [
+        { title: 'Daily Wrap-Up', scheduleType: 'scheduled', daysOfWeek: [1, 2, 3, 4, 5], weeklyQuotaCount: null, metricUnit: 'boolean', targetValue: 1, floorValue: null },
+      ],
+    },
+    {
+      name: 'Recharge',
+      color: '#EC4899',
+      icon: 'heart',
+      weeklyTargetMinutes: 150,
+      commitments: [
+        { title: 'Exercise / Walk', scheduleType: 'weekly_quota', daysOfWeek: [0, 1, 2, 3, 4, 5, 6], weeklyQuotaCount: 4, metricUnit: 'minutes', targetValue: 30, floorValue: 10 },
+      ],
+    },
+  ],
+};
+
+const CREATOR_TEMPLATE: WorkspaceTemplate = {
+  id: 'creator',
+  label: 'Creator',
+  description: 'Main craft, research, publishing, and recharge.',
+  tracks: [
+    {
+      name: 'Main Craft',
+      color: '#10B981',
+      icon: 'pen-tool',
+      weeklyTargetMinutes: 360,
+      goalTitle: 'Ship consistent creative work',
+      goalDescription: 'Build output steadily from rough idea to finished release.',
+      commitments: [
+        { title: 'Daily Output', scheduleType: 'scheduled', daysOfWeek: [1, 2, 3, 4, 5], weeklyQuotaCount: null, metricUnit: 'words', targetValue: 400, floorValue: 100 },
+      ],
+    },
+    {
+      name: 'Research & Ideas',
+      color: '#0EA5E9',
+      icon: 'book-open',
+      weeklyTargetMinutes: 180,
+      commitments: [
+        { title: 'Source Notes', scheduleType: 'weekly_quota', daysOfWeek: [1, 2, 3, 4, 5], weeklyQuotaCount: 3, metricUnit: 'minutes', targetValue: 45, floorValue: 15 },
+      ],
+    },
+    {
+      name: 'Publishing',
+      color: '#6366F1',
+      icon: 'compass',
+      weeklyTargetMinutes: 180,
+      commitments: [
+        { title: 'Review & Release', scheduleType: 'weekly_quota', daysOfWeek: [1, 2, 3, 4, 5], weeklyQuotaCount: 3, metricUnit: 'minutes', targetValue: 45, floorValue: 15 },
+      ],
+    },
+    {
+      name: 'Recharge',
+      color: '#EC4899',
+      icon: 'heart',
+      weeklyTargetMinutes: 120,
+      commitments: [
+        { title: 'Off-Screen Rest', scheduleType: 'weekly_quota', daysOfWeek: [0, 1, 2, 3, 4, 5, 6], weeklyQuotaCount: 4, metricUnit: 'minutes', targetValue: 30, floorValue: 10 },
+      ],
+    },
+  ],
+};
+
+const BLANK_TEMPLATE: WorkspaceTemplate = {
+  id: 'blank',
+  label: 'Blank',
+  description: 'Start empty and build your own setup.',
+  tracks: [],
+};
+
 export const WORKSPACE_TEMPLATES: Record<WorkspaceTemplateId, WorkspaceTemplate> = {
-  balanced_life: {
-    id: 'balanced_life',
-    label: 'Balanced Focus',
-    description: 'Four calm pillars for deep work, learning, writing, and health.',
-    tracks: [
-      {
-        name: 'Deep Work',
-        color: '#6366F1',
-        icon: 'cpu',
-        weeklyTargetMinutes: 360,
-        goalTitle: 'Ship one meaningful project milestone',
-        goalDescription: 'Keep steady focus blocks every week without last-minute crunch.',
-        commitments: [
-          { title: 'Focused Project Block', scheduleType: 'weekly_quota', daysOfWeek: [1, 2, 3, 4, 5], weeklyQuotaCount: 4, metricUnit: 'minutes', targetValue: 60, floorValue: 20 },
-        ],
-      },
-      {
-        name: 'Learning & Craft',
-        color: '#10B981',
-        icon: 'book-open',
-        weeklyTargetMinutes: 240,
-        goalTitle: 'Build lasting mastery in one core skill',
-        goalDescription: 'Turn reading and courses into deliberate hands-on practice.',
-        commitments: [
-          { title: 'Daily Skill Practice', scheduleType: 'scheduled', daysOfWeek: [1, 2, 3, 4, 5], weeklyQuotaCount: null, metricUnit: 'minutes', targetValue: 45, floorValue: 15 },
-        ],
-      },
-      {
-        name: 'Writing & Ideas',
-        color: '#F59E0B',
-        icon: 'pen-tool',
-        weeklyTargetMinutes: 180,
-        goalTitle: 'Publish consistent long-form notes & essays',
-        goalDescription: 'Track honest positive word output in Writing Studio.',
-        commitments: [
-          { title: 'Daily Writing Draft', scheduleType: 'scheduled', daysOfWeek: [0, 1, 2, 3, 4, 5, 6], weeklyQuotaCount: null, metricUnit: 'words', targetValue: 300, floorValue: 75 },
-        ],
-      },
-      {
-        name: 'Health & Recharge',
-        color: '#EC4899',
-        icon: 'heart',
-        weeklyTargetMinutes: 180,
-        commitments: [
-          { title: 'Movement & Reset', scheduleType: 'weekly_quota', daysOfWeek: [0, 1, 2, 3, 4, 5, 6], weeklyQuotaCount: 4, metricUnit: 'minutes', targetValue: 30, floorValue: 10 },
-        ],
-      },
-    ],
-  },
-  builder_student: {
-    id: 'builder_student',
-    label: 'Student & Learner',
-    description: 'Coursework, deliberate study, research notes, and exam recovery.',
-    tracks: [
-      {
-        name: 'Courses & Study',
-        color: '#6366F1',
-        icon: 'book-open',
-        weeklyTargetMinutes: 480,
-        goalTitle: 'Stay ahead on assignments & exams',
-        goalDescription: 'Consistent weekly problem-solving instead of cramming.',
-        commitments: [
-          { title: 'Core Study Session', scheduleType: 'weekly_quota', daysOfWeek: [1, 2, 3, 4, 5], weeklyQuotaCount: 5, metricUnit: 'minutes', targetValue: 60, floorValue: 20 },
-        ],
-      },
-      {
-        name: 'Side Projects',
-        color: '#10B981',
-        icon: 'cpu',
-        weeklyTargetMinutes: 240,
-        goalTitle: 'Complete a portfolio-ready project',
-        goalDescription: 'Apply concepts in real builds each week.',
-        commitments: [
-          { title: 'Project Build Block', scheduleType: 'scheduled', daysOfWeek: [1, 3, 5], weeklyQuotaCount: null, metricUnit: 'minutes', targetValue: 50, floorValue: 15 },
-        ],
-      },
-      {
-        name: 'Reading & Notes',
-        color: '#F59E0B',
-        icon: 'pen-tool',
-        weeklyTargetMinutes: 150,
-        commitments: [
-          { title: 'Literature & Summary Writing', scheduleType: 'scheduled', daysOfWeek: [0, 1, 2, 3, 4, 5, 6], weeklyQuotaCount: null, metricUnit: 'words', targetValue: 250, floorValue: 75 },
-        ],
-      },
-      {
-        name: 'Wellness',
-        color: '#EC4899',
-        icon: 'heart',
-        weeklyTargetMinutes: 180,
-        commitments: [
-          { title: 'Walk / Workout', scheduleType: 'weekly_quota', daysOfWeek: [0, 1, 2, 3, 4, 5, 6], weeklyQuotaCount: 4, metricUnit: 'minutes', targetValue: 30, floorValue: 10 },
-        ],
-      },
-    ],
-  },
-  creator_writer: {
-    id: 'creator_writer',
-    label: 'Writer & Creator',
-    description: 'Drafting streaks, research vaults, shipping cadence, and rest.',
-    tracks: [
-      {
-        name: 'Writing & Essays',
-        color: '#F59E0B',
-        icon: 'pen-tool',
-        weeklyTargetMinutes: 360,
-        goalTitle: 'Ship 12 pieces this year',
-        goalDescription: 'Move ideas smoothly from Idea through Published.',
-        commitments: [
-          { title: 'Daily Draft Output', scheduleType: 'scheduled', daysOfWeek: [0, 1, 2, 3, 4, 5, 6], weeklyQuotaCount: null, metricUnit: 'words', targetValue: 500, floorValue: 100 },
-        ],
-      },
-      {
-        name: 'Research & Reading',
-        color: '#0EA5E9',
-        icon: 'book-open',
-        weeklyTargetMinutes: 240,
-        commitments: [
-          { title: 'Source Notes & Synthesis', scheduleType: 'scheduled', daysOfWeek: [1, 2, 3, 4, 5], weeklyQuotaCount: null, metricUnit: 'minutes', targetValue: 40, floorValue: 15 },
-        ],
-      },
-      {
-        name: 'Distribution & Studio',
-        color: '#6366F1',
-        icon: 'compass',
-        weeklyTargetMinutes: 150,
-        commitments: [
-          { title: 'Editing & Publishing Block', scheduleType: 'weekly_quota', daysOfWeek: [1, 2, 3, 4, 5], weeklyQuotaCount: 3, metricUnit: 'minutes', targetValue: 45, floorValue: 15 },
-        ],
-      },
-    ],
-  },
-  engineer_maker: {
-    id: 'engineer_maker',
-    label: 'Engineer & Maker',
-    description: 'Shipping sprints, architecture docs, learning, and sustainability.',
-    tracks: [
-      {
-        name: 'Building & Shipping',
-        color: '#6366F1',
-        icon: 'cpu',
-        weeklyTargetMinutes: 480,
-        goalTitle: 'Ship v1 of your primary build',
-        goalDescription: 'Protect uninterrupted deep-work blocks every week.',
-        commitments: [
-          { title: 'Deep Engineering Block', scheduleType: 'scheduled', daysOfWeek: [1, 2, 3, 4, 5], weeklyQuotaCount: null, metricUnit: 'minutes', targetValue: 75, floorValue: 25 },
-        ],
-      },
-      {
-        name: 'Learning & R&D',
-        color: '#10B981',
-        icon: 'book-open',
-        weeklyTargetMinutes: 180,
-        commitments: [
-          { title: 'Papers, Docs & Prototypes', scheduleType: 'weekly_quota', daysOfWeek: [1, 2, 3, 4, 5], weeklyQuotaCount: 3, metricUnit: 'minutes', targetValue: 45, floorValue: 15 },
-        ],
-      },
-      {
-        name: 'Writing & Logs',
-        color: '#F59E0B',
-        icon: 'pen-tool',
-        weeklyTargetMinutes: 120,
-        commitments: [
-          { title: 'Design Notes & Devlog', scheduleType: 'weekly_quota', daysOfWeek: [1, 2, 3, 4, 5], weeklyQuotaCount: 4, metricUnit: 'words', targetValue: 250, floorValue: 75 },
-        ],
-      },
-    ],
-  },
-  blank: {
-    id: 'blank',
-    label: 'Blank Canvas',
-    description: 'Start clean and create your own tracks, goals, and habits from scratch.',
-    tracks: [],
-  },
+  student: STUDENT_TEMPLATE,
+  professional: PROFESSIONAL_TEMPLATE,
+  creator: CREATOR_TEMPLATE,
+  blank: BLANK_TEMPLATE,
+  // Legacy aliases
+  balanced_life: { ...PROFESSIONAL_TEMPLATE, id: 'balanced_life' },
+  builder_student: { ...STUDENT_TEMPLATE, id: 'builder_student' },
+  creator_writer: { ...CREATOR_TEMPLATE, id: 'creator_writer' },
+  engineer_maker: { ...PROFESSIONAL_TEMPLATE, id: 'engineer_maker' },
 };
 
 export interface ApplyOnboardingResponse {

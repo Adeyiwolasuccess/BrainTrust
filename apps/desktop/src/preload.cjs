@@ -8,6 +8,9 @@ contextBridge.exposeInMainWorld('braintrustDesktop', {
   toggleMiniWindow: () => ipcRenderer.invoke('braintrust:mini:toggle'),
   isMiniWindowOpen: () => ipcRenderer.invoke('braintrust:mini:is-open'),
   focusMainWindow: () => ipcRenderer.invoke('braintrust:main:focus'),
+  getZoomFactor: () => ipcRenderer.invoke('braintrust:zoom:get'),
+  setZoomFactor: (factor) => ipcRenderer.invoke('braintrust:zoom:set', Number(factor)),
+  resetZoom: () => ipcRenderer.invoke('braintrust:zoom:reset'),
   openDataFolder: () => ipcRenderer.invoke('braintrust:data:open'),
   pickDirectory: () => ipcRenderer.invoke('braintrust:dialog:pick-dir'),
   getAutoLaunch: () => ipcRenderer.invoke('braintrust:autolaunch:get'),
@@ -22,5 +25,10 @@ contextBridge.exposeInMainWorld('braintrustDesktop', {
     const listener = () => callback();
     ipcRenderer.on('braintrust:open-quick-capture', listener);
     return () => ipcRenderer.removeListener('braintrust:open-quick-capture', listener);
+  },
+  onZoomChanged: (callback) => {
+    const listener = (_event, factor) => callback(Number(factor));
+    ipcRenderer.on('braintrust:zoom-changed', listener);
+    return () => ipcRenderer.removeListener('braintrust:zoom-changed', listener);
   },
 });

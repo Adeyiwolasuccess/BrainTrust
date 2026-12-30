@@ -122,18 +122,18 @@ export function KnowledgeGraphView({
   return (
     <div className="bt-card overflow-hidden">
       {/* Toolbar */}
-      <div className="px-4 py-2.5 border-b border-[var(--bt-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="px-4 py-2.5 border-b border-[var(--bt-border)] flex flex-wrap items-center justify-between gap-2 text-sm">
         <div className="flex flex-wrap items-center gap-3">
           <span className="font-semibold text-[var(--bt-text)]">
             {graph.nodes.filter((n) => n.type !== 'unresolved').length} notes · {graph.edges.length} links
           </span>
           {tracks.slice(0, 6).map((t) => (
-            <span key={t.id} className="inline-flex items-center gap-1.5 text-[11px] text-[var(--bt-text-muted)]">
+            <span key={t.id} className="inline-flex items-center gap-1.5 text-sm text-[var(--bt-text-muted)]">
               <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: t.color }} />
               {t.name}
             </span>
           ))}
-          <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--bt-text-faint)]">
+          <span className="inline-flex items-center gap-1.5 text-sm text-[var(--bt-text-faint)]">
             <span className="w-2.5 h-2.5 rounded-full border border-dashed border-[var(--bt-text-faint)]" />
             Click dashed node to create
           </span>
@@ -146,7 +146,7 @@ export function KnowledgeGraphView({
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
-          <span className="font-mono text-[11px] w-10 text-center">{Math.round(zoom * 100)}%</span>
+          <span className="font-mono text-sm w-10 text-center">{Math.round(zoom * 100)}%</span>
           <button
             onClick={() => setZoom((z) => Math.min(2, Math.round((z + 0.15) * 100) / 100))}
             className="bt-btn bt-btn-ghost p-1.5"

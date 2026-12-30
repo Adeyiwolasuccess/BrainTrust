@@ -37,7 +37,7 @@ BrainTrust exposes a local **Hono REST API** shared identically by the web serve
 Returns server liveness and current logical date info.
 - **Response `200`**:
   ```json
-  { "ok": true, "service": "braintrust-api", "version": "0.1.0", "logicalDate": "2027-01-04", "inRolloverWindow": false }
+  { "ok": true, "service": "braintrust-api", "version": "0.1.0", "logicalDate": "2026-01-12", "inRolloverWindow": false }
   ```
 
 ### `GET /api/settings`
@@ -150,7 +150,7 @@ Aggregates everything needed to render the Today Command Center in one call. Def
   - `logicalDate`: `YYYY-MM-DD` (required)
   - `status`: `'done' | 'partial' | 'skipped' | 'rest'` (required)
   - `metricValue`: number `0..100000` (default `0`)
-  - `frictionTag`: `'cs_crunch' | 'too_tired' | 'unclear_next_step' | 'distracted' | 'overplanned' | 'other' | null` (default `null`)
+  - `frictionTag`: `'cs_crunch' | 'too_tired' | 'unclear_next_step' | 'distracted' | 'overplanned' | 'other' | null` (default `null`; legacy key `cs_crunch` displays as `Heavy workload`)
   - `note`: string (max `1000`, default `''`)
 
 ### Daily Intentions (Top 3 Launchpad & Plan Tomorrow)
@@ -240,7 +240,7 @@ Aggregates everything needed to render the Today Command Center in one call. Def
     "enabled": true,
     "watching": true,
     "vaultDir": "C:\\Users\\you\\Documents\\BrainTrustVault",
-    "lastSyncAt": "2027-01-04T20:15:00.000Z",
+    "lastSyncAt": "2026-01-12T20:15:00.000Z",
     "lastResult": { "vaultDir": "...", "imported": 0, "pulled": 0, "pushed": 0, "exported": 0, "unchanged": 4, "syncedAt": "..." },
     "lastError": null
   }
@@ -256,7 +256,7 @@ Aggregates everything needed to render the Today Command Center in one call. Def
       "pushed": 2,
       "exported": 3,
       "unchanged": 4,
-      "syncedAt": "2027-01-04T20:15:00.000Z"
+      "syncedAt": "2026-01-12T20:15:00.000Z"
     }
     ```
 

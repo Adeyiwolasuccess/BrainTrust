@@ -37,11 +37,11 @@ export function GlobalEmbedDock({ hasPomodoroBar }: { hasPomodoroBar: boolean })
         style={dockStyle}
         aria-hidden={minimized}
       >
-        <div className="px-3 py-2 border-b border-[var(--bt-border)] bg-[var(--bt-surface-2)] flex items-center justify-between gap-2 text-[12px]">
+        <div className="px-3 py-2 border-b border-[var(--bt-border)] bg-[var(--bt-surface-2)] flex items-center justify-between gap-2 text-sm">
           <div className="flex items-center gap-2 min-w-0">
             <span className="w-2 h-2 rounded-full bg-[var(--bt-accent)] bt-pulse-dot shrink-0" />
             <span className="font-semibold truncate">{preset.name}</span>
-            <span className="text-[12px] px-1.5 py-0.5 rounded-[8px] bg-[var(--bt-accent-soft)] text-[var(--bt-accent)] font-medium shrink-0">
+            <span className="text-sm px-1.5 py-0.5 rounded-[8px] bg-[var(--bt-accent-soft)] text-[var(--bt-accent)] font-medium shrink-0">
               {MUSIC_PROVIDER_LABELS[preset.provider]}
             </span>
           </div>
@@ -86,7 +86,7 @@ export function GlobalEmbedDock({ hasPomodoroBar }: { hasPomodoroBar: boolean })
             className="border-0 block bg-black/5"
           />
         ) : (
-          <div className="p-6 text-center text-xs text-[var(--bt-text-muted)]">
+          <div className="p-6 text-center text-sm text-[var(--bt-text-muted)]">
             Offline — reconnect to stream {MUSIC_PROVIDER_LABELS[preset.provider]}, or switch to <strong>Local</strong> / <strong>Soundscapes</strong>.
           </div>
         )}
@@ -107,8 +107,8 @@ export function GlobalEmbedDock({ hasPomodoroBar }: { hasPomodoroBar: boolean })
             className="min-w-0 text-left flex-1 cursor-pointer hover:opacity-85 transition-opacity"
             title="Expand player"
           >
-            <div className="text-[12px] font-semibold truncate">{preset.name}</div>
-            <div className="text-[12px] text-[var(--bt-text-muted)] truncate">
+            <div className="text-sm font-semibold truncate">{preset.name}</div>
+            <div className="text-sm text-[var(--bt-text-muted)] truncate">
               {MUSIC_PROVIDER_LABELS[preset.provider]} · Playing
             </div>
           </button>

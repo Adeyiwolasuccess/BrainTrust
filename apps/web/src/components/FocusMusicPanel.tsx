@@ -153,11 +153,11 @@ export function FocusMusicPanel() {
             <Headphones className="w-4 h-4 shrink-0 text-[var(--bt-text-muted)]" />
           )}
           <div className="min-w-0 flex items-baseline gap-2">
-            <span className="text-[14px] font-medium truncate">{barTitle}</span>
-            <span className="hidden sm:inline text-[12px] text-[var(--bt-text-muted)] truncate">{barSubtitle}</span>
+            <span className="text-base font-medium truncate">{barTitle}</span>
+            <span className="hidden sm:inline text-sm text-[var(--bt-text-muted)] truncate">{barSubtitle}</span>
           </div>
           {!music.isOnline && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[8px] bg-[var(--bt-warn-soft)] text-[var(--bt-warn)] text-[12px] font-medium shrink-0">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[8px] bg-[var(--bt-warn-soft)] text-[var(--bt-warn)] text-sm font-medium shrink-0">
               <WifiOff className="w-3 h-3" /> Offline
             </span>
           )}
@@ -219,7 +219,7 @@ export function FocusMusicPanel() {
 
           <button
             onClick={() => setExpanded((prev) => !prev)}
-            className="bt-btn bt-btn-ghost px-2.5 py-1 text-[12px]"
+            className="bt-btn bt-btn-ghost px-2.5 py-1 text-sm"
           >
             {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             {expanded ? 'Hide' : 'Browse'}
@@ -243,7 +243,7 @@ export function FocusMusicPanel() {
                   <button
                     key={id}
                     onClick={() => setTab(id)}
-                    className="bt-btn px-2.5 py-1 text-[12px] rounded-[8px]"
+                    className="bt-btn px-2.5 py-1 text-sm rounded-[8px]"
                     style={{
                       backgroundColor: active ? 'var(--bt-surface)' : 'transparent',
                       color: active ? 'var(--bt-text)' : 'var(--bt-text-muted)',
@@ -257,7 +257,7 @@ export function FocusMusicPanel() {
             </div>
 
             {showNativeTransport && (
-              <div className="flex items-center gap-2 text-[12px] text-[var(--bt-text-muted)]">
+              <div className="flex items-center gap-2 text-sm text-[var(--bt-text-muted)]">
                 {music.sourceKind === 'local' && (
                   <>
                     <button
@@ -292,7 +292,7 @@ export function FocusMusicPanel() {
           </div>
 
           {showNativeTransport && music.sourceKind === 'local' && music.duration > 0 && (
-            <div className="flex items-center gap-2 text-[12px] font-mono text-[var(--bt-text-muted)]">
+            <div className="flex items-center gap-2 text-sm font-mono text-[var(--bt-text-muted)]">
               <span>{formatTime(music.currentTime)}</span>
               <input
                 type="range"
@@ -309,7 +309,7 @@ export function FocusMusicPanel() {
           )}
 
           {music.audioError && (
-            <div className="text-[12px] px-3 py-2 rounded-[8px] bg-[var(--bt-warn-soft)] text-[var(--bt-warn)]">
+            <div className="text-sm px-3 py-2 rounded-[8px] bg-[var(--bt-warn-soft)] text-[var(--bt-warn)]">
               {music.audioError}
             </div>
           )}
@@ -324,7 +324,7 @@ export function FocusMusicPanel() {
                     <button
                       key={genre}
                       onClick={() => setGenreFilter(genre)}
-                      className="px-2.5 py-1 rounded-[8px] text-[12px] font-medium border cursor-pointer transition-colors"
+                      className="px-2.5 py-1 rounded-[8px] text-sm font-medium border cursor-pointer transition-colors"
                       style={{
                         borderColor: active ? 'var(--bt-border-strong)' : 'var(--bt-border)',
                         backgroundColor: active ? 'var(--bt-surface-2)' : 'transparent',
@@ -360,9 +360,9 @@ export function FocusMusicPanel() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: station.color }} />
-                          <span className="text-[14px] font-medium truncate">{station.name}</span>
+                          <span className="text-base font-medium truncate">{station.name}</span>
                         </div>
-                        <div className="text-[12px] text-[var(--bt-text-muted)] truncate">{station.genre}</div>
+                        <div className="text-sm text-[var(--bt-text-muted)] truncate">{station.genre}</div>
                       </div>
                     </button>
                   );
@@ -379,13 +379,13 @@ export function FocusMusicPanel() {
                   value={folderDraft}
                   onChange={(e) => setFolderDraft(e.target.value)}
                   placeholder="Path to local music folder..."
-                  className="bt-input flex-1 px-3 py-1.5 text-[12px] font-mono"
+                  className="bt-input flex-1 px-3 py-1.5 text-sm font-mono"
                 />
                 {desktop && (
                   <button
                     onClick={() => void handleChooseFolder()}
                     disabled={savingDir}
-                    className="bt-btn bt-btn-ghost px-3 py-1.5 text-[12px] shrink-0"
+                    className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm shrink-0"
                   >
                     <FolderOpen className="w-3.5 h-3.5" /> Browse
                   </button>
@@ -393,7 +393,7 @@ export function FocusMusicPanel() {
                 <button
                   onClick={() => void handleSaveFolder()}
                   disabled={savingDir}
-                  className="bt-btn bt-btn-ghost px-3 py-1.5 text-[12px] shrink-0"
+                  className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm shrink-0"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${savingDir ? 'animate-spin' : ''}`} /> Scan
                 </button>
@@ -406,13 +406,13 @@ export function FocusMusicPanel() {
                     value={localSearch}
                     onChange={(e) => setLocalSearch(e.target.value)}
                     placeholder="Filter local tracks..."
-                    className="bt-input w-full pl-8 pr-3 py-1 text-[12px]"
+                    className="bt-input w-full pl-8 pr-3 py-1 text-sm"
                   />
                 </div>
               )}
 
               {music.localLibrary.tracks.length === 0 ? (
-                <div className="bt-card-subtle p-4 text-center text-[12px] text-[var(--bt-text-muted)]">
+                <div className="bt-card-subtle p-4 text-center text-sm text-[var(--bt-text-muted)]">
                   Point to any folder of MP3, WAV, FLAC, M4A, OGG, AAC, OPUS, or WebM tracks.
                 </div>
               ) : (
@@ -432,11 +432,11 @@ export function FocusMusicPanel() {
                             ? <Pause className="w-3.5 h-3.5 text-[var(--bt-accent)] shrink-0" />
                             : <Play className="w-3.5 h-3.5 text-[var(--bt-text-muted)] shrink-0" />}
                           <div className="min-w-0">
-                            <div className="text-[14px] font-medium truncate">{track.title}</div>
-                            <div className="text-[12px] text-[var(--bt-text-muted)] truncate">{track.folder}</div>
+                            <div className="text-base font-medium truncate">{track.title}</div>
+                            <div className="text-sm text-[var(--bt-text-muted)] truncate">{track.folder}</div>
                           </div>
                         </div>
-                        <span className="text-[12px] font-mono text-[var(--bt-text-muted)] shrink-0">{track.ext}</span>
+                        <span className="text-sm font-mono text-[var(--bt-text-muted)] shrink-0">{track.ext}</span>
                       </button>
                     );
                   })}
@@ -454,18 +454,18 @@ export function FocusMusicPanel() {
                     value={presetName}
                     onChange={(e) => setPresetName(e.target.value)}
                     placeholder="Playlist name"
-                    className="bt-input px-2.5 py-1.5 text-[12px]"
+                    className="bt-input px-2.5 py-1.5 text-sm"
                   />
                   <input
                     value={presetCategory}
                     onChange={(e) => setPresetCategory(e.target.value)}
                     placeholder="Category"
-                    className="bt-input px-2.5 py-1.5 text-[12px]"
+                    className="bt-input px-2.5 py-1.5 text-sm"
                   />
                   <button
                     onClick={() => void handleAddPreset()}
                     disabled={addingPreset || !presetUrl.trim()}
-                    className="bt-btn bt-btn-ghost px-3 py-1.5 text-[12px]"
+                    className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
                   >
                     <Plus className="w-3.5 h-3.5" /> {addingPreset ? 'Saving...' : 'Save Playlist'}
                   </button>
@@ -477,15 +477,15 @@ export function FocusMusicPanel() {
                     if (e.key === 'Enter') void handleAddPreset();
                   }}
                   placeholder="Paste Spotify, Apple Music, YouTube, SoundCloud, or stream URL..."
-                  className="bt-input w-full px-2.5 py-1.5 text-[12px] font-mono"
+                  className="bt-input w-full px-2.5 py-1.5 text-sm font-mono"
                 />
                 {presetError && (
-                  <div className="text-[12px] text-[var(--bt-danger)]">{presetError}</div>
+                  <div className="text-sm text-[var(--bt-danger)]">{presetError}</div>
                 )}
               </div>
 
               {music.musicPresets.length === 0 ? (
-                <div className="text-center py-3 text-[12px] text-[var(--bt-text-muted)]">
+                <div className="text-center py-3 text-sm text-[var(--bt-text-muted)]">
                   No saved playlists yet.
                 </div>
               ) : (
@@ -515,8 +515,8 @@ export function FocusMusicPanel() {
                         >
                           <Play className="w-3.5 h-3.5 text-[var(--bt-text-muted)] shrink-0" />
                           <div className="min-w-0">
-                            <div className="text-[14px] font-medium truncate">{p.name}</div>
-                            <div className="text-[12px] text-[var(--bt-text-muted)] truncate">
+                            <div className="text-base font-medium truncate">{p.name}</div>
+                            <div className="text-sm text-[var(--bt-text-muted)] truncate">
                               {MUSIC_PROVIDER_LABELS[p.provider]} · {p.category}
                             </div>
                           </div>
@@ -546,23 +546,23 @@ export function FocusMusicPanel() {
               {music.activeEmbedPreset && (
                 <div className="bt-card-subtle p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-[14px] font-medium truncate">
+                    <div className="text-base font-medium truncate">
                       {music.activeEmbedPreset.name} ({MUSIC_PROVIDER_LABELS[music.activeEmbedPreset.provider]})
                     </div>
-                    <div className="text-[12px] text-[var(--bt-text-muted)]">
+                    <div className="text-sm text-[var(--bt-text-muted)]">
                       Playing in persistent floating player.
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       onClick={music.toggleEmbedMinimized}
-                      className="bt-btn bt-btn-ghost px-2.5 py-1 text-[12px]"
+                      className="bt-btn bt-btn-ghost px-2.5 py-1 text-sm"
                     >
                       {music.embedMinimized ? 'Show Player' : 'Minimize'}
                     </button>
                     <button
                       onClick={music.closeEmbed}
-                      className="bt-btn bt-btn-ghost px-2.5 py-1 text-[12px] text-[var(--bt-danger)]"
+                      className="bt-btn bt-btn-ghost px-2.5 py-1 text-sm text-[var(--bt-danger)]"
                     >
                       Stop
                     </button>
@@ -588,14 +588,14 @@ export function FocusMusicPanel() {
                         backgroundColor: active ? 'var(--bt-accent-soft)' : 'var(--bt-bg)',
                       }}
                     >
-                      <div className="text-[14px] font-medium truncate">{AMBIENT_LABELS[mode]}</div>
-                      <div className="text-[12px] text-[var(--bt-text-muted)] line-clamp-1 mt-0.5">{AMBIENT_HINTS[mode]}</div>
+                      <div className="text-base font-medium truncate">{AMBIENT_LABELS[mode]}</div>
+                      <div className="text-sm text-[var(--bt-text-muted)] line-clamp-1 mt-0.5">{AMBIENT_HINTS[mode]}</div>
                     </button>
                   );
                 })}
               </div>
 
-              <div className="flex items-center justify-between gap-3 text-[12px] text-[var(--bt-text-muted)]">
+              <div className="flex items-center justify-between gap-3 text-sm text-[var(--bt-text-muted)]">
                 <span>Layer volume</span>
                 <div className="flex items-center gap-2">
                   <Volume2 className="w-3.5 h-3.5" />

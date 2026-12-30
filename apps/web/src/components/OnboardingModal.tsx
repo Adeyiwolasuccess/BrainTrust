@@ -1,24 +1,25 @@
 import { useState } from 'react';
 import {
   ACCENT_PALETTES,
+  STARTER_TEMPLATE_IDS,
+  TEXT_SIZE_LABELS,
   WORKSPACE_TEMPLATES,
   type AccentColor,
   type OnboardingTrackDraft,
-  type PomodoroPreset,
   type Settings,
+  type StarterTemplateId,
+  type TextSize,
   type Theme,
-  type UiDensity,
-  type WorkspaceTemplateId,
 } from '@braintrust/shared';
-import { ArrowLeft, ArrowRight, Check, Moon, Plus, Sparkles, Sun, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Minus, Moon, Plus, Sun, Trash2, X } from 'lucide-react';
 import { api } from '../lib/api.js';
 
 const ACCENT_KEYS = Object.keys(ACCENT_PALETTES) as AccentColor[];
-const TEMPLATE_LIST = Object.values(WORKSPACE_TEMPLATES);
-const TRACK_COLORS = ['#6366F1', '#10B981', '#F59E0B', '#EC4899', '#0EA5E9', '#8B5CF6', '#14B8A6', '#F43F5E'];
+const TRACK_COLORS = ['#10B981', '#6366F1', '#F59E0B', '#EC4899', '#0EA5E9', '#8B5CF6'];
+const TEXT_SIZE_OPTIONS: TextSize[] = ['small', 'default', 'large'];
 
-function toDrafts(templateId: WorkspaceTemplateId): OnboardingTrackDraft[] {
-  return WORKSPACE_TEMPLATES[templateId].tracks.map((t) => ({
+function toDrafts(templateId: StarterTemplateId): OnboardingTrackDraft[] {
+  return WORKSPACE_TEMPLATES[templateId].tracks.slice(0, 4).map((t) => ({
     name: t.name,
     color: t.color,
     icon: t.icon,
@@ -30,7 +31,7 @@ export function OnboardingModal({
   settings,
   onPreviewTheme,
   onPreviewAccent,
-  onPreviewDensity,
+  onPreviewTextSize,
   onCompleted,
   onSkip,
   onClose,
@@ -39,35 +40,36 @@ export function OnboardingModal({
   settings: Settings;
   onPreviewTheme: (next: Theme) => void;
   onPreviewAccent: (next: AccentColor) => void;
-  onPreviewDensity: (next: UiDensity) => void;
+  onPreviewTextSize: (next: TextSize) => void;
   onCompleted: (next: Settings) => void;
   onSkip: () => void;
   onClose?: () => void;
   isRerun?: boolean;
 }) {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [displayName, setDisplayName] = useState(settings.displayName);
-  const [theme, setTheme] = useState<Theme>(settings.theme);
-  const [accentColor, setAccentColor] = useState<AccentColor>(settings.accentColor);
-  const [uiDensity, setUiDensity] = useState<UiDensity>(settings.uiDensity);
-  const [dayRolloverHour, setDayRolloverHour] = useState(settings.dayRolloverHour);
-  const [defaultPreset, setDefaultPreset] = useState<PomodoroPreset>(settings.defaultPomodoroPreset);
-  const [templateId, setTemplateId] = useState<WorkspaceTemplateId>('balanced_life');
-  const [customTracks, setCustomTracks] = useState<OnboardingTrackDraft[]>(() => toDrafts('balanced_life'));
+  const [templateId, setTemplateId] = useState<StarterTemplateId>('blank');
+  const [tracks, setTracks] = useState<OnboardingTrackDraft[]>([]);
   const [tracksEdited, setTracksEdited] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [skippedTracks, setSkippedTracks] = useState(false);
   const [newTrackName, setNewTrackName] = useState('');
 
-  const pickTemplate = (id: WorkspaceTemplateId) => {
+  const [theme, setTheme] = useState<Theme>(settings.theme);
+  const [accentColor, setAccentColor] = useState<AccentColor>(settings.accentColor);
+  const [textSize, setTextSize] = useState<TextSize>(settings.textSize);
+  const [submitting, setSubmitting] = useState(false);
+
+  const pickTemplate = (id: StarterTemplateId) => {
     setTemplateId(id);
-    setCustomTracks(toDrafts(id));
+    setTracks(toDrafts(id));
     setTracksEdited(false);
+    setSkippedTracks(false);
   };
 
   const handleAddTrack = () => {
     const trimmed = newTrackName.trim();
-    if (!trimmed || customTracks.length >= 8) return;
-    setCustomTracks((prev) => [
+    if (!trimmed || tracks.length >= 4) return;
+    setTracks((prev) => [
       ...prev,
       {
         name: trimmed,
@@ -78,23 +80,40 @@ export function OnboardingModal({
     ]);
     setNewTrackName('');
     setTracksEdited(true);
+    setSkippedTracks(false);
   };
 
-  const handleSubmit = async () => {
+  const handleAdjustTarget = (idx: number, delta: number) => {
+    setTracks((prev) =>
+      prev.map((item, i) =>
+        i === idx
+          ? { ...item, weeklyTargetMinutes: Math.max(0, Math.min(2400, item.weeklyTargetMinutes + delta)) }
+          : item,
+      ),
+    );
+    setTracksEdited(true);
+  };
+
+  const handleSubmit = async (skipAllTracks = false) => {
     setSubmitting(true);
     try {
-      const payloadTracks = tracksEdited
-        ? customTracks.filter((t) => t.name.trim().length > 0)
-        : undefined;
+      const effectiveSkipped = skipAllTracks || skippedTracks;
+      const cleanedTracks = tracks.filter((t) => t.name.trim().length > 0);
+      const customTracks = effectiveSkipped
+        ? []
+        : tracksEdited
+          ? cleanedTracks
+          : templateId === 'blank'
+            ? []
+            : undefined;
+
       const res = await api.applyOnboarding({
         displayName: displayName.trim(),
-        templateId,
+        templateId: effectiveSkipped ? 'blank' : templateId,
         theme,
         accentColor,
-        uiDensity,
-        dayRolloverHour,
-        defaultPomodoroPreset: defaultPreset,
-        customTracks: payloadTracks,
+        textSize,
+        customTracks,
         replaceStarterData: !isRerun,
       });
       onCompleted(res.settings);
@@ -103,31 +122,33 @@ export function OnboardingModal({
     }
   };
 
+  const stepTitles: Record<1 | 2 | 3 | 4, string> = {
+    1: 'Welcome',
+    2: 'Choose tracks',
+    3: 'Weekly targets',
+    4: 'Theme & text size',
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
       <div className="bt-card w-full max-w-2xl overflow-hidden bt-page-in flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-[var(--bt-border)] flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-1.5 rounded-xl bg-[var(--bt-accent-soft)] border border-[var(--bt-border)]">
-              <Sparkles className="w-4 h-4 text-[var(--bt-accent)]" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold tracking-tight">
-                {isRerun ? 'Workspace Setup Wizard' : 'Welcome to BrainTrust'}
-              </h2>
-              <p className="text-[11px] text-[var(--bt-text-faint)]">
-                Step {step} of 3 · Tailor everything to how you work
-              </p>
-            </div>
+        <div className="px-5 py-4 border-b border-[var(--bt-border)] flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold tracking-tight">
+              {isRerun ? 'Setup Wizard' : 'Welcome to BrainTrust'}
+            </h2>
+            <p className="text-sm text-[var(--bt-text-muted)]">
+              Step {step} of 4 · {stepTitles[step]}
+            </p>
           </div>
-          <div className="flex items-center gap-2">
-            {([1, 2, 3] as const).map((s) => (
+          <div className="flex items-center gap-1.5 shrink-0">
+            {([1, 2, 3, 4] as const).map((s) => (
               <span
                 key={s}
                 className="h-1.5 rounded-full transition-all"
                 style={{
-                  width: step === s ? '24px' : '10px',
+                  width: step === s ? '1.5rem' : '0.625rem',
                   backgroundColor: step >= s ? 'var(--bt-accent)' : 'var(--bt-border-strong)',
                 }}
               />
@@ -135,7 +156,7 @@ export function OnboardingModal({
             {(isRerun || onClose) && (
               <button
                 onClick={onClose ?? onSkip}
-                className="ml-2 p-1.5 rounded-lg hover:bg-[var(--bt-surface-2)] text-[var(--bt-text-faint)] cursor-pointer"
+                className="ml-2 p-1.5 rounded-[8px] hover:bg-[var(--bt-surface-2)] text-[var(--bt-text-muted)] cursor-pointer"
                 aria-label="Close setup wizard"
               >
                 <X className="w-4 h-4" />
@@ -145,27 +166,183 @@ export function OnboardingModal({
         </div>
 
         {/* Body */}
-        <div className="p-6 overflow-y-auto space-y-6 flex-1">
+        <div className="p-5 overflow-y-auto space-y-5 flex-1">
           {step === 1 && (
-            <div className="space-y-5">
+            <div className="space-y-4">
               <div>
-                <h3 className="text-lg font-bold tracking-tight">Make it yours</h3>
-                <p className="text-xs text-[var(--bt-text-muted)] mt-1">
-                  Pick a theme, live accent palette, and layout density. You can change these anytime in Settings.
+                <h3 className="text-lg font-semibold">What should we call you?</h3>
+                <p className="text-sm text-[var(--bt-text-muted)] mt-1">
+                  Your name sets your workspace title and greeting.
                 </p>
               </div>
-
               <div>
-                <label className="block text-xs font-medium text-[var(--bt-text-muted)] mb-1.5">
-                  Your Name (optional)
+                <label className="block text-sm font-medium text-[var(--bt-text-muted)] mb-1.5">
+                  Name
                 </label>
                 <input
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Used for a quiet greeting on Today..."
-                  className="bt-input w-full px-3.5 py-2.5 text-sm"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') setStep(2);
+                  }}
+                  placeholder="Enter your name"
+                  className="bt-input w-full px-3.5 py-2.5 text-base"
                   autoFocus
                 />
+              </div>
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-lg font-semibold">Pick 1–4 tracks (optional)</h3>
+                <p className="text-sm text-[var(--bt-text-muted)] mt-1">
+                  Choose a starter template, customize tracks, or start blank.
+                  {isRerun && ' Existing data is kept safe.'}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {STARTER_TEMPLATE_IDS.map((id) => {
+                  const tpl = WORKSPACE_TEMPLATES[id];
+                  const active = !skippedTracks && templateId === id;
+                  return (
+                    <button
+                      key={id}
+                      onClick={() => pickTemplate(id)}
+                      className="p-3.5 rounded-[12px] border text-left cursor-pointer transition-colors"
+                      style={{
+                        borderColor: active ? 'var(--bt-accent)' : 'var(--bt-border)',
+                        backgroundColor: active ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
+                      }}
+                    >
+                      <div className="text-base font-semibold flex items-center justify-between gap-2">
+                        <span>{tpl.label}</span>
+                        {active && <Check className="w-4 h-4 text-[var(--bt-accent)] shrink-0" />}
+                      </div>
+                      <div className="text-sm text-[var(--bt-text-muted)] mt-0.5">{tpl.description}</div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {!isRerun && (
+                <div className="space-y-2.5 pt-3 border-t border-[var(--bt-border)]">
+                  <div className="text-sm font-medium text-[var(--bt-text-muted)]">
+                    Tracks ({tracks.length}/4)
+                  </div>
+                  {tracks.map((t, idx) => (
+                    <div key={`${idx}-${t.color}`} className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
+                      <input
+                        value={t.name}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setTracks((prev) => prev.map((item, i) => (i === idx ? { ...item, name: val } : item)));
+                          setTracksEdited(true);
+                          setSkippedTracks(false);
+                        }}
+                        className="bt-input flex-1 px-3 py-1.5 text-base min-w-0"
+                        placeholder="Track name"
+                      />
+                      <button
+                        onClick={() => {
+                          setTracks((prev) => prev.filter((_, i) => i !== idx));
+                          setTracksEdited(true);
+                        }}
+                        className="p-2 rounded-[8px] hover:bg-[var(--bt-danger-soft)] text-[var(--bt-text-muted)] hover:text-[var(--bt-danger)] cursor-pointer shrink-0"
+                        aria-label="Remove track"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+
+                  {tracks.length < 4 && (
+                    <div className="flex items-center gap-2 pt-1">
+                      <input
+                        value={newTrackName}
+                        onChange={(e) => setNewTrackName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleAddTrack();
+                        }}
+                        placeholder="Add a track..."
+                        className="bt-input flex-1 px-3 py-1.5 text-base min-w-0"
+                      />
+                      <button
+                        onClick={handleAddTrack}
+                        disabled={!newTrackName.trim()}
+                        className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm shrink-0"
+                      >
+                        <Plus className="w-4 h-4" /> Add
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {step === 3 && (
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-lg font-semibold">Set weekly targets (optional)</h3>
+                <p className="text-sm text-[var(--bt-text-muted)] mt-1">
+                  Adjust target minutes per week for each track. You can change these anytime.
+                </p>
+              </div>
+
+              {tracks.length === 0 || isRerun ? (
+                <div className="bt-card-subtle p-5 text-sm text-[var(--bt-text-muted)]">
+                  {isRerun
+                    ? 'You can update weekly targets anytime inside Tracks & Goals.'
+                    : 'No tracks selected yet — you can add tracks and weekly targets later in Tracks & Goals.'}
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {tracks.map((t, idx) => (
+                    <div
+                      key={`${idx}-${t.name}`}
+                      className="bt-card-subtle p-3.5 flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
+                        <span className="text-base font-medium truncate">{t.name || `Track ${idx + 1}`}</span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          onClick={() => handleAdjustTarget(idx, -30)}
+                          className="bt-chip p-1.5"
+                          aria-label="Decrease target by 30 minutes"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="font-mono text-sm font-semibold tabular-nums w-20 text-center">
+                          {t.weeklyTargetMinutes}m ({(t.weeklyTargetMinutes / 60).toFixed(1)}h)
+                        </span>
+                        <button
+                          onClick={() => handleAdjustTarget(idx, 30)}
+                          className="bt-chip p-1.5"
+                          aria-label="Increase target by 30 minutes"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {step === 4 && (
+            <div className="space-y-5">
+              <div>
+                <h3 className="text-lg font-semibold">Choose your theme (optional)</h3>
+                <p className="text-sm text-[var(--bt-text-muted)] mt-1">
+                  Pick Light or Dark, an accent color, and text size.
+                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -177,12 +354,11 @@ export function OnboardingModal({
                     backgroundColor: theme === 'light' ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
                   }}
                 >
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center justify-between mb-1.5">
                     <Sun className="w-4 h-4 text-[var(--bt-text-muted)]" />
                     {theme === 'light' && <Check className="w-4 h-4 text-[var(--bt-accent)]" />}
                   </div>
-                  <div className="text-[14px] font-semibold">Light</div>
-                  <div className="text-[12px] text-[var(--bt-text-muted)] mt-0.5">Bright warm surface</div>
+                  <div className="text-base font-semibold">Light</div>
                 </button>
                 <button
                   onClick={() => { setTheme('dark'); onPreviewTheme('dark'); }}
@@ -192,18 +368,17 @@ export function OnboardingModal({
                     backgroundColor: theme === 'dark' ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
                   }}
                 >
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center justify-between mb-1.5">
                     <Moon className="w-4 h-4 text-[var(--bt-text-muted)]" />
                     {theme === 'dark' && <Check className="w-4 h-4 text-[var(--bt-accent)]" />}
                   </div>
-                  <div className="text-[14px] font-semibold">Dark</div>
-                  <div className="text-[12px] text-[var(--bt-text-muted)] mt-0.5">Low-glare dark surface</div>
+                  <div className="text-base font-semibold">Dark</div>
                 </button>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--bt-text-muted)] mb-2">
-                  Accent Color
+                <label className="block text-sm font-medium text-[var(--bt-text-muted)] mb-2">
+                  Accent
                 </label>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                   {ACCENT_KEYS.map((key) => {
@@ -213,17 +388,14 @@ export function OnboardingModal({
                       <button
                         key={key}
                         onClick={() => { setAccentColor(key); onPreviewAccent(key); }}
-                        className="px-2.5 py-2 rounded-xl border flex flex-col items-center gap-1.5 text-[11px] font-medium cursor-pointer transition-all"
+                        className="px-2 py-2 rounded-[8px] border flex flex-col items-center gap-1.5 text-sm font-medium cursor-pointer transition-colors"
                         style={{
                           borderColor: active ? palette.swatch : 'var(--bt-border)',
                           backgroundColor: active ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
                         }}
                       >
-                        <span
-                          className="w-5 h-5 rounded-full ring-2 ring-offset-2 ring-offset-transparent"
-                          style={{ backgroundColor: palette.swatch }}
-                        />
-                        {palette.label}
+                        <span className="w-4 h-4 rounded-full" style={{ backgroundColor: palette.swatch }} />
+                        <span>{palette.label}</span>
                       </button>
                     );
                   })}
@@ -231,211 +403,97 @@ export function OnboardingModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[var(--bt-text-muted)] mb-2">
-                  Interface Density
+                <label className="block text-sm font-medium text-[var(--bt-text-muted)] mb-2">
+                  Text size
                 </label>
-                <div className="grid grid-cols-2 gap-2.5">
-                  {(['comfortable', 'compact'] as const).map((d) => (
+                <div className="grid grid-cols-3 gap-2">
+                  {TEXT_SIZE_OPTIONS.map((sz) => (
                     <button
-                      key={d}
-                      onClick={() => { setUiDensity(d); onPreviewDensity(d); }}
-                      className="py-2.5 px-3 rounded-xl border text-xs font-semibold capitalize cursor-pointer transition-all"
+                      key={sz}
+                      onClick={() => { setTextSize(sz); onPreviewTextSize(sz); }}
+                      className="py-2 rounded-[8px] border text-sm font-medium cursor-pointer transition-colors"
                       style={{
-                        borderColor: uiDensity === d ? 'var(--bt-accent)' : 'var(--bt-border)',
-                        backgroundColor: uiDensity === d ? 'var(--bt-accent-soft)' : 'transparent',
-                        color: uiDensity === d ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
+                        borderColor: textSize === sz ? 'var(--bt-accent)' : 'var(--bt-border)',
+                        backgroundColor: textSize === sz ? 'var(--bt-accent-soft)' : 'transparent',
+                        color: textSize === sz ? 'var(--bt-accent)' : 'var(--bt-text)',
                       }}
                     >
-                      {d === 'comfortable' ? 'Comfortable — airy editorial spacing' : 'Compact — high-density focus'}
+                      {TEXT_SIZE_LABELS[sz]}
                     </button>
                   ))}
                 </div>
               </div>
-            </div>
-          )}
-
-          {step === 2 && (
-            <div className="space-y-5">
-              <div>
-                <h3 className="text-lg font-bold tracking-tight">Set your daily rhythm</h3>
-                <p className="text-xs text-[var(--bt-text-muted)] mt-1">
-                  Tell BrainTrust when your day ends and how long your default focus sprint should be.
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[var(--bt-text-muted)] mb-1.5">
-                  Logical Day Rollover
-                </label>
-                <select
-                  value={dayRolloverHour}
-                  onChange={(e) => setDayRolloverHour(Number(e.target.value))}
-                  className="bt-input w-full px-3.5 py-2.5 text-sm"
-                >
-                  <option value={0}>12:00 AM — Midnight</option>
-                  <option value={1}>01:00 AM — Night owl (+1h)</option>
-                  <option value={2}>02:00 AM — Late sessions (+2h)</option>
-                  <option value={3}>03:00 AM — Recommended for late nights</option>
-                  <option value={4}>04:00 AM — Extended night grace</option>
-                </select>
-                <p className="text-[11px] text-[var(--bt-text-faint)] mt-1.5">
-                  Work done before this hour counts toward the previous day so late-night sessions keep your streak intact.
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[var(--bt-text-muted)] mb-2">
-                  Default Focus Timer Preset
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {([
-                    { id: '15/3', title: '15 / 3', sub: 'Starter sprint' },
-                    { id: '25/5', title: '25 / 5', sub: 'Classic Pomodoro' },
-                    { id: '50/10', title: '50 / 10', sub: 'Deep work flow' },
-                  ] as const).map((p) => (
-                    <button
-                      key={p.id}
-                      onClick={() => setDefaultPreset(p.id)}
-                      className="p-3.5 rounded-xl border text-left cursor-pointer transition-all"
-                      style={{
-                        borderColor: defaultPreset === p.id ? 'var(--bt-accent)' : 'var(--bt-border)',
-                        backgroundColor: defaultPreset === p.id ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
-                      }}
-                    >
-                      <div className="font-mono text-base font-bold">{p.title}</div>
-                      <div className="text-[11px] text-[var(--bt-text-faint)] mt-0.5">{p.sub}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {step === 3 && (
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-lg font-bold tracking-tight">Choose your focus tracks</h3>
-                <p className="text-xs text-[var(--bt-text-muted)] mt-1">
-                  Start from any universal template or rename, add, and remove tracks freely.
-                  {isRerun && ' Re-running this wizard updates your preferences without erasing existing history.'}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {TEMPLATE_LIST.map((tpl) => {
-                  const active = templateId === tpl.id;
-                  return (
-                    <button
-                      key={tpl.id}
-                      onClick={() => pickTemplate(tpl.id)}
-                      className="p-3 rounded-xl border text-left cursor-pointer transition-all"
-                      style={{
-                        borderColor: active ? 'var(--bt-accent)' : 'var(--bt-border)',
-                        backgroundColor: active ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
-                      }}
-                    >
-                      <div className="text-xs font-bold flex items-center justify-between">
-                        {tpl.label}
-                        {active && <Check className="w-3.5 h-3.5 text-[var(--bt-accent)]" />}
-                      </div>
-                      <div className="text-[11px] text-[var(--bt-text-faint)] mt-0.5">{tpl.description}</div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {!isRerun && (
-                <div className="space-y-2 pt-2 border-t border-[var(--bt-border)]">
-                  <div className="text-[11px] font-semibold text-[var(--bt-text-muted)] uppercase tracking-wider">
-                    Preview & Customize Tracks ({customTracks.length}/8)
-                  </div>
-                  {customTracks.map((t, idx) => (
-                    <div key={`${idx}-${t.color}`} className="flex items-center gap-2">
-                      <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
-                      <input
-                        value={t.name}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setCustomTracks((prev) => prev.map((item, i) => (i === idx ? { ...item, name: val } : item)));
-                          setTracksEdited(true);
-                        }}
-                        className="bt-input flex-1 px-2.5 py-1.5 text-xs"
-                      />
-                      <button
-                        onClick={() => {
-                          setCustomTracks((prev) => prev.filter((_, i) => i !== idx));
-                          setTracksEdited(true);
-                        }}
-                        className="p-1.5 rounded-lg hover:bg-[var(--bt-danger-soft)] text-[var(--bt-text-faint)] hover:text-[var(--bt-danger)] cursor-pointer"
-                        title="Remove track"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
-
-                  {customTracks.length < 8 && (
-                    <div className="flex items-center gap-2 pt-1">
-                      <input
-                        value={newTrackName}
-                        onChange={(e) => setNewTrackName(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') handleAddTrack();
-                        }}
-                        placeholder="Add another track (e.g. Fitness, Language, Music)..."
-                        className="bt-input flex-1 px-2.5 py-1.5 text-xs"
-                      />
-                      <button
-                        onClick={handleAddTrack}
-                        disabled={!newTrackName.trim()}
-                        className="bt-btn bt-btn-ghost px-3 py-1.5 text-xs"
-                      >
-                        <Plus className="w-3.5 h-3.5" /> Add
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-[var(--bt-border)] bg-[var(--bt-surface-2)]/50 flex items-center justify-between">
-          <div>
-            {step === 1 && !isRerun ? (
+        <div className="px-5 py-3.5 border-t border-[var(--bt-border)] bg-[var(--bt-surface-2)] flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            {step > 1 && (
               <button
-                onClick={onSkip}
-                className="text-xs text-[var(--bt-text-faint)] hover:text-[var(--bt-text)] cursor-pointer"
+                onClick={() => setStep((prev) => (prev - 1) as 1 | 2 | 3 | 4)}
+                className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
               >
-                Skip for now
+                <ArrowLeft className="w-4 h-4" /> Back
               </button>
-            ) : step > 1 ? (
-              <button
-                onClick={() => setStep((prev) => (prev - 1) as 1 | 2 | 3)}
-                className="bt-btn bt-btn-ghost px-3 py-1.5 text-xs"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back
-              </button>
-            ) : null}
+            )}
           </div>
 
-          <div className="flex items-center gap-2">
-            {step < 3 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {step === 2 && (
+              <>
+                <button
+                  onClick={() => {
+                    setSkippedTracks(true);
+                    setTracks([]);
+                    setStep(4);
+                  }}
+                  className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm text-[var(--bt-text-muted)]"
+                >
+                  Skip
+                </button>
+              </>
+            )}
+            {step === 3 && (
               <button
-                onClick={() => setStep((prev) => (prev + 1) as 1 | 2 | 3)}
-                className="bt-btn bt-btn-primary px-4 py-2 text-xs"
+                onClick={() => setStep(4)}
+                className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm text-[var(--bt-text-muted)]"
               >
-                Continue <ArrowRight className="w-3.5 h-3.5" />
+                Skip
+              </button>
+            )}
+            {step === 4 && (
+              <button
+                onClick={() => void handleSubmit()}
+                disabled={submitting}
+                className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm text-[var(--bt-text-muted)]"
+              >
+                Skip
+              </button>
+            )}
+
+            {step < 4 ? (
+              <button
+                onClick={() => {
+                  if (step === 2 && tracks.length === 0 && templateId === 'blank') {
+                    setStep(4);
+                  } else {
+                    setStep((prev) => (prev + 1) as 1 | 2 | 3 | 4);
+                  }
+                }}
+                className="bt-btn bt-btn-primary px-4 py-1.5 text-sm"
+              >
+                Continue <ArrowRight className="w-4 h-4" />
               </button>
             ) : (
               <button
                 onClick={() => void handleSubmit()}
                 disabled={submitting}
-                className="bt-btn bt-btn-primary px-5 py-2 text-xs"
+                className="bt-btn bt-btn-primary px-4 py-1.5 text-sm"
               >
-                <Check className="w-3.5 h-3.5" />
-                {submitting ? 'Setting up...' : isRerun ? 'Save Preferences' : 'Launch Workspace'}
+                <Check className="w-4 h-4" />
+                {submitting ? 'Saving...' : 'Finish'}
               </button>
             )}
           </div>

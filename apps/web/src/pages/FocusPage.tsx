@@ -37,6 +37,7 @@ export function FocusPage({
   isMiniOpen,
   onToggleZen,
   onToggleMiniWindow,
+  onGoToTracks,
   onRefresh,
   onToast,
   onCelebrate,
@@ -46,6 +47,7 @@ export function FocusPage({
   isMiniOpen: boolean;
   onToggleZen: () => void;
   onToggleMiniWindow: () => void;
+  onGoToTracks: () => void;
   onRefresh: () => void;
   onToast: (message: string) => void;
   onCelebrate: (color?: string) => void;
@@ -87,7 +89,6 @@ export function FocusPage({
   const [wordsLogged, setWordsLogged] = useState('');
   const [submittingLog, setSubmittingLog] = useState(false);
 
-  // Space hotkey to Pause / Resume while timer is active; P to pop out Mini Window
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const t = e.target;
@@ -178,7 +179,7 @@ export function FocusPage({
   const completedToday = data.focusSessions.filter((s) => s.status === 'completed');
 
   return (
-    <div className="space-y-6 w-full">
+    <div className="space-y-6 w-full min-w-0">
       <PageHeader
         title="Focus Timer"
         stats={[
@@ -189,23 +190,23 @@ export function FocusPage({
           <>
             <button
               onClick={onToggleMiniWindow}
-              className="bt-btn bt-btn-ghost px-3 py-1.5 text-[12px]"
+              className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
               style={{
                 borderColor: isMiniOpen ? 'var(--bt-accent)' : undefined,
                 backgroundColor: isMiniOpen ? 'var(--bt-accent-soft)' : undefined,
                 color: isMiniOpen ? 'var(--bt-accent)' : undefined,
               }}
-              title="Pop out always-on-top Mini Timer (P)"
+              title="Pop out Mini Timer (P)"
             >
-              <PictureInPicture2 className="w-3.5 h-3.5" />
+              <PictureInPicture2 className="w-4 h-4" />
               {isMiniOpen ? 'Close Mini' : 'Mini Window'}
             </button>
             <button
               onClick={onToggleZen}
-              className="bt-btn bt-btn-ghost px-3 py-1.5 text-[12px]"
+              className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
               title={zenMode ? 'Exit Zen Mode (Esc)' : 'Enter Zen Mode'}
             >
-              {zenMode ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+              {zenMode ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
               {zenMode ? 'Exit Zen' : 'Zen Mode'}
             </button>
           </>
@@ -213,8 +214,7 @@ export function FocusPage({
       />
 
       {/* Timer Hero Card */}
-      <div className="bt-card p-6 sm:p-8 space-y-6">
-        {/* Preset Selector + Track / Commitment (hidden once running) */}
+      <div className="bt-card p-5 sm:p-7 space-y-6">
         {!isActive ? (
           <div className="space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -237,48 +237,57 @@ export function FocusPage({
                       backgroundColor: selected ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
                     }}
                   >
-                    <div className="text-[14px] font-bold font-mono tabular-nums">{mins}</div>
-                    <div className="text-[12px] text-[var(--bt-text-muted)] mt-0.5">{label}</div>
+                    <div className="text-base font-bold font-mono tabular-nums">{mins}</div>
+                    <div className="text-sm text-[var(--bt-text-muted)] mt-0.5">{label}</div>
                   </button>
                 );
               })}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[12px] text-[var(--bt-text-muted)] mb-1 font-medium">Track</label>
-                <select
-                  value={draftTrackId ?? ''}
-                  onChange={(e) => {
-                    setDraftTrackId(e.target.value || null);
-                    setDraftCommitmentId(null);
-                  }}
-                  className="bt-input w-full px-3 py-2 text-[14px]"
-                >
-                  {data.tracks.map((t) => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
-                  ))}
-                </select>
+            {data.tracks.length === 0 ? (
+              <div className="bt-card-subtle p-3.5 flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--bt-text-muted)]">
+                <span>No tracks yet — the timer still works, or add a track to save history.</span>
+                <button onClick={onGoToTracks} className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm shrink-0">
+                  <Plus className="w-3.5 h-3.5" /> Create Track
+                </button>
               </div>
-              <div>
-                <label className="block text-[12px] text-[var(--bt-text-muted)] mb-1 font-medium">Link commitment</label>
-                <select
-                  value={draftCommitmentId ?? ''}
-                  onChange={(e) => setDraftCommitmentId(e.target.value || null)}
-                  className="bt-input w-full px-3 py-2 text-[14px]"
-                >
-                  <option value="">Track only</option>
-                  {trackCommitments.map((c) => (
-                    <option key={c.commitment.id} value={c.commitment.id}>
-                      {c.commitment.title} ({c.commitment.metricUnit})
-                    </option>
-                  ))}
-                </select>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm text-[var(--bt-text-muted)] mb-1 font-medium">Track</label>
+                  <select
+                    value={draftTrackId ?? ''}
+                    onChange={(e) => {
+                      setDraftTrackId(e.target.value || null);
+                      setDraftCommitmentId(null);
+                    }}
+                    className="bt-input w-full px-3 py-2 text-base"
+                  >
+                    {data.tracks.map((t) => (
+                      <option key={t.id} value={t.id}>{t.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm text-[var(--bt-text-muted)] mb-1 font-medium">Link commitment</label>
+                  <select
+                    value={draftCommitmentId ?? ''}
+                    onChange={(e) => setDraftCommitmentId(e.target.value || null)}
+                    className="bt-input w-full px-3 py-2 text-base"
+                  >
+                    <option value="">Track only</option>
+                    {trackCommitments.map((c) => (
+                      <option key={c.commitment.id} value={c.commitment.id}>
+                        {c.commitment.title} ({c.commitment.metricUnit})
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-            </div>
+            )}
 
             <div>
-              <label className="block text-[12px] text-[var(--bt-text-muted)] mb-1 font-medium">Session intention</label>
+              <label className="block text-sm text-[var(--bt-text-muted)] mb-1 font-medium">Session intention</label>
               <input
                 value={draftIntention}
                 onChange={(e) => setDraftIntention(e.target.value)}
@@ -286,19 +295,19 @@ export function FocusPage({
                   if (e.key === 'Enter') void startFocus();
                 }}
                 placeholder="One concrete goal for this block..."
-                className="bt-input w-full px-3.5 py-2 text-[14px]"
+                className="bt-input w-full px-3.5 py-2 text-base"
               />
             </div>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-center gap-2 text-[14px]">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-base">
             {state.mode === 'break' ? (
               <span className="inline-flex items-center gap-1.5 font-medium text-[var(--bt-text)]">
                 <Coffee className="w-4 h-4 text-[var(--bt-text-muted)]" /> Rest Break
               </span>
             ) : (
               <span className="inline-flex items-center gap-2 font-medium text-[var(--bt-text)]">
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: activeTrack?.color ?? 'var(--bt-accent)' }} />
+                {activeTrack && <span className="w-2 h-2 rounded-full" style={{ backgroundColor: activeTrack.color }} />}
                 {activeTrack?.name ?? 'Focus'}
               </span>
             )}
@@ -306,17 +315,17 @@ export function FocusPage({
               <span className="text-[var(--bt-text-muted)]">· {state.intention}</span>
             )}
             {isOvertime && state.mode === 'focus' && (
-              <span className="px-2 py-0.5 rounded-[8px] bg-[var(--bt-warn-soft)] text-[var(--bt-warn)] text-[12px] font-semibold">
+              <span className="px-2 py-0.5 rounded-[8px] bg-[var(--bt-warn-soft)] text-[var(--bt-warn)] text-sm font-semibold">
                 Overtime
               </span>
             )}
           </div>
         )}
 
-        {/* Flat Radial Tick Timer Dial */}
+        {/* Radial Tick Timer Dial */}
         <div className="flex flex-col items-center justify-center py-2">
-          <div className="relative w-72 h-72 flex items-center justify-center">
-            <svg className="w-72 h-72 -rotate-90" viewBox="0 0 280 280">
+          <div className="relative w-64 h-64 max-w-full flex items-center justify-center">
+            <svg className="w-64 h-64 max-w-full -rotate-90" viewBox="0 0 280 280">
               {TICK_ANGLES.map((deg) => {
                 const isMajor = deg % 30 === 0;
                 return (
@@ -358,7 +367,7 @@ export function FocusPage({
 
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
               <div
-                className="font-mono text-[28px] font-bold tabular-nums tracking-tight"
+                className="font-mono text-[1.75rem] font-bold tabular-nums tracking-tight"
                 style={{ color: isOvertime && state.mode === 'focus' ? 'var(--bt-warn)' : 'var(--bt-text)' }}
               >
                 {!isActive
@@ -367,7 +376,7 @@ export function FocusPage({
                     ? `+${formatClock(overtimeSeconds)}`
                     : formatClock(remainingSeconds)}
               </div>
-              <div className="text-[12px] font-medium text-[var(--bt-text-muted)] mt-1.5 uppercase tracking-wider">
+              <div className="text-sm font-medium text-[var(--bt-text-muted)] mt-1">
                 {!isActive
                   ? `${draftPreset === 'custom' ? 'Custom' : POMODORO_PRESETS[draftPreset].label} block`
                   : state.paused
@@ -380,17 +389,17 @@ export function FocusPage({
               </div>
 
               {(state.mode === 'idle' || state.mode === 'focus') && (
-                <div className="flex items-center gap-2 mt-3">
+                <div className="flex items-center gap-2 mt-2.5">
                   <button
                     onClick={() => adjustPlannedMinutes(-5)}
-                    className="bt-chip px-2 py-0.5 text-[12px] font-mono"
+                    className="bt-chip px-2 py-0.5 text-sm font-mono"
                     title="Subtract 5 minutes"
                   >
                     <Minus className="w-3 h-3" /> 5m
                   </button>
                   <button
                     onClick={() => adjustPlannedMinutes(5)}
-                    className="bt-chip px-2 py-0.5 text-[12px] font-mono"
+                    className="bt-chip px-2 py-0.5 text-sm font-mono"
                     title="Add 5 minutes"
                   >
                     <Plus className="w-3 h-3" /> 5m
@@ -400,41 +409,40 @@ export function FocusPage({
             </div>
           </div>
 
-          {/* Primary Controls (one primary button per state) */}
           <div className="flex flex-wrap items-center justify-center gap-2.5 mt-4">
             {!isActive ? (
               <button
                 onClick={() => void startFocus()}
-                className="bt-btn bt-btn-primary px-6 py-2.5 text-[14px]"
+                className="bt-btn bt-btn-primary px-6 py-2.5 text-base"
               >
                 <Play className="w-4 h-4 fill-current" />
                 Start {previewDurationMinutes}m Focus
               </button>
             ) : state.mode === 'focus' ? (
               <>
-                <button onClick={pauseOrResume} className="bt-btn bt-btn-ghost px-4 py-2 text-[14px]">
+                <button onClick={pauseOrResume} className="bt-btn bt-btn-ghost px-4 py-2 text-base">
                   {state.paused ? <Play className="w-4 h-4 fill-current" /> : <Pause className="w-4 h-4" />}
                   {state.paused ? 'Resume' : 'Pause'}
                 </button>
-                <button onClick={openFinishLog} className="bt-btn bt-btn-primary px-5 py-2 text-[14px]">
+                <button onClick={openFinishLog} className="bt-btn bt-btn-primary px-5 py-2 text-base">
                   <CheckCircle2 className="w-4 h-4" />
                   Finish & Log
                 </button>
                 <button
                   onClick={() => void abandonSession()}
-                  className="bt-btn bt-btn-ghost px-3 py-2 text-[14px] text-[var(--bt-text-muted)]"
+                  className="bt-btn bt-btn-ghost px-3 py-2 text-base text-[var(--bt-text-muted)]"
                   title="Discard session"
                 >
-                  <Square className="w-3.5 h-3.5" />
+                  <Square className="w-4 h-4" />
                 </button>
               </>
             ) : (
               <>
-                <button onClick={pauseOrResume} className="bt-btn bt-btn-ghost px-4 py-2 text-[14px]">
+                <button onClick={pauseOrResume} className="bt-btn bt-btn-ghost px-4 py-2 text-base">
                   {state.paused ? <Play className="w-4 h-4 fill-current" /> : <Pause className="w-4 h-4" />}
                   {state.paused ? 'Resume Break' : 'Pause Break'}
                 </button>
-                <button onClick={resetIdle} className="bt-btn bt-btn-primary px-4 py-2 text-[14px]">
+                <button onClick={resetIdle} className="bt-btn bt-btn-primary px-4 py-2 text-base">
                   <RotateCcw className="w-4 h-4" />
                   Back to Focus
                 </button>
@@ -445,11 +453,11 @@ export function FocusPage({
 
         {/* Distraction Parking Lot */}
         <div className="pt-4 border-t border-[var(--bt-border)] space-y-2.5">
-          <div className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--bt-text-muted)]">
-            <Inbox className="w-3.5 h-3.5" />
+          <div className="flex items-center gap-1.5 text-sm font-medium text-[var(--bt-text-muted)]">
+            <Inbox className="w-4 h-4" />
             <span>Distraction Parking Lot</span>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap sm:flex-nowrap gap-2">
             <input
               value={parkText}
               onChange={(e) => setParkText(e.target.value)}
@@ -457,12 +465,12 @@ export function FocusPage({
                 if (e.key === 'Enter') void handleParkThought();
               }}
               placeholder="Park a stray thought..."
-              className="bt-input flex-1 px-3 py-2 text-[14px]"
+              className="bt-input flex-1 px-3 py-2 text-base min-w-0"
             />
             <button
               onClick={() => void handleParkThought()}
               disabled={!parkText.trim() || parking}
-              className="bt-btn bt-btn-ghost px-3.5 py-2 text-[12px]"
+              className="bt-btn bt-btn-ghost px-3.5 py-2 text-sm shrink-0"
             >
               Park
             </button>
@@ -473,9 +481,9 @@ export function FocusPage({
               {parkedList.map((item, idx) => (
                 <span
                   key={`${item}-${idx}`}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[8px] text-[12px] bg-[var(--bt-accent-soft)] text-[var(--bt-accent)] bt-page-in"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[8px] text-sm bg-[var(--bt-accent-soft)] text-[var(--bt-accent)] bt-page-in"
                 >
-                  <Check className="w-3 h-3" /> {item.slice(0, 48)}{item.length > 48 ? '…' : ''}
+                  <Check className="w-3.5 h-3.5" /> {item.slice(0, 48)}{item.length > 48 ? '…' : ''}
                 </span>
               ))}
             </div>
@@ -489,13 +497,13 @@ export function FocusPage({
       {/* End-of-Session Micro-Log Modal */}
       {state.showFinishLog && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65">
-          <div className="w-full max-w-md bt-card p-5 space-y-4 bt-page-in">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-[18px] font-semibold">
+          <div className="w-full max-w-md bt-card p-5 space-y-4 bt-page-in max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-lg font-semibold">
                 <Timer className="w-4 h-4 text-[var(--bt-accent)]" />
                 <span>Log Session</span>
               </div>
-              <span className="font-mono text-[12px] text-[var(--bt-text-muted)] tabular-nums">
+              <span className="font-mono text-sm text-[var(--bt-text-muted)] tabular-nums">
                 {Math.max(1, Math.round(elapsedSeconds / 60))} min
                 {overtimeSeconds > 60 ? ` (+${Math.round(overtimeSeconds / 60)}m)` : ''}
               </span>
@@ -508,7 +516,7 @@ export function FocusPage({
                   <button
                     key={key}
                     onClick={() => setOutcome(key)}
-                    className="py-2 px-2 rounded-[8px] border text-[12px] font-semibold cursor-pointer transition-colors"
+                    className="py-2 px-2 rounded-[8px] border text-sm font-semibold cursor-pointer transition-colors"
                     style={{
                       borderColor: selected ? 'var(--bt-accent)' : 'var(--bt-border)',
                       backgroundColor: selected ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
@@ -523,48 +531,48 @@ export function FocusPage({
 
             {activeCommitment?.commitment.metricUnit === 'words' && (
               <div>
-                <label className="block text-[12px] text-[var(--bt-text-muted)] mb-1">
-                  Words written ({activeCommitment.commitment.title})
+                <label className="block text-sm text-[var(--bt-text-muted)] mb-1">
+                  Words logged ({activeCommitment.commitment.title})
                 </label>
                 <input
                   type="number"
                   min={0}
                   value={wordsLogged}
                   onChange={(e) => setWordsLogged(e.target.value)}
-                  placeholder="e.g. 320"
-                  className="bt-input w-full px-3 py-2 text-[14px] font-mono"
+                  placeholder="0"
+                  className="bt-input w-full px-3 py-2 text-base font-mono"
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-[12px] text-[var(--bt-text-muted)] mb-1">Reflection (optional)</label>
+              <label className="block text-sm text-[var(--bt-text-muted)] mb-1">Reflection (optional)</label>
               <input
                 value={reflection}
                 onChange={(e) => setReflection(e.target.value)}
-                placeholder="What clicked or blocked you?"
-                className="bt-input w-full px-3 py-2 text-[14px]"
+                placeholder="Notes on how it went..."
+                className="bt-input w-full px-3 py-2 text-base"
               />
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <button onClick={dismissFinishLog} className="bt-btn bt-btn-ghost px-3 py-1.5 text-[12px]">
+              <button onClick={dismissFinishLog} className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm">
                 Keep Working
               </button>
               <div className="flex gap-2">
                 <button
                   onClick={() => void handleFinishSubmit(false)}
                   disabled={submittingLog}
-                  className="bt-btn bt-btn-ghost px-3 py-1.5 text-[12px]"
+                  className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
                 >
                   Save
                 </button>
                 <button
                   onClick={() => void handleFinishSubmit(true)}
                   disabled={submittingLog}
-                  className="bt-btn bt-btn-primary px-3 py-1.5 text-[12px]"
+                  className="bt-btn bt-btn-primary px-3 py-1.5 text-sm"
                 >
-                  <Coffee className="w-3.5 h-3.5" />
+                  <Coffee className="w-4 h-4" />
                   Save & Break
                 </button>
               </div>
@@ -577,7 +585,7 @@ export function FocusPage({
       {!zenMode && (
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
           <div className="md:col-span-4 bt-card p-4 space-y-3">
-            <h2 className="text-[18px] font-semibold flex items-center gap-2">
+            <h2 className="text-lg font-semibold flex items-center gap-2">
               <Coffee className="w-4 h-4 text-[var(--bt-text-muted)]" /> Quick Break
             </h2>
             <div className="flex gap-2">
@@ -586,7 +594,7 @@ export function FocusPage({
                   key={m}
                   onClick={() => startBreak(m)}
                   disabled={isActive}
-                  className="bt-btn bt-btn-ghost flex-1 py-1.5 text-[12px] font-mono"
+                  className="bt-btn bt-btn-ghost flex-1 py-1.5 text-sm font-mono"
                 >
                   {m}m
                 </button>
@@ -595,14 +603,14 @@ export function FocusPage({
           </div>
 
           <div className="md:col-span-8 bt-card p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[18px] font-semibold">Completed Today</h2>
-              <span className="text-[12px] font-mono text-[var(--bt-text-muted)]">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold">Completed Today</h2>
+              <span className="text-sm font-mono text-[var(--bt-text-muted)]">
                 {completedToday.length} session{completedToday.length === 1 ? '' : 's'}
               </span>
             </div>
             {completedToday.length === 0 ? (
-              <p className="text-[12px] text-[var(--bt-text-muted)]">
+              <p className="text-sm text-[var(--bt-text-muted)]">
                 No completed sessions yet today.
               </p>
             ) : (
@@ -610,11 +618,11 @@ export function FocusPage({
                 {completedToday.map((s) => {
                   const t = data.tracks.find((tr) => tr.id === s.trackId);
                   return (
-                    <div key={s.id} className="py-2 flex items-center justify-between gap-3 text-[12px]">
+                    <div key={s.id} className="py-2 flex items-center justify-between gap-3 text-sm">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: t?.color ?? 'var(--bt-accent)' }} />
-                          <span className="text-[14px] font-medium truncate">{s.intention || t?.name || 'Focus block'}</span>
+                          <span className="text-base font-medium truncate">{s.intention || t?.name || 'Focus block'}</span>
                         </div>
                         {s.reflection && (
                           <div className="text-[var(--bt-text-muted)] truncate ml-4 mt-0.5">{s.reflection}</div>

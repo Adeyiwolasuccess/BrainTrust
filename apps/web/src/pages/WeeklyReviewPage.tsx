@@ -47,11 +47,13 @@ function getCellStyle(status: CheckInStatus | null): { bg: string; border: strin
 
 export function WeeklyReviewPage({
   logicalDate,
+  onGoToTracks,
   onToast,
   onCelebrate,
   soundEnabled,
 }: {
   logicalDate: string;
+  onGoToTracks: () => void;
   onToast: (message: string) => void;
   onCelebrate: (color?: string) => void;
   soundEnabled: boolean;
@@ -151,27 +153,28 @@ export function WeeklyReviewPage({
 
   if (loading || !review) {
     return (
-      <div className="bt-card p-8 text-center text-[14px] text-[var(--bt-text-muted)]">
+      <div className="bt-card p-8 text-center text-base text-[var(--bt-text-muted)]">
         Loading weekly review...
       </div>
     );
   }
 
   const topFriction = review.frictionSummary[0];
+  const isEmpty = review.commitments.length === 0 && review.trackBalance.length === 0;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={`${formatShortDate(review.weekStart)} – ${formatShortDate(review.weekEnd)}`}
-        stats={[
+        stats={!isEmpty ? [
           { value: `${review.totalFocusMinutes}m`, label: 'focus' },
           { value: `${review.overallCompletionRate}%`, label: 'consistency' },
           { value: review.wordsLogged, label: 'words' },
           topFriction
             ? { value: `${topFriction.label} (${topFriction.count}×)`, label: 'top friction', emphasis: 'warn' }
             : { value: 'No friction tagged', label: '' },
-        ]}
-        secondaryActions={(
+        ] : undefined}
+        secondaryActions={!isEmpty ? (
           <>
             <div className="inline-flex items-center gap-1">
               <button
@@ -183,7 +186,7 @@ export function WeeklyReviewPage({
               </button>
               <button
                 onClick={() => setWeekRef(undefined)}
-                className="bt-btn bt-btn-ghost px-3 py-1.5 text-[12px]"
+                className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
               >
                 This Week
               </button>
@@ -199,7 +202,7 @@ export function WeeklyReviewPage({
             <div className="inline-flex p-0.5 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
               <button
                 onClick={() => setActiveTab('week')}
-                className="bt-btn px-3 py-1.5 text-[12px] rounded-[8px]"
+                className="bt-btn px-3 py-1.5 text-sm rounded-[8px]"
                 style={{
                   backgroundColor: activeTab === 'week' ? 'var(--bt-surface)' : 'transparent',
                   color: activeTab === 'week' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
@@ -209,7 +212,7 @@ export function WeeklyReviewPage({
               </button>
               <button
                 onClick={() => setActiveTab('trends')}
-                className="bt-btn px-3 py-1.5 text-[12px] rounded-[8px]"
+                className="bt-btn px-3 py-1.5 text-sm rounded-[8px]"
                 style={{
                   backgroundColor: activeTab === 'trends' ? 'var(--bt-surface)' : 'transparent',
                   color: activeTab === 'trends' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
@@ -219,12 +222,12 @@ export function WeeklyReviewPage({
               </button>
             </div>
           </>
-        )}
-        primaryAction={activeTab === 'week' ? (
+        ) : undefined}
+        primaryAction={!isEmpty && activeTab === 'week' ? (
           <button
             onClick={() => void handleSaveReflection()}
             disabled={saving}
-            className="bt-btn bt-btn-primary px-3.5 py-2 text-[14px]"
+            className="bt-btn bt-btn-primary px-3.5 py-2 text-base"
           >
             <Save className="w-4 h-4" />
             {saving ? 'Saving...' : 'Save Reflection'}
@@ -232,23 +235,31 @@ export function WeeklyReviewPage({
         ) : undefined}
       />
 
-      {activeTab === 'week' ? (
+      {isEmpty ? (
+        <section className="bt-card p-10 text-center space-y-3">
+          <p className="text-base text-[var(--bt-text-muted)]">
+            No commitments to review yet. Add a track and commitment to start seeing weekly patterns.
+          </p>
+          <button onClick={onGoToTracks} className="bt-btn bt-btn-primary px-4 py-2 text-sm mx-auto">
+            Go to Tracks & Goals
+          </button>
+        </section>
+      ) : activeTab === 'week' ? (
         <>
-          {/* Interactive 7-Day Habit Matrix */}
           <section className="bt-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <h2 className="text-[18px] font-semibold">Habit Matrix</h2>
+                <h2 className="text-lg font-semibold">Habit Matrix</h2>
                 {selectedTrackId && (
                   <button
                     onClick={() => setSelectedTrackId(null)}
-                    className="text-[12px] font-medium px-2 py-0.5 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)] text-[var(--bt-text)] cursor-pointer"
+                    className="text-sm font-medium px-2 py-0.5 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)] text-[var(--bt-text)] cursor-pointer"
                   >
                     Clear filter ×
                   </button>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-3 text-[12px] text-[var(--bt-text-muted)]">
+              <div className="flex flex-wrap items-center gap-3 text-sm text-[var(--bt-text-muted)]">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-[4px] bg-[var(--bt-accent)]" /> Done
                 </span>
@@ -265,10 +276,10 @@ export function WeeklyReviewPage({
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-[12px]">
+              <table className="w-full text-sm">
                 <thead>
                   <tr className="text-[var(--bt-text-muted)]">
-                    <th className="text-left font-medium pb-2 pr-3 min-w-[180px]">Commitment</th>
+                    <th className="text-left font-medium pb-2 pr-3 min-w-[10rem]">Commitment</th>
                     {review.weekDates.map((d) => {
                       const isToday = d === logicalDate;
                       return (
@@ -276,7 +287,7 @@ export function WeeklyReviewPage({
                           <div className={isToday ? 'text-[var(--bt-accent)] font-semibold' : ''}>
                             {DAY_LABELS[getDayOfWeek(d)]}
                           </div>
-                          <div className="font-mono text-[12px] text-[var(--bt-text-muted)]">{d.slice(8)}</div>
+                          <div className="font-mono text-sm text-[var(--bt-text-muted)]">{d.slice(8)}</div>
                         </th>
                       );
                     })}
@@ -288,7 +299,7 @@ export function WeeklyReviewPage({
                       <td className="py-2 pr-3">
                         <div className="flex items-center gap-2">
                           <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: row.track.color }} />
-                          <span className="text-[14px] font-medium truncate max-w-[220px]">{row.commitment.title}</span>
+                          <span className="text-base font-medium truncate max-w-[14rem]">{row.commitment.title}</span>
                         </div>
                       </td>
                       {review.weekDates.map((d) => {
@@ -298,7 +309,7 @@ export function WeeklyReviewPage({
                           <td key={d} className="py-2 px-1 text-center">
                             <button
                               onClick={() => void handleToggleCell(row, d)}
-                              className="w-8 h-8 rounded-[8px] border font-bold text-[12px] inline-flex items-center justify-center transition-colors cursor-pointer"
+                              className="w-8 h-8 rounded-[8px] border font-bold text-sm inline-flex items-center justify-center transition-colors cursor-pointer"
                               style={{
                                 backgroundColor: style.bg,
                                 borderColor: style.border,
@@ -318,12 +329,11 @@ export function WeeklyReviewPage({
             </div>
           </section>
 
-          {/* Track Balance Mirror + Friction Breakdown */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-            <section className="xl:col-span-7 bt-card p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[18px] font-semibold">Track Balance</h2>
-                <span className="text-[12px] text-[var(--bt-text-muted)]">Click to filter</span>
+            <section className="xl:col-span-7 bt-card p-5 space-y-4 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold">Track Balance</h2>
+                <span className="text-sm text-[var(--bt-text-muted)]">Click to filter</span>
               </div>
 
               <div className="space-y-2.5">
@@ -342,10 +352,10 @@ export function WeeklyReviewPage({
                         backgroundColor: 'var(--bt-surface-2)',
                       }}
                     >
-                      <div className="flex items-center justify-between text-[12px] gap-2">
-                        <div className="flex items-center gap-2 text-[14px] font-medium">
-                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: t.color }} />
-                          <span>{t.trackName}</span>
+                      <div className="flex flex-wrap items-center justify-between text-sm gap-2">
+                        <div className="flex items-center gap-2 text-base font-medium min-w-0">
+                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
+                          <span className="truncate">{t.trackName}</span>
                         </div>
                         <div className="font-mono tabular-nums text-[var(--bt-text-muted)]">
                           <span className="text-[var(--bt-text)] font-semibold">{t.actualFocusMinutes}m</span> / {t.plannedMinutes}m
@@ -358,7 +368,7 @@ export function WeeklyReviewPage({
                           style={{ width: `${focusPct}%`, backgroundColor: t.color }}
                         />
                       </div>
-                      <div className="flex flex-wrap gap-3 text-[12px] text-[var(--bt-text-muted)]">
+                      <div className="flex flex-wrap gap-3 text-sm text-[var(--bt-text-muted)]">
                         <span>{t.completedCount} done</span>
                         <span>{t.partialCount} partial</span>
                         <span>{t.skippedCount} skipped</span>
@@ -370,20 +380,20 @@ export function WeeklyReviewPage({
               </div>
             </section>
 
-            <section className="xl:col-span-5 bt-card p-5 space-y-4">
-              <h2 className="text-[18px] font-semibold">Friction</h2>
+            <section className="xl:col-span-5 bt-card p-5 space-y-4 min-w-0">
+              <h2 className="text-lg font-semibold">Friction</h2>
 
               {review.frictionSummary.length === 0 ? (
-                <p className="text-[12px] text-[var(--bt-text-muted)]">
+                <p className="text-sm text-[var(--bt-text-muted)]">
                   No friction tagged this week.
                 </p>
               ) : (
                 <div className="space-y-3">
                   {review.frictionSummary.map((item) => (
                     <div key={item.tag} className="space-y-1">
-                      <div className="flex justify-between text-[12px]">
-                        <span className="font-medium">{item.label}</span>
-                        <span className="font-mono text-[var(--bt-text-muted)]">
+                      <div className="flex justify-between text-sm gap-2">
+                        <span className="font-medium truncate">{item.label}</span>
+                        <span className="font-mono text-[var(--bt-text-muted)] shrink-0">
                           {item.count}× ({item.percentage}%)
                         </span>
                       </div>
@@ -399,10 +409,10 @@ export function WeeklyReviewPage({
               )}
 
               <div className="pt-3 border-t border-[var(--bt-border)] space-y-2">
-                <div className="text-[12px] font-semibold text-[var(--bt-text-muted)]">Scoreboard</div>
+                <div className="text-sm font-semibold text-[var(--bt-text-muted)]">Scoreboard</div>
                 {review.commitments.map((row) => (
-                  <div key={row.commitment.id} className="flex items-center justify-between text-[12px]">
-                    <span className="truncate pr-2 text-[var(--bt-text)]">{row.commitment.title}</span>
+                  <div key={row.commitment.id} className="flex items-center justify-between text-sm gap-2">
+                    <span className="truncate text-[var(--bt-text)]">{row.commitment.title}</span>
                     {row.weeklyQuota ? (
                       <span className="font-mono font-medium shrink-0 text-[var(--bt-text-muted)]">
                         {row.weeklyQuota.completed + row.weeklyQuota.partial}/{row.weeklyQuota.quota} wk
@@ -418,30 +428,29 @@ export function WeeklyReviewPage({
             </section>
           </div>
 
-          {/* Weekly Reflection */}
           <section className="bt-card p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-[18px] font-semibold">Weekly Reflection</h2>
+              <h2 className="text-lg font-semibold">Weekly Reflection</h2>
               <div className="inline-flex p-0.5 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
                 <button
                   onClick={() => setReflectionMode('write')}
-                  className="bt-btn px-2.5 py-1 text-[12px] rounded-[8px]"
+                  className="bt-btn px-2.5 py-1 text-sm rounded-[8px]"
                   style={{
                     backgroundColor: reflectionMode === 'write' ? 'var(--bt-surface)' : 'transparent',
                     color: reflectionMode === 'write' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
                   }}
                 >
-                  <PenLine className="w-3 h-3" /> Write
+                  <PenLine className="w-3.5 h-3.5" /> Write
                 </button>
                 <button
                   onClick={() => setReflectionMode('preview')}
-                  className="bt-btn px-2.5 py-1 text-[12px] rounded-[8px]"
+                  className="bt-btn px-2.5 py-1 text-sm rounded-[8px]"
                   style={{
                     backgroundColor: reflectionMode === 'preview' ? 'var(--bt-surface)' : 'transparent',
                     color: reflectionMode === 'preview' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
                   }}
                 >
-                  <Eye className="w-3 h-3" /> Preview
+                  <Eye className="w-3.5 h-3.5" /> Preview
                 </button>
               </div>
             </div>
@@ -451,10 +460,10 @@ export function WeeklyReviewPage({
                 value={reflectionBody}
                 onChange={(e) => setReflectionBody(e.target.value)}
                 rows={12}
-                className="w-full bt-input p-3.5 text-[12px] font-mono leading-relaxed resize-y"
+                className="w-full bt-input p-3.5 text-sm font-mono leading-relaxed resize-y"
               />
             ) : (
-              <div className="min-h-[240px] p-4 rounded-[12px] border border-[var(--bt-border)] bg-[var(--bt-bg)]">
+              <div className="min-h-[15rem] p-4 rounded-[12px] border border-[var(--bt-border)] bg-[var(--bt-bg)]">
                 <MarkdownPreview
                   content={reflectionBody}
                   onToggleCheckbox={(idx) => setReflectionBody((prev) => toggleMarkdownCheckboxLine(prev, idx))}
@@ -465,68 +474,72 @@ export function WeeklyReviewPage({
         </>
       ) : trends ? (
         <section className="bt-card p-5 space-y-5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[18px] font-semibold">8-Week Trends</h2>
-            <span className="text-[12px] font-mono text-[var(--bt-text-muted)]">Rolling 56 days</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">8-Week Trends</h2>
+            <span className="text-sm font-mono text-[var(--bt-text-muted)]">Rolling 56 days</span>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div className="space-y-2">
-              <div className="text-[12px] font-medium text-[var(--bt-text-muted)]">
+            <div className="space-y-2 min-w-0">
+              <div className="text-sm font-medium text-[var(--bt-text-muted)]">
                 Weekly Focus Minutes
               </div>
-              <div className="h-44 flex items-end gap-2 pt-3 px-2 rounded-[12px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
-                {(() => {
-                  const maxMins = Math.max(60, ...trends.weeks.map((w) => w.focusMinutes));
-                  return trends.weeks.map((w) => {
-                    const pct = Math.round((w.focusMinutes / maxMins) * 100);
-                    return (
-                      <div key={w.weekStart} className="flex-1 flex flex-col items-center gap-1 h-full justify-end pb-2">
-                        <span className="text-[12px] font-mono text-[var(--bt-text-muted)] tabular-nums">
-                          {w.focusMinutes > 0 ? w.focusMinutes : ''}
-                        </span>
-                        <div className="w-full flex-1 flex items-end">
-                          <div
-                            className="w-full rounded-t-[4px] transition-all"
-                            style={{
-                              height: `${Math.max(w.focusMinutes > 0 ? 8 : 2, pct)}%`,
-                              backgroundColor: w.focusMinutes > 0 ? 'var(--bt-accent)' : 'var(--bt-border-strong)',
-                              opacity: w.focusMinutes > 0 ? 0.9 : 0.45,
-                            }}
-                            title={`${w.weekStart}: ${w.focusMinutes}m focus · ${w.completionRate}% consistency`}
-                          />
+              <div className="overflow-x-auto">
+                <div className="h-44 min-w-[20rem] flex items-end gap-2 pt-3 px-2 rounded-[12px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
+                  {(() => {
+                    const maxMins = Math.max(60, ...trends.weeks.map((w) => w.focusMinutes));
+                    return trends.weeks.map((w) => {
+                      const pct = Math.round((w.focusMinutes / maxMins) * 100);
+                      return (
+                        <div key={w.weekStart} className="flex-1 flex flex-col items-center gap-1 h-full justify-end pb-2">
+                          <span className="text-sm font-mono text-[var(--bt-text-muted)] tabular-nums">
+                            {w.focusMinutes > 0 ? w.focusMinutes : ''}
+                          </span>
+                          <div className="w-full flex-1 flex items-end">
+                            <div
+                              className="w-full rounded-t-[4px] transition-all"
+                              style={{
+                                height: `${Math.max(w.focusMinutes > 0 ? 8 : 2, pct)}%`,
+                                backgroundColor: w.focusMinutes > 0 ? 'var(--bt-accent)' : 'var(--bt-border-strong)',
+                                opacity: w.focusMinutes > 0 ? 0.9 : 0.45,
+                              }}
+                              title={`${w.weekStart}: ${w.focusMinutes}m focus · ${w.completionRate}% consistency`}
+                            />
+                          </div>
+                          <span className="text-sm font-mono text-[var(--bt-text-muted)]">
+                            {w.weekStart.slice(5)}
+                          </span>
                         </div>
-                        <span className="text-[12px] font-mono text-[var(--bt-text-muted)]">
-                          {w.weekStart.slice(5)}
-                        </span>
-                      </div>
-                    );
-                  });
-                })()}
+                      );
+                    });
+                  })()}
+                </div>
               </div>
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-[12px] text-[var(--bt-text-muted)]">
+            <div className="space-y-2 min-w-0">
+              <div className="flex items-center justify-between text-sm text-[var(--bt-text-muted)]">
                 <span className="font-medium">56-Day Consistency</span>
                 <span>Low → High</span>
               </div>
-              <div className="p-3 rounded-[12px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)] grid grid-cols-14 gap-1.5">
-                {trends.heatmap.map((d) => {
-                  const score = (d.completedCount * 2) + d.partialCount + (d.focusMinutes > 0 ? 1 : 0);
-                  const opacity = score === 0 ? 0.16 : score === 1 ? 0.35 : score <= 3 ? 0.65 : 1;
-                  return (
-                    <div
-                      key={d.date}
-                      className="aspect-square rounded-[4px]"
-                      style={{
-                        backgroundColor: score === 0 ? 'var(--bt-border-strong)' : 'var(--bt-accent)',
-                        opacity,
-                      }}
-                      title={`${d.date}: ${d.focusMinutes}m · ${d.completedCount} done · ${d.partialCount} partial`}
-                    />
-                  );
-                })}
+              <div className="overflow-x-auto">
+                <div className="min-w-[18rem] p-3 rounded-[12px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)] grid grid-cols-14 gap-1.5">
+                  {trends.heatmap.map((d) => {
+                    const score = (d.completedCount * 2) + d.partialCount + (d.focusMinutes > 0 ? 1 : 0);
+                    const opacity = score === 0 ? 0.16 : score === 1 ? 0.35 : score <= 3 ? 0.65 : 1;
+                    return (
+                      <div
+                        key={d.date}
+                        className="aspect-square rounded-[4px]"
+                        style={{
+                          backgroundColor: score === 0 ? 'var(--bt-border-strong)' : 'var(--bt-accent)',
+                          opacity,
+                        }}
+                        title={`${d.date}: ${d.focusMinutes}m · ${d.completedCount} done · ${d.partialCount} partial`}
+                      />
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>

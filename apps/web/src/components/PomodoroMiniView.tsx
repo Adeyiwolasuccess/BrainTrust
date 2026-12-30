@@ -171,7 +171,7 @@ export function PomodoroMiniView({
             className={`w-2.5 h-2.5 rounded-full shrink-0 ${isActive && !state.paused ? 'bt-pulse-dot' : ''}`}
             style={{ backgroundColor: accentColor }}
           />
-          <span className="text-xs font-semibold truncate">{statusLabel}</span>
+          <span className="text-sm font-semibold truncate">{statusLabel}</span>
         </div>
 
         <div
@@ -228,7 +228,7 @@ export function PomodoroMiniView({
           {state.mode === 'break' ? (
             <Coffee className="w-4 h-4 absolute text-[var(--bt-accent)]" />
           ) : (
-            <span className="font-mono text-[12px] font-bold absolute" style={{ color: accentColor }}>
+            <span className="font-mono text-sm font-bold absolute" style={{ color: accentColor }}>
               {isActive ? `${Math.round(progressRatio * 100)}%` : 'GO'}
             </span>
           )}
@@ -236,12 +236,12 @@ export function PomodoroMiniView({
 
         <div className="min-w-0 flex-1">
           <div
-            className="font-mono text-[28px] font-bold tabular-nums leading-none tracking-tight"
+            className="font-mono text-[1.75rem] font-bold tabular-nums leading-none tracking-tight"
             style={{ color: isOvertime && state.mode === 'focus' ? 'var(--bt-warn)' : 'var(--bt-text)' }}
           >
             {timeText}
           </div>
-          <div className="text-[12px] text-[var(--bt-text-muted)] truncate mt-1">
+          <div className="text-sm text-[var(--bt-text-muted)] truncate mt-1">
             {isActive
               ? (state.mode === 'break' ? 'Step away and recharge' : (state.intention || activeTrack?.name || 'Deep focus'))
               : (draftIntention || activeTrack?.name || 'Pick a sprint to start')}
@@ -252,7 +252,7 @@ export function PomodoroMiniView({
       {/* Controls Row */}
       {finishing ? (
         <div className="space-y-1.5 bt-page-in">
-          <div className="flex items-center justify-between text-[11px] text-[var(--bt-text-muted)] px-0.5">
+          <div className="flex items-center justify-between text-sm text-[var(--bt-text-muted)] px-0.5">
             <span>How did the block go?</span>
             <button
               onClick={() => setFinishing(false)}
@@ -267,13 +267,13 @@ export function PomodoroMiniView({
                 key={outcome}
                 disabled={savingFinish}
                 onClick={() => void handleQuickFinish(outcome)}
-                className="bt-btn bt-btn-ghost py-1.5 text-[11px] font-semibold"
+                className="bt-btn bt-btn-ghost py-1.5 text-sm font-semibold"
               >
                 {outcome === 'hit' ? 'Hit' : outcome === 'partial' ? 'Partial' : 'Stuck'}
               </button>
             ))}
           </div>
-          <div className="text-[10px] text-[var(--bt-text-faint)] text-center">
+          <div className="text-sm text-[var(--bt-text-faint)] text-center">
             {Object.values(FOCUS_OUTCOME_LABELS).join(' · ')}
           </div>
         </div>
@@ -286,7 +286,7 @@ export function PomodoroMiniView({
                 if (!activeTrack) return;
                 void startFocus({ trackId: activeTrack.id, preset, logicalDate });
               }}
-              className="bt-btn bt-btn-primary py-2 text-xs font-mono"
+              className="bt-btn bt-btn-primary py-2 text-sm font-mono"
             >
               <Play className="w-3 h-3 fill-current" />
               {label}
@@ -295,20 +295,20 @@ export function PomodoroMiniView({
         </div>
       ) : state.mode === 'focus' ? (
         <div className="flex items-center gap-1.5">
-          <button onClick={pauseOrResume} className="bt-btn bt-btn-ghost flex-1 py-1.5 text-xs">
+          <button onClick={pauseOrResume} className="bt-btn bt-btn-ghost flex-1 py-1.5 text-sm">
             {state.paused ? <Play className="w-3.5 h-3.5 fill-current" /> : <Pause className="w-3.5 h-3.5" />}
             {state.paused ? 'Resume' : 'Pause'}
           </button>
           <button
             onClick={() => adjustPlannedMinutes(5)}
-            className="bt-btn bt-btn-ghost px-2.5 py-1.5 text-xs font-mono"
+            className="bt-btn bt-btn-ghost px-2.5 py-1.5 text-sm font-mono"
             title="Add 5 minutes"
           >
             <Plus className="w-3 h-3" />5m
           </button>
           <button
             onClick={() => setFinishing(true)}
-            className="bt-btn bt-btn-primary flex-1 py-1.5 text-xs"
+            className="bt-btn bt-btn-primary flex-1 py-1.5 text-sm"
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
             Finish
@@ -316,11 +316,11 @@ export function PomodoroMiniView({
         </div>
       ) : (
         <div className="flex items-center gap-1.5">
-          <button onClick={pauseOrResume} className="bt-btn bt-btn-ghost flex-1 py-1.5 text-xs">
+          <button onClick={pauseOrResume} className="bt-btn bt-btn-ghost flex-1 py-1.5 text-sm">
             {state.paused ? <Play className="w-3.5 h-3.5 fill-current" /> : <Pause className="w-3.5 h-3.5" />}
             {state.paused ? 'Resume' : 'Pause'}
           </button>
-          <button onClick={resetIdle} className="bt-btn bt-btn-primary flex-1 py-1.5 text-xs">
+          <button onClick={resetIdle} className="bt-btn bt-btn-primary flex-1 py-1.5 text-sm">
             <RotateCcw className="w-3.5 h-3.5" />
             Focus Again
           </button>
@@ -338,18 +338,18 @@ export function PomodoroMiniView({
               if (e.key === 'Enter') void handlePark();
             }}
             placeholder="Park a thought & Enter..."
-            className="bt-input w-full pl-7 pr-2 py-1.5 text-[11px]"
+            className="bt-input w-full pl-7 pr-2 py-1.5 text-sm"
           />
         </div>
         {parkedBadge ? (
-          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--bt-success-soft)] text-[var(--bt-success)] text-[10px] font-semibold shrink-0">
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--bt-success-soft)] text-[var(--bt-success)] text-sm font-semibold shrink-0">
             <Check className="w-3 h-3" /> Parked
           </span>
         ) : (
           <button
             onClick={() => void handlePark()}
             disabled={!parkText.trim() || parking}
-            className="bt-btn bt-btn-ghost px-2.5 py-1.5 text-[11px] shrink-0"
+            className="bt-btn bt-btn-ghost px-2.5 py-1.5 text-sm shrink-0"
           >
             Park
           </button>

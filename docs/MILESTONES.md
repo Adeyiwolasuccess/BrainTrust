@@ -9,7 +9,7 @@
 
 ## Phase 1 — v0 Accountability Core & Pomodoro Focus Studio
 - [x] `packages/shared`: Zod schemas, DST-proof logical date/rollover math, streak/grace/quota/balance/friction algorithms, Markdown/wikilink utils, unit tests
-- [x] `apps/api`: SQLite (WAL) + FTS5 migrations, idempotent 2027 seed, `BrainTrustRepository` with nested savepoints, Hono REST routes, CSV/JSON/Markdown exports, integration tests
+- [x] `apps/api`: SQLite (WAL) + FTS5 migrations, idempotent settings initialization, `BrainTrustRepository` with nested savepoints, Hono REST routes, CSV/JSON/Markdown exports, integration tests
 - [x] `apps/web`: Design tokens, persistent wall-clock Pomodoro engine (`localStorage` + `BroadcastChannel`) + floating bar + Web Audio chime, `Ctrl+K` Quick Capture, PWA manifest
 - [x] Views: Today, Focus Timer, Tracks & Goals, Weekly Review, Notes (with `[[wikilinks]]` + backlinks), Settings & Export
 - [x] Interactive design overhaul (`v0.2`): Studio White Mode (`Alt+T`), offline ambient soundscapes (`Brown Noise`, `Soft Rain`, `Warm Drone`), Celebration Bursts, interactive 7-Day Habit Matrix, rich Markdown preview
@@ -36,10 +36,10 @@
 - [x] Comprehensive v0 documentation suite (`README.md`, `docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`, `docs/API_REFERENCE.md`, refreshed `docs/PRODUCT_SPEC.md`, `docs/DATA_MODEL.md`, `docs/MILESTONES.md`, `docs/DELEGATION_AND_WORKFLOW.md`)
 
 ## Milestone 1 — Universal Personalization, Design Polish, Live Vault Sync & Windows Installer (`v0.3.0`)
-- [x] Removed hardcoded personal CS / Data Science / 2027 assumptions across seed data, schemas (`Heavy workload` label), and UI copy
+- [x] Removed hardcoded personal assumptions across seed data, schemas (`Heavy workload` label), and UI copy
 - [x] Additive SQLite migration `003_universal_personalization` (`display_name`, `accent_color`, `ui_density`, `auto_vault_sync`, `onboarding_completed`)
 - [x] 3-step First-Run Onboarding Studio (`POST /api/onboarding/apply`) with 5 universal templates (`balanced_life`, `builder_student`, `creator_writer`, `engineer_maker`, `blank`) and safe history preservation
-- [x] Elevated Paper White (`#f8f8f6`) & Linear Obsidian Dark (`#0a0b0f`) design tokens, 6 live accent palettes, Comfortable / Compact density, and personalized time-aware greeting on Today
+- [x] Flat Emerald Light (`#FAFAF9`) & Dark (`#0B0D10`) design tokens, 6 live accent palettes, Comfortable / Compact density, Small / Default / Large text size (`rem`), and personalized time-aware greeting on Today
 - [x] Live background two-way Markdown vault sync (`VaultSyncController` with debounced `fs.watch`, outbound auto-sync, `GET /api/vault/status`, UI toggle & status indicator)
 - [x] Windows NSIS Installer (`BrainTrust Setup 0.3.0.exe` with Desktop + Start Menu shortcuts) and **Launch with Windows** login-item toggle
 
@@ -64,4 +64,4 @@
 - *Status: Suspended pending review of Milestones 1–3. Partial uncommitted WIP is safely parked in `git stash` (`wip: milestone 4 cloud sync, auth, and sharing`).*
 - [ ] Hosted Postgres repository adapter implementing `BrainTrustRepository` interface + auth
 - [ ] Privacy-safe accountability sharing (share streaks/weekly balance while keeping private notes local)
-- [ ] Re-evaluate native iOS (Capacitor / React Native) based on real-world PWA usage in 2027
+- [ ] Re-evaluate native iOS (Capacitor / React Native) based on real-world PWA usage

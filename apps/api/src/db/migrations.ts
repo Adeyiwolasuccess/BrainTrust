@@ -223,6 +223,13 @@ const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    version: 7,
+    name: '007_text_size',
+    sql: `
+      ALTER TABLE settings ADD COLUMN text_size TEXT NOT NULL DEFAULT 'default';
+    `,
+  },
 ];
 
 export function runMigrations(db: DatabaseSync): void {

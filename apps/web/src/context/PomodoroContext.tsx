@@ -68,7 +68,7 @@ function loadInitialState(): PersistedTimerState {
 }
 
 export interface LaunchFocusOptions {
-  trackId: string;
+  trackId?: string | null;
   commitmentId?: string | null;
   goalId?: string | null;
   intention?: string;
@@ -271,7 +271,8 @@ export function PomodoroProvider({
 
   // Live document.title countdown
   useEffect(() => {
-    const baseTitle = 'BrainTrust — Accountability & Focus';
+    const name = settings?.displayName?.trim();
+    const baseTitle = name ? `${name}'s Workspace — BrainTrust` : 'BrainTrust';
     if (!isActive) {
       document.title = baseTitle;
       return;
@@ -285,7 +286,7 @@ export function PomodoroProvider({
     return () => {
       document.title = baseTitle;
     };
-  }, [isActive, isOvertime, overtimeSeconds, remainingSeconds, state.mode, state.paused, state.trackId, tracks]);
+  }, [isActive, isOvertime, overtimeSeconds, remainingSeconds, state.mode, state.paused, state.trackId, tracks, settings?.displayName]);
 
   const resolveDurations = useCallback(
     (preset: PomodoroPreset) => {
@@ -328,8 +329,9 @@ export function PomodoroProvider({
     async (opts?: LaunchFocusOptions) => {
       primeAudio();
       const preset = opts?.preset ?? draftPreset;
-      const trackId = opts?.trackId ?? draftTrackId ?? tracks[0]?.id ?? null;
-      if (!trackId) return;
+      const trackId = opts?.trackId !== undefined
+        ? opts.trackId
+        : (draftTrackId ?? tracks[0]?.id ?? null);
       const commitmentId = opts?.commitmentId !== undefined ? opts.commitmentId : draftCommitmentId;
       const goalId = opts?.goalId ?? null;
       const intention = (opts?.intention !== undefined ? opts.intention : draftIntention).trim();
@@ -351,15 +353,23 @@ export function PomodoroProvider({
       const focusMinutes = opts?.preset && opts.preset !== draftPreset
         ? baseFocusMinutes
         : Math.max(5, Math.min(180, baseFocusMinutes + draftAdjustMinutes));
-      const started = await api.startFocusSession({
-        trackId,
-        commitmentId: commitmentId ?? null,
-        goalId,
-        logicalDate: dateToUse,
-        intention,
-        preset,
-        plannedMinutes: focusMinutes,
-      });
+
+      let sessionId: string | null = null;
+      let sessionLogicalDate: string | null = dateToUse ?? null;
+
+      if (trackId) {
+        const started = await api.startFocusSession({
+          trackId,
+          commitmentId: commitmentId ?? null,
+          goalId,
+          logicalDate: dateToUse,
+          intention,
+          preset,
+          plannedMinutes: focusMinutes,
+        });
+        sessionId = started.id;
+        sessionLogicalDate = started.logicalDate;
+      }
 
       const startMs = Date.now();
       setNowMs(startMs);
@@ -373,11 +383,11 @@ export function PomodoroProvider({
         breakSeconds: breakMinutes * 60,
         preset,
         trackId,
-        commitmentId: commitmentId ?? null,
-        goalId,
+        commitmentId: trackId ? (commitmentId ?? null) : null,
+        goalId: trackId ? goalId : null,
         intention,
-        sessionId: started.id,
-        logicalDate: started.logicalDate,
+        sessionId,
+        logicalDate: sessionLogicalDate,
         chimePlayed: false,
         showFinishLog: false,
       });
@@ -464,9 +474,11 @@ export function PomodoroProvider({
       onDataChanged();
       notifyDataRefresh();
       if (res?.creditedCheckIn) {
-        onToast(`Logged ${Math.round(actualMinutes)}m & auto-credited your commitment!`);
+        onToast(`Logged ${Math.round(actualMinutes)}m & updated check-in.`);
+      } else if (state.sessionId) {
+        onToast(`Saved ${Math.round(actualMinutes)}m focus block to Daily Note.`);
       } else {
-        onToast(`Saved ${Math.round(actualMinutes)}m focus block to Today's Daily Note.`);
+        onToast('Focus block complete — add a track in Tracks & Goals to log history.');
       }
 
       const breakMins = Math.max(1, Math.round(state.breakSeconds / 60));

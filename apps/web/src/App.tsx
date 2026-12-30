@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { AccentColor, Settings, Theme, TodayResponse, UiDensity } from '@braintrust/shared';
+import type { AccentColor, Settings, TextSize, Theme, TodayResponse, UiDensity } from '@braintrust/shared';
 import {
   CalendarCheck2,
   ChevronDown,
@@ -50,12 +50,17 @@ const NAV_ITEMS: Array<{ id: RouteId; label: string; icon: typeof CalendarCheck2
   { id: 'focus', label: 'Focus Timer', icon: Timer, shortcut: '2' },
   { id: 'tracks', label: 'Tracks & Goals', icon: Layers, shortcut: '3' },
   { id: 'review', label: 'Weekly Review', icon: Scale, shortcut: '4' },
-  { id: 'writing', label: 'Writing Studio', icon: Feather, shortcut: '5' },
+  { id: 'writing', label: 'Writing', icon: Feather, shortcut: '5' },
   { id: 'notes', label: 'Notes', icon: FileText, shortcut: '6' },
-  { id: 'settings', label: 'Settings & Export', icon: SettingsIcon, shortcut: '7' },
+  { id: 'settings', label: 'Settings', icon: SettingsIcon, shortcut: '7' },
 ];
 
-function applyDomTheme(theme: Theme, accent?: AccentColor, density?: UiDensity): void {
+function applyDomTheme(
+  theme: Theme,
+  accent?: AccentColor,
+  density?: UiDensity,
+  textSize?: TextSize,
+): void {
   const isDark = theme === 'dark';
   document.documentElement.classList.toggle('dark', isDark);
   if (accent) {
@@ -63,7 +68,7 @@ function applyDomTheme(theme: Theme, accent?: AccentColor, density?: UiDensity):
     try {
       localStorage.setItem('braintrust_accent', accent);
     } catch {
-      // ignore storage quota errors
+      // ignore storage errors
     }
   }
   if (density) {
@@ -71,13 +76,21 @@ function applyDomTheme(theme: Theme, accent?: AccentColor, density?: UiDensity):
     try {
       localStorage.setItem('braintrust_density', density);
     } catch {
-      // ignore storage quota errors
+      // ignore storage errors
+    }
+  }
+  if (textSize) {
+    document.documentElement.setAttribute('data-text-size', textSize);
+    try {
+      localStorage.setItem('braintrust_text_size', textSize);
+    } catch {
+      // ignore storage errors
     }
   }
   try {
     localStorage.setItem('braintrust_theme', theme);
   } catch {
-    // ignore storage quota errors
+    // ignore storage errors
   }
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
@@ -96,9 +109,11 @@ function ShellInner({
   theme,
   accent,
   density,
+  textSize,
   onToggleTheme,
   onPreviewAccent,
   onPreviewDensity,
+  onPreviewTextSize,
   onOpenOnboarding,
   onRefresh,
   onSettingsUpdated,
@@ -109,9 +124,11 @@ function ShellInner({
   theme: Theme;
   accent: AccentColor;
   density: UiDensity;
+  textSize: TextSize;
   onToggleTheme: (next?: Theme) => void;
   onPreviewAccent: (next: AccentColor) => void;
   onPreviewDensity: (next: UiDensity) => void;
+  onPreviewTextSize: (next: TextSize) => void;
   onOpenOnboarding: () => void;
   onRefresh: () => void;
   onSettingsUpdated: (next: Settings) => void;
@@ -129,7 +146,6 @@ function ShellInner({
     onToast,
   });
 
-  // Global desktop Quick Capture hotkey (Ctrl+Shift+Space from anywhere on Windows)
   useEffect(() => {
     const desktop = getDesktopBridge();
     if (!desktop) return;
@@ -138,7 +154,6 @@ function ShellInner({
     });
   }, []);
 
-  // Global keyboard shortcuts: Ctrl+K (Capture), Alt+T (Theme), 1-6 (Nav), Esc (exit Zen)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -176,45 +191,48 @@ function ShellInner({
   };
 
   const hideChrome = zenMode && route === 'focus';
+  const trimmedName = data.settings.displayName.trim();
+  const workspaceLabel = trimmedName ? `${trimmedName}'s Workspace` : 'Workspace';
+  const wordCommitment = data.commitments.find((c) => c.commitment.metricUnit === 'words')?.commitment ?? null;
 
   return (
     <div className="min-h-screen flex bt-app-bg text-[var(--bt-text)]">
       {/* Desktop Sidebar */}
       {!hideChrome && (
-        <aside className="hidden md:flex md:flex-col w-60 shrink-0 border-r border-[var(--bt-border)] bg-[var(--bt-surface)] sticky top-0 h-screen">
-          <div className="p-4 flex items-center gap-2.5 border-b border-[var(--bt-border)]">
-            <div className="p-1 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
+        <aside className="hidden md:flex md:flex-col w-56 shrink-0 border-r border-[var(--bt-border)] bg-[var(--bt-surface)] sticky top-0 h-screen">
+          <div className="p-3.5 flex items-center gap-2.5 border-b border-[var(--bt-border)]">
+            <div className="p-1 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)] shrink-0">
               <img src="/icon.svg" alt="BrainTrust" className="w-6 h-6 rounded-[4px]" />
             </div>
             <div className="min-w-0">
-              <div className="text-[14px] font-bold tracking-tight leading-none">BrainTrust</div>
-              <div className="text-[12px] text-[var(--bt-text-muted)] mt-0.5 truncate max-w-[144px]">
-                {data.settings.displayName ? `${data.settings.displayName}` : 'Personal'}
+              <div className="text-base font-bold tracking-tight leading-tight">BrainTrust</div>
+              <div className="text-sm text-[var(--bt-text-muted)] truncate">
+                {workspaceLabel}
               </div>
             </div>
           </div>
 
-          <div className="p-3">
+          <div className="p-2.5">
             <button
               onClick={() => setCaptureOpen(true)}
-              className="w-full bt-btn bt-btn-ghost justify-between px-3 py-2 text-[12px] text-[var(--bt-text-muted)]"
+              className="w-full bt-btn bt-btn-ghost justify-between px-2.5 py-2 text-sm text-[var(--bt-text-muted)]"
             >
-              <span className="flex items-center gap-2">
-                <Sparkles className="w-3.5 h-3.5" />
-                Quick Capture
+              <span className="flex items-center gap-1.5 min-w-0 truncate">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Capture</span>
               </span>
-              <kbd className="bt-kbd">Ctrl K</kbd>
+              <kbd className="bt-kbd shrink-0">^K</kbd>
             </button>
           </div>
 
-          <nav className="px-2.5 space-y-0.5 flex-1 overflow-y-auto">
+          <nav className="px-2 space-y-0.5 flex-1 overflow-y-auto">
             {NAV_ITEMS.map(({ id, label, icon: Icon, shortcut }) => {
               const active = route === id;
               return (
                 <button
                   key={id}
                   onClick={() => navigate(id)}
-                  className="group w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[8px] text-[14px] transition-colors cursor-pointer relative"
+                  className="group w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[8px] text-base transition-colors cursor-pointer relative"
                   style={{
                     backgroundColor: active ? 'var(--bt-accent-soft)' : 'transparent',
                     color: active ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
@@ -227,13 +245,13 @@ function ShellInner({
                       style={{ backgroundColor: 'var(--bt-accent)' }}
                     />
                   )}
-                  <span className="flex items-center gap-2.5 pl-1 truncate">
+                  <span className="flex items-center gap-2 pl-1 min-w-0">
                     <Icon className="w-4 h-4 shrink-0" />
                     <span className="truncate">{label}</span>
                   </span>
                   {id === 'focus' && isActive ? (
                     <span
-                      className="inline-flex items-center gap-1 font-mono text-[12px] font-semibold tabular-nums shrink-0"
+                      className="inline-flex items-center gap-1 font-mono text-sm font-semibold tabular-nums shrink-0"
                       style={{ color: isOvertime ? 'var(--bt-warn)' : 'var(--bt-accent)' }}
                     >
                       <span
@@ -257,23 +275,23 @@ function ShellInner({
                           toggleMiniWindow();
                         }
                       }}
-                      className="p-1 rounded-[8px] opacity-70 group-hover:opacity-100 hover:bg-[var(--bt-surface-2)] transition-opacity"
+                      className="p-1 rounded-[8px] opacity-70 group-hover:opacity-100 hover:bg-[var(--bt-surface-2)] transition-opacity shrink-0"
                       style={{ color: isMiniOpen ? 'var(--bt-accent)' : 'var(--bt-text-muted)' }}
                       title={isMiniOpen ? 'Close Mini Timer' : 'Pop out Mini Timer'}
                     >
                       <PictureInPicture2 className="w-3.5 h-3.5" />
                     </span>
                   ) : (
-                    <kbd className="bt-kbd opacity-0 group-hover:opacity-100 transition-opacity">{shortcut}</kbd>
+                    <kbd className="bt-kbd opacity-0 group-hover:opacity-100 transition-opacity shrink-0">{shortcut}</kbd>
                   )}
                 </button>
               );
             })}
           </nav>
 
-          {/* Compact Now-Playing Bar (persistent across every view) */}
+          {/* Compact Now-Playing Bar */}
           {(music.sourceKind !== 'none' || music.ambientMode !== 'off') && (
-            <div className="mx-3 mb-2 p-2.5 rounded-[12px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)] flex items-center justify-between gap-2">
+            <div className="mx-2.5 mb-2 p-2.5 rounded-[12px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)] flex items-center justify-between gap-2">
               <button
                 onClick={() => navigate('focus')}
                 className="flex items-center gap-2 min-w-0 text-left cursor-pointer"
@@ -284,10 +302,10 @@ function ShellInner({
                   style={{ color: (music.isPlaying || music.sourceKind === 'embed') ? 'var(--bt-accent)' : 'var(--bt-text-muted)' }}
                 />
                 <div className="min-w-0">
-                  <div className="text-[12px] font-semibold truncate">
+                  <div className="text-sm font-semibold truncate">
                     {music.activeTitle || AMBIENT_LABELS[music.ambientMode]}
                   </div>
-                  <div className="text-[12px] text-[var(--bt-text-muted)] truncate">
+                  <div className="text-sm text-[var(--bt-text-muted)] truncate">
                     {music.activeTitle ? music.activeSubtitle : 'Soundscape'}
                   </div>
                 </div>
@@ -335,8 +353,8 @@ function ShellInner({
             </div>
           )}
 
-          {/* Light / Dark Mode Segmented Switch + Day Info */}
-          <div className="p-3 border-t border-[var(--bt-border)] space-y-2.5">
+          {/* Light / Dark Mode Switch */}
+          <div className="p-2.5 border-t border-[var(--bt-border)] space-y-2">
             <div
               className="grid grid-cols-2 p-1 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)]"
               role="group"
@@ -344,7 +362,7 @@ function ShellInner({
             >
               <button
                 onClick={() => onToggleTheme('light')}
-                className="bt-btn py-1.5 text-[12px] rounded-[8px]"
+                className="bt-btn py-1.5 text-sm rounded-[8px]"
                 style={{
                   backgroundColor: theme === 'light' ? 'var(--bt-surface)' : 'transparent',
                   color: theme === 'light' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
@@ -357,7 +375,7 @@ function ShellInner({
               </button>
               <button
                 onClick={() => onToggleTheme('dark')}
-                className="bt-btn py-1.5 text-[12px] rounded-[8px]"
+                className="bt-btn py-1.5 text-sm rounded-[8px]"
                 style={{
                   backgroundColor: theme === 'dark' ? 'var(--bt-surface)' : 'transparent',
                   color: theme === 'dark' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
@@ -369,17 +387,6 @@ function ShellInner({
                 Dark
               </button>
             </div>
-
-            <div className="px-1 text-[12px] text-[var(--bt-text-muted)] space-y-0.5">
-              <div className="flex justify-between">
-                <span>Day</span>
-                <span className="font-mono">{data.logicalDate}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Rollover</span>
-                <span className="font-mono">{String(data.settings.dayRolloverHour).padStart(2, '0')}:00</span>
-              </div>
-            </div>
           </div>
         </aside>
       )}
@@ -387,34 +394,30 @@ function ShellInner({
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {!hideChrome && (
-          <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 border-b border-[var(--bt-border)] bg-[var(--bt-surface)]">
-            <div className="flex items-center gap-2">
+          <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 border-b border-[var(--bt-border)] bg-[var(--bt-surface)] gap-2">
+            <div className="flex items-center gap-2 min-w-0">
               <button
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className="p-1.5 rounded-[8px] hover:bg-[var(--bt-surface-2)] cursor-pointer"
+                className="p-1.5 rounded-[8px] hover:bg-[var(--bt-surface-2)] cursor-pointer shrink-0"
                 aria-label="Toggle navigation"
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
-              <img src="/icon.svg" alt="BrainTrust" className="w-6 h-6 rounded-[4px]" />
-              <span className="font-bold text-[14px] tracking-tight">BrainTrust</span>
+              <img src="/icon.svg" alt="BrainTrust" className="w-6 h-6 rounded-[4px] shrink-0" />
+              <span className="font-bold text-base tracking-tight truncate">{workspaceLabel}</span>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 onClick={() => onToggleTheme()}
                 className="bt-btn bt-btn-ghost p-2"
                 title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                 aria-label="Toggle Light or Dark Mode"
               >
-                {theme === 'dark' ? (
-                  <Sun className="w-4 h-4" />
-                ) : (
-                  <Moon className="w-4 h-4" />
-                )}
+                {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
               <button
                 onClick={() => setCaptureOpen(true)}
-                className="bt-btn bt-btn-ghost px-2.5 py-1.5 text-[12px]"
+                className="bt-btn bt-btn-ghost px-2.5 py-1.5 text-sm"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 Capture
@@ -429,32 +432,33 @@ function ShellInner({
               <button
                 key={id}
                 onClick={() => navigate(id)}
-                className="flex items-center gap-2 px-3 py-2 rounded-[8px] text-[12px] font-medium cursor-pointer"
+                className="flex items-center gap-2 px-3 py-2 rounded-[8px] text-sm font-medium cursor-pointer min-w-0"
                 style={{
                   backgroundColor: route === id ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
                   color: route === id ? 'var(--bt-accent)' : 'var(--bt-text)',
                 }}
               >
-                <Icon className="w-4 h-4" />
-                {label}
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="truncate">{label}</span>
               </button>
             ))}
           </div>
         )}
 
         <main
-          className={`flex-1 w-full mx-auto ${
+          className={`flex-1 w-full mx-auto min-w-0 ${
             hideChrome
-              ? 'max-w-3xl p-6 flex items-center justify-center min-h-screen'
-              : 'max-w-5xl px-5 sm:px-8 py-6 sm:py-8 pb-24'
+              ? 'max-w-3xl p-4 sm:p-6 flex items-center justify-center min-h-screen'
+              : 'max-w-5xl px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-24'
           }`}
         >
-          <div key={route} className="bt-page-in w-full">
+          <div key={route} className="bt-page-in w-full min-w-0">
             {route === 'today' && (
               <TodayPage
                 data={data}
                 onRefresh={onRefresh}
                 onGoToFocus={() => navigate('focus')}
+                onGoToTracks={() => navigate('tracks')}
                 onToast={onToast}
                 onCelebrate={onCelebrate}
                 soundEnabled={data.settings.soundEnabled}
@@ -467,6 +471,7 @@ function ShellInner({
                 isMiniOpen={isMiniOpen}
                 onToggleZen={() => setZenMode((prev) => !prev)}
                 onToggleMiniWindow={toggleMiniWindow}
+                onGoToTracks={() => navigate('tracks')}
                 onRefresh={onRefresh}
                 onToast={onToast}
                 onCelebrate={onCelebrate}
@@ -484,6 +489,7 @@ function ShellInner({
             {route === 'review' && (
               <WeeklyReviewPage
                 logicalDate={data.logicalDate}
+                onGoToTracks={() => navigate('tracks')}
                 onToast={onToast}
                 onCelebrate={onCelebrate}
                 soundEnabled={data.settings.soundEnabled}
@@ -508,10 +514,11 @@ function ShellInner({
             )}
             {route === 'settings' && (
               <SettingsExportPage
-                settings={{ ...data.settings, theme, accentColor: accent, uiDensity: density }}
+                settings={{ ...data.settings, theme, accentColor: accent, uiDensity: density, textSize }}
                 onThemePreview={onToggleTheme}
                 onAccentPreview={onPreviewAccent}
                 onDensityPreview={onPreviewDensity}
+                onTextSizePreview={onPreviewTextSize}
                 onOpenOnboarding={onOpenOnboarding}
                 onSettingsUpdated={onSettingsUpdated}
                 onToast={onToast}
@@ -521,7 +528,6 @@ function ShellInner({
         </main>
       </div>
 
-      {/* Persistent floating mini-bar when timer runs outside Focus Studio */}
       {route !== 'focus' && (
         <PomodoroBar
           tracks={data.tracks}
@@ -531,10 +537,8 @@ function ShellInner({
         />
       )}
 
-      {/* Persistent floating/minimizable music app embed player (never unmounts across tabs or pages) */}
       <GlobalEmbedDock hasPomodoroBar={route !== 'focus' && isActive} />
 
-      {/* Always-on-top Document Picture-in-Picture Portal */}
       {pipContainer && createPortal(
         <PomodoroMiniView
           tracks={data.tracks}
@@ -554,6 +558,7 @@ function ShellInner({
         open={captureOpen}
         onClose={() => setCaptureOpen(false)}
         tracks={data.tracks}
+        wordCommitmentTitle={wordCommitment?.title ?? null}
         logicalDate={data.logicalDate}
         onCaptured={(msg) => {
           if (data.settings.soundEnabled) playMicroSound('check');
@@ -591,6 +596,15 @@ export function App() {
     } catch {
       return 'comfortable';
     }
+  });
+  const [textSize, setTextSize] = useState<TextSize>(() => {
+    try {
+      const saved = localStorage.getItem('braintrust_text_size');
+      if (saved === 'small' || saved === 'default' || saved === 'large') return saved;
+    } catch {
+      // ignore
+    }
+    return 'default';
   });
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [onboardingRerun, setOnboardingRerun] = useState(false);
@@ -635,7 +649,8 @@ export function App() {
       setTheme(resolvedTheme);
       setAccent(res.settings.accentColor);
       setDensity(res.settings.uiDensity);
-      applyDomTheme(resolvedTheme, res.settings.accentColor, res.settings.uiDensity);
+      setTextSize(res.settings.textSize);
+      applyDomTheme(resolvedTheme, res.settings.accentColor, res.settings.uiDensity, res.settings.textSize);
       if (!res.settings.onboardingCompleted) {
         setOnboardingRerun(false);
         setOnboardingOpen(true);
@@ -652,13 +667,14 @@ export function App() {
     void refresh();
   }, [refresh]);
 
-  // Keep White/Dark Mode synced across main tab and pop-out mini window
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
-      if (e.key !== 'braintrust_theme') return;
-      if (e.newValue === 'light' || e.newValue === 'dark') {
+      if (e.key === 'braintrust_theme' && (e.newValue === 'light' || e.newValue === 'dark')) {
         setTheme(e.newValue);
         applyDomTheme(e.newValue);
+      } else if (e.key === 'braintrust_text_size' && (e.newValue === 'small' || e.newValue === 'default' || e.newValue === 'large')) {
+        setTextSize(e.newValue);
+        document.documentElement.setAttribute('data-text-size', e.newValue);
       }
     };
     window.addEventListener('storage', handleStorage);
@@ -683,19 +699,25 @@ export function App() {
 
   const handlePreviewAccent = useCallback((next: AccentColor) => {
     setAccent(next);
-    applyDomTheme(theme, next, density);
-  }, [theme, density]);
+    applyDomTheme(theme, next, density, textSize);
+  }, [theme, density, textSize]);
 
   const handlePreviewDensity = useCallback((next: UiDensity) => {
     setDensity(next);
-    applyDomTheme(theme, accent, next);
-  }, [theme, accent]);
+    applyDomTheme(theme, accent, next, textSize);
+  }, [theme, accent, textSize]);
+
+  const handlePreviewTextSize = useCallback((next: TextSize) => {
+    setTextSize(next);
+    applyDomTheme(theme, accent, density, next);
+  }, [theme, accent, density]);
 
   const handleSettingsUpdated = useCallback((next: Settings) => {
     setTheme(next.theme);
     setAccent(next.accentColor);
     setDensity(next.uiDensity);
-    applyDomTheme(next.theme, next.accentColor, next.uiDensity);
+    setTextSize(next.textSize);
+    applyDomTheme(next.theme, next.accentColor, next.uiDensity, next.textSize);
     void refresh();
   }, [refresh]);
 
@@ -704,11 +726,11 @@ export function App() {
       <div className="min-h-screen flex items-center justify-center p-6 bt-app-bg">
         <div className="bt-card max-w-md w-full p-6 space-y-3 text-center">
           <h1 className="text-lg font-semibold">Cannot reach BrainTrust API</h1>
-          <p className="text-sm text-[var(--bt-text-muted)]">{error}</p>
-          <p className="text-xs text-[var(--bt-text-faint)]">
+          <p className="text-base text-[var(--bt-text-muted)]">{error}</p>
+          <p className="text-sm text-[var(--bt-text-muted)]">
             Make sure the local API is running on port 3001 (<code className="font-mono">npm run dev</code>).
           </p>
-          <button onClick={() => void refresh()} className="bt-btn bt-btn-primary px-4 py-2 text-xs mx-auto">
+          <button onClick={() => void refresh()} className="bt-btn bt-btn-primary px-4 py-2 text-sm mx-auto">
             Retry
           </button>
         </div>
@@ -718,7 +740,7 @@ export function App() {
 
   if (!data) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-sm text-[var(--bt-text-muted)] bt-app-bg">
+      <div className="min-h-screen flex items-center justify-center text-base text-[var(--bt-text-muted)] bt-app-bg">
         <div className="flex items-center gap-3">
           <span className="w-2.5 h-2.5 rounded-full bg-[var(--bt-accent)] bt-pulse-dot" />
           Loading BrainTrust...
@@ -759,64 +781,64 @@ export function App() {
       onToast={showToast}
     >
       <MusicProvider initialMusicDir={data.settings.musicDir} onToast={showToast}>
-      <ShellInner
-        data={data}
-        theme={theme}
-        accent={accent}
-        density={density}
-        onToggleTheme={handleToggleTheme}
-        onPreviewAccent={handlePreviewAccent}
-        onPreviewDensity={handlePreviewDensity}
-        onOpenOnboarding={() => {
-          setOnboardingRerun(true);
-          setOnboardingOpen(true);
-        }}
-        onRefresh={() => void refresh()}
-        onSettingsUpdated={handleSettingsUpdated}
-        onToast={showToast}
-        onCelebrate={triggerCelebrate}
-      />
-
-      {onboardingOpen && !isStandaloneMini && (
-        <OnboardingModal
-          settings={{ ...data.settings, theme, accentColor: accent, uiDensity: density }}
-          isRerun={onboardingRerun}
-          onPreviewTheme={handleToggleTheme}
+        <ShellInner
+          data={data}
+          theme={theme}
+          accent={accent}
+          density={density}
+          textSize={textSize}
+          onToggleTheme={handleToggleTheme}
           onPreviewAccent={handlePreviewAccent}
           onPreviewDensity={handlePreviewDensity}
-          onCompleted={(next) => {
-            setOnboardingOpen(false);
-            handleSettingsUpdated(next);
-            showToast(onboardingRerun ? 'Preferences updated!' : 'Workspace ready — welcome aboard!');
+          onPreviewTextSize={handlePreviewTextSize}
+          onOpenOnboarding={() => {
+            setOnboardingRerun(true);
+            setOnboardingOpen(true);
           }}
-          onSkip={async () => {
-            setOnboardingOpen(false);
-            if (!data.settings.onboardingCompleted) {
-              try {
-                await api.updateSettings({ onboardingCompleted: true });
-                void refresh();
-              } catch {
-                // ignore
-              }
-            }
-          }}
-          onClose={onboardingRerun ? () => setOnboardingOpen(false) : undefined}
+          onRefresh={() => void refresh()}
+          onSettingsUpdated={handleSettingsUpdated}
+          onToast={showToast}
+          onCelebrate={triggerCelebrate}
         />
-      )}
 
-      <CelebrationBurst burst={burst} />
+        {onboardingOpen && !isStandaloneMini && (
+          <OnboardingModal
+            settings={{ ...data.settings, theme, accentColor: accent, uiDensity: density, textSize }}
+            isRerun={onboardingRerun}
+            onPreviewTheme={handleToggleTheme}
+            onPreviewAccent={handlePreviewAccent}
+            onPreviewTextSize={handlePreviewTextSize}
+            onCompleted={(next) => {
+              setOnboardingOpen(false);
+              handleSettingsUpdated(next);
+              showToast(onboardingRerun ? 'Preferences updated.' : 'Workspace ready.');
+            }}
+            onSkip={async () => {
+              setOnboardingOpen(false);
+              if (!data.settings.onboardingCompleted) {
+                try {
+                  await api.updateSettings({ onboardingCompleted: true });
+                  void refresh();
+                } catch {
+                  // ignore
+                }
+              }
+            }}
+            onClose={onboardingRerun ? () => setOnboardingOpen(false) : undefined}
+          />
+        )}
 
-      {toast && (
-        <div
-          className="fixed top-4 right-4 z-50 bt-card px-4 py-2.5 text-[12px] font-semibold bt-page-in flex items-center gap-2"
-          style={{
-            borderColor: 'var(--bt-border-strong)',
-          }}
-        >
-          <span className="w-2 h-2 rounded-full bg-[var(--bt-accent)]" />
-          {toast}
-        </div>
-      )}
+        <CelebrationBurst burst={burst} />
+
+        {toast && (
+          <div
+            className="fixed top-4 right-4 z-50 bt-card px-4 py-2.5 text-sm font-semibold bt-page-in flex items-center gap-2 max-w-[calc(100vw-2rem)]"
+            style={{ borderColor: 'var(--bt-border-strong)' }}
+          >
+            <span className="w-2 h-2 rounded-full bg-[var(--bt-accent)] shrink-0" />
+            <span className="truncate">{toast}</span>
+          </div>
+        )}
       </MusicProvider>
     </PomodoroProvider>
   );

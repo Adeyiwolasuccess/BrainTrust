@@ -5,6 +5,20 @@
   --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, SFMono-Regular, monospace;
 }
 
+/* Root typography scaling driven by user Text Size preference (rem-based throughout) */
+:root {
+  font-size: 16px;
+}
+:root[data-text-size="small"] {
+  font-size: 14px;
+}
+:root[data-text-size="default"] {
+  font-size: 16px;
+}
+:root[data-text-size="large"] {
+  font-size: 18px;
+}
+
 /* Light Mode — Warm Flat Surfaces with Emerald Accent */
 :root {
   color-scheme: light;
@@ -90,9 +104,13 @@ body,
   background-color: var(--bt-bg);
   color: var(--bt-text);
   font-family: var(--font-sans);
-  font-size: 14px;
   -webkit-font-smoothing: antialiased;
   transition: background-color 180ms ease, color 150ms ease;
+}
+
+body {
+  font-size: 1rem;
+  line-height: 1.5;
 }
 
 .bt-app-bg {
@@ -195,9 +213,9 @@ body,
 
 .bt-kbd {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 0.875rem;
   line-height: 1;
-  padding: 2px 6px;
+  padding: 0.15rem 0.4rem;
   border-radius: 8px;
   background-color: var(--bt-surface-2);
   border: 1px solid var(--bt-border);

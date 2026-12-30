@@ -88,6 +88,7 @@ interface RawSettingsRow {
   display_name: string;
   accent_color: 'indigo' | 'emerald' | 'amber' | 'rose' | 'sky' | 'graphite';
   ui_density: 'comfortable' | 'compact';
+  text_size?: 'small' | 'default' | 'large';
   default_pomodoro_preset: '15/3' | '25/5' | '50/10' | 'custom';
   custom_focus_minutes: number;
   custom_break_minutes: number;
@@ -222,6 +223,7 @@ function mapSettings(raw: RawSettingsRow): Settings {
     displayName: row.display_name ?? '',
     accentColor: row.accent_color ?? 'emerald',
     uiDensity: row.ui_density ?? 'comfortable',
+    textSize: row.text_size ?? 'default',
     defaultPomodoroPreset: row.default_pomodoro_preset,
     customFocusMinutes: row.custom_focus_minutes,
     customBreakMinutes: row.custom_break_minutes,
@@ -772,6 +774,7 @@ export class BrainTrustRepository {
       displayName: input.displayName ?? current.displayName,
       accentColor: input.accentColor ?? current.accentColor,
       uiDensity: input.uiDensity ?? current.uiDensity,
+      textSize: input.textSize ?? current.textSize,
       defaultPomodoroPreset: input.defaultPomodoroPreset ?? current.defaultPomodoroPreset,
       customFocusMinutes: input.customFocusMinutes ?? current.customFocusMinutes,
       customBreakMinutes: input.customBreakMinutes ?? current.customBreakMinutes,
@@ -783,7 +786,7 @@ export class BrainTrustRepository {
     };
     this.db.prepare(`
       UPDATE settings
-      SET day_rollover_hour = ?, theme = ?, display_name = ?, accent_color = ?, ui_density = ?,
+      SET day_rollover_hour = ?, theme = ?, display_name = ?, accent_color = ?, ui_density = ?, text_size = ?,
           default_pomodoro_preset = ?, custom_focus_minutes = ?, custom_break_minutes = ?,
           sound_enabled = ?, vault_sync_dir = ?, auto_vault_sync = ?, onboarding_completed = ?,
           music_dir = ?
@@ -794,6 +797,7 @@ export class BrainTrustRepository {
       next.displayName,
       next.accentColor,
       next.uiDensity,
+      next.textSize,
       next.defaultPomodoroPreset,
       next.customFocusMinutes,
       next.customBreakMinutes,
@@ -813,6 +817,7 @@ export class BrainTrustRepository {
         theme: input.theme,
         accentColor: input.accentColor,
         uiDensity: input.uiDensity,
+        textSize: input.textSize,
         dayRolloverHour: input.dayRolloverHour,
         defaultPomodoroPreset: input.defaultPomodoroPreset,
         onboardingCompleted: true,
