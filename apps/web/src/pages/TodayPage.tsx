@@ -11,26 +11,22 @@ import {
 } from '@braintrust/shared';
 import {
   Check,
-  CheckCircle2,
   CheckSquare,
-  Clock,
   Code2,
   Eye,
-  Flame,
   Heading2,
   Link2,
   Moon,
+  MoreHorizontal,
   PenLine,
   Play,
   Plus,
   Save,
   SkipForward,
-  Sparkles,
-  Target,
 } from 'lucide-react';
 import { MarkdownPreview, toggleMarkdownCheckboxLine } from '../components/MarkdownPreview.js';
+import { PageHeader } from '../components/PageHeader.js';
 import { RichMarkdownEditor } from '../components/RichMarkdownEditor.js';
-import { TrackIcon } from '../components/TrackIcon.js';
 import { usePomodoro } from '../context/PomodoroContext.js';
 import { api } from '../lib/api.js';
 import { playMicroSound, primeAudio } from '../lib/sound.js';
@@ -44,22 +40,10 @@ function getQuickBumps(unit: CommitmentWithProgress['commitment']['metricUnit'])
   return [];
 }
 
-function getGreeting(inRolloverWindow: boolean, displayName: string): string {
-  const hour = new Date().getHours();
-  let prefix = 'Good evening';
-  if (inRolloverWindow || hour < 5) prefix = 'Late-night flow';
-  else if (hour < 12) prefix = 'Good morning';
-  else if (hour < 17) prefix = 'Good afternoon';
-  const name = displayName.trim();
-  return name ? `${prefix}, ${name}` : prefix;
-}
-
-function getMomentumMessage(pct: number): string {
-  if (pct === 0) return 'Pick your first domino to get rolling';
-  if (pct < 35) return 'Good start — momentum is building';
-  if (pct < 70) return 'Solid groove — protect your floor';
-  if (pct < 100) return 'Nearly locked in for today';
-  return 'Crushing it today';
+function getUnitShort(unit: CommitmentWithProgress['commitment']['metricUnit']): string {
+  if (unit === 'minutes') return 'm';
+  if (unit === 'words') return 'w';
+  return '';
 }
 
 export function TodayPage({
@@ -86,6 +70,7 @@ export function TodayPage({
 
   const [trackFilter, setTrackFilter] = useState<string>('all');
   const [poppingId, setPoppingId] = useState<string | null>(null);
+  const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
 
   const [tomorrowDraft, setTomorrowDraft] = useState<Array<{ title: string; trackId: string }>>([
     { title: '', trackId: '' },
@@ -96,9 +81,7 @@ export function TodayPage({
 
   const [todayIntentionInput, setTodayIntentionInput] = useState('');
   const [todayIntentionTrack, setTodayIntentionTrack] = useState(data.tracks[0]?.id ?? '');
-
   const [metricDrafts, setMetricDrafts] = useState<Record<string, string>>({});
-  const [expandedFriction, setExpandedFriction] = useState<string | null>(null);
 
   const loadedNoteIdRef = useRef(data.dailyNote.id);
 
@@ -149,8 +132,7 @@ export function TodayPage({
 
   const dailyWordCount = useMemo(() => countWords(noteDraft), [noteDraft]);
 
-  // Daily Momentum Ring computation
-  const momentum = useMemo(() => {
+  const momentumPct = useMemo(() => {
     const scheduled = data.commitments.filter((c) => c.scheduledToday);
     const commitmentTotal = scheduled.length;
     const commitmentScore = scheduled.reduce((acc, c) => {
@@ -162,13 +144,8 @@ export function TodayPage({
     const intentionScore = data.todayIntentions.filter((i) => i.completed).length;
 
     const total = commitmentTotal + intentionTotal;
-    if (total === 0) return { pct: 0, doneCount: 0, totalCount: 0 };
-    const pct = Math.min(100, Math.round(((commitmentScore + intentionScore) / total) * 100));
-    return {
-      pct,
-      doneCount: Math.round(commitmentScore + intentionScore),
-      totalCount: total,
-    };
+    if (total === 0) return 0;
+    return Math.min(100, Math.round(((commitmentScore + intentionScore) / total) * 100));
   }, [data.commitments, data.todayIntentions]);
 
   const commitmentsByTrack = useMemo(() => {
@@ -186,7 +163,7 @@ export function TodayPage({
     setPoppingId(id);
     window.setTimeout(() => {
       setPoppingId((prev) => (prev === id ? null : prev));
-    }, 320);
+    }, 280);
   };
 
   const handleCheckIn = async (
@@ -225,11 +202,6 @@ export function TodayPage({
       playMicroSound(overrides?.metricValue !== undefined ? 'bump' : 'check');
     }
 
-    if (status === 'skipped' || status === 'partial') {
-      setExpandedFriction(row.commitment.id);
-    } else {
-      setExpandedFriction(null);
-    }
     onRefresh();
   };
 
@@ -237,8 +209,8 @@ export function TodayPage({
     const nextValue = Math.round(((row.checkIn?.metricValue ?? 0) + delta) * 100) / 100;
     const nextStatus: CheckInStatus = nextValue >= row.commitment.targetValue ? 'done' : 'partial';
     await handleCheckIn(row, nextStatus, { metricValue: nextValue });
-    const unitShort = row.commitment.metricUnit === 'minutes' ? 'm' : row.commitment.metricUnit === 'words' ? 'w' : '';
-    onToast(`+${delta}${unitShort} logged → ${nextValue}${unitShort} total!`);
+    const unitShort = getUnitShort(row.commitment.metricUnit);
+    onToast(`+${delta}${unitShort} logged (${nextValue}${unitShort} total).`);
   };
 
   const handleMetricSave = async (row: CommitmentWithProgress) => {
@@ -306,7 +278,7 @@ export function TodayPage({
       playMicroSound('bump');
     }
     onRefresh();
-    onToast(`Synced ${dailyWordCount} words to ${writingCommitment.commitment.title}!`);
+    onToast(`Synced ${dailyWordCount} words to ${writingCommitment.commitment.title}.`);
   };
 
   const handleAddTodayIntention = async () => {
@@ -367,7 +339,7 @@ export function TodayPage({
       await api.saveIntentions({ logicalDate: data.tomorrowDate, items });
       if (soundEnabled) playMicroSound('check');
       onRefresh();
-      onToast("Saved tomorrow's Top 3 Launchpad.");
+      onToast("Saved tomorrow's Top 3.");
     } finally {
       setSavingTomorrow(false);
     }
@@ -381,142 +353,56 @@ export function TodayPage({
     return row.commitment.daysOfWeek.map((d) => DAY_LABELS[d]).join(', ');
   };
 
-  const ringR = 26;
-  const ringC = 2 * Math.PI * ringR;
-  const ringOffset = ringC * (1 - momentum.pct / 100);
-
   return (
     <div className="space-y-6">
-      {/* Header with Live Daily Momentum Ring */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
-            <svg className="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
-              <circle cx="32" cy="32" r={ringR} fill="none" stroke="var(--bt-surface-2)" strokeWidth="5.5" />
-              <circle
-                cx="32"
-                cy="32"
-                r={ringR}
-                fill="none"
-                stroke={momentum.pct >= 100 ? 'var(--bt-success)' : 'var(--bt-accent)'}
-                strokeWidth="5.5"
-                strokeLinecap="round"
-                strokeDasharray={ringC}
-                strokeDashoffset={ringOffset}
-                className="transition-all duration-500"
-              />
-            </svg>
-            <span className="absolute font-mono text-xs font-bold tabular-nums">{momentum.pct}%</span>
-          </div>
-
-          <div>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--bt-text-muted)] font-medium">
-              <span className="font-semibold text-[var(--bt-text)]">
-                {getGreeting(data.inRolloverWindow, data.settings.displayName)}
-              </span>
-              <span className="opacity-40">·</span>
-              <span className="uppercase tracking-wider">{getMomentumMessage(momentum.pct)}</span>
-              {data.inRolloverWindow && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--bt-accent-soft)] text-[var(--bt-accent)]">
-                  <Moon className="w-3 h-3" />
-                  Before {data.settings.dayRolloverHour}:00 AM
-                </span>
-              )}
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5">
-              {formatDisplayDate(data.logicalDate)}
-            </h1>
-          </div>
-        </div>
-
-        <button
-          onClick={async () => {
-            const firstTrack = data.tracks[0];
-            if (!firstTrack) return;
-            await startFocus({ trackId: firstTrack.id, autoStart: false });
-            onGoToFocus();
-          }}
-          className="bt-btn bt-btn-primary px-4 py-2.5 text-sm shrink-0"
-        >
-          <Play className="w-4 h-4 fill-current" />
-          Open Focus Studio
-        </button>
-      </div>
-
-      {/* Interactive KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <button
-          onClick={onGoToFocus}
-          className="bt-card bt-card-interactive p-4 text-left relative overflow-hidden cursor-pointer"
-        >
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-violet-500" />
-          <div className="text-xs text-[var(--bt-text-muted)] flex items-center gap-1.5 font-medium">
-            <Clock className="w-3.5 h-3.5 text-[var(--bt-accent)]" /> Focus Today
-          </div>
-          <div className="text-2xl font-bold font-mono tabular-nums mt-1.5">
-            {data.summary.focusMinutes}<span className="text-sm font-normal text-[var(--bt-text-muted)] ml-1">min</span>
-          </div>
-          <div className="text-xs text-[var(--bt-text-faint)] mt-0.5">
-            {data.summary.sessionsCompleted} completed session{data.summary.sessionsCompleted === 1 ? '' : 's'} →
-          </div>
-        </button>
-
-        <div className="bt-card bt-card-interactive p-4 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-400" />
-          <div className="text-xs text-[var(--bt-text-muted)] flex items-center gap-1.5 font-medium">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[var(--bt-success)]" /> Commitments
-          </div>
-          <div className="text-2xl font-bold font-mono tabular-nums mt-1.5">
-            {data.summary.completedCommitments}
-            <span className="text-sm font-normal text-[var(--bt-text-muted)]">/{data.summary.scheduledCount}</span>
-          </div>
-          <div className="text-xs text-[var(--bt-text-faint)] mt-0.5">
-            {data.summary.partialCommitments > 0 ? `+${data.summary.partialCommitments} floor kept alive` : 'Target vs Floor'}
-          </div>
-        </div>
-
-        <button
-          onClick={() => {
-            setNoteMode('write');
-            noteTextareaRef.current?.focus();
-          }}
-          className="bt-card bt-card-interactive p-4 text-left relative overflow-hidden cursor-pointer"
-        >
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 to-orange-400" />
-          <div className="text-xs text-[var(--bt-text-muted)] flex items-center gap-1.5 font-medium">
-            <PenLine className="w-3.5 h-3.5 text-[var(--bt-warn)]" /> Words Logged
-          </div>
-          <div className="text-2xl font-bold font-mono tabular-nums mt-1.5">
-            {data.summary.wordsLogged}<span className="text-sm font-normal text-[var(--bt-text-muted)] ml-1">w</span>
-          </div>
-          <div className="text-xs text-[var(--bt-text-faint)] mt-0.5">Daily Note: {dailyWordCount}w →</div>
-        </button>
-
-        <div className="bt-card bt-card-interactive p-4 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-pink-500 to-rose-400" />
-          <div className="text-xs text-[var(--bt-text-muted)] flex items-center gap-1.5 font-medium">
-            <Target className="w-3.5 h-3.5 text-pink-500" /> Top 3 Launchpad
-          </div>
-          <div className="text-2xl font-bold font-mono tabular-nums mt-1.5">
-            {data.todayIntentions.filter((i) => i.completed).length}
-            <span className="text-sm font-normal text-[var(--bt-text-muted)]">/{data.todayIntentions.length || 3}</span>
-          </div>
-          <div className="text-xs text-[var(--bt-text-faint)] mt-0.5">Clear first move</div>
-        </div>
-      </div>
+      <PageHeader
+        title={formatDisplayDate(data.logicalDate)}
+        badge={data.inRolloverWindow ? (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[8px] border border-[var(--bt-border)] bg-[var(--bt-surface-2)] text-[12px] text-[var(--bt-text-muted)]">
+            <Moon className="w-3 h-3" />
+            Before {data.settings.dayRolloverHour}:00
+          </span>
+        ) : undefined}
+        stats={[
+          { value: `${momentumPct}%`, label: 'today' },
+          { value: `${data.summary.focusMinutes}m`, label: 'focus', onClick: onGoToFocus },
+          { value: `${data.summary.completedCommitments}/${data.summary.scheduledCount}`, label: 'commitments' },
+          {
+            value: data.summary.wordsLogged,
+            label: 'words',
+            onClick: () => {
+              setNoteMode('write');
+              noteTextareaRef.current?.focus();
+            },
+          },
+        ]}
+        primaryAction={(
+          <button
+            onClick={async () => {
+              const firstTrack = data.tracks[0];
+              if (!firstTrack) return;
+              await startFocus({ trackId: firstTrack.id, autoStart: false });
+              onGoToFocus();
+            }}
+            className="bt-btn bt-btn-primary px-3.5 py-2 text-[14px]"
+          >
+            <Play className="w-4 h-4 fill-current" />
+            Start Focus
+          </button>
+        )}
+      />
 
       {/* Main Split Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        {/* Left: Launchpad + Filter + Commitments */}
+        {/* Left: Top 3 + Slim Commitments */}
         <div className="xl:col-span-7 space-y-5">
-          {/* Today's Top 3 Launchpad */}
+          {/* Top 3 */}
           <section className="bt-card p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 font-semibold text-sm">
-                <Sparkles className="w-4 h-4 text-[var(--bt-accent)]" />
-                <span>Top 3 Launchpad</span>
-              </div>
-              <span className="text-xs text-[var(--bt-text-faint)]">Click ▶ to launch Pomodoro</span>
+              <h2 className="text-[18px] font-semibold">Top 3</h2>
+              <span className="text-[12px] font-mono text-[var(--bt-text-muted)] tabular-nums">
+                {data.todayIntentions.filter((i) => i.completed).length}/{data.todayIntentions.length || 3}
+              </span>
             </div>
 
             {data.todayIntentions.length > 0 ? (
@@ -526,9 +412,9 @@ export function TodayPage({
                   return (
                     <div
                       key={item.id}
-                      className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl bg-[var(--bt-surface-2)] border border-[var(--bt-border)] transition-all hover:border-[var(--bt-border-strong)] ${poppingId === item.id ? 'bt-pop' : ''}`}
+                      className={`flex items-center justify-between gap-3 px-3 py-2 rounded-[8px] bg-[var(--bt-bg)] border border-[var(--bt-border)] ${poppingId === item.id ? 'bt-pop' : ''}`}
                     >
-                      <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <button
                           onClick={async () => {
                             primeAudio();
@@ -543,26 +429,29 @@ export function TodayPage({
                             }
                             onRefresh();
                           }}
-                          className="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 cursor-pointer transition-all hover:scale-110"
+                          className="w-4 h-4 rounded-[4px] border flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                           style={{
-                            borderColor: item.completed ? 'var(--bt-success)' : 'var(--bt-border-strong)',
-                            backgroundColor: item.completed ? 'var(--bt-success)' : 'var(--bt-surface)',
+                            borderColor: item.completed ? 'var(--bt-accent)' : 'var(--bt-border-strong)',
+                            backgroundColor: item.completed ? 'var(--bt-accent)' : 'var(--bt-surface)',
+                            color: item.completed ? 'var(--bt-on-accent)' : 'transparent',
                           }}
+                          aria-label={item.completed ? 'Mark incomplete' : 'Mark complete'}
                         >
-                          {item.completed && <Check className="w-3.5 h-3.5 text-white stroke-[3]" />}
+                          {item.completed && <Check className="w-3 h-3 stroke-[3]" />}
                         </button>
-                        <div className="min-w-0">
-                          <div className={`text-sm font-medium truncate ${item.completed ? 'line-through text-[var(--bt-text-faint)]' : ''}`}>
+                        <div className="min-w-0 flex items-center gap-2">
+                          <span className={`text-[14px] font-medium truncate ${item.completed ? 'line-through text-[var(--bt-text-muted)]' : ''}`}>
                             {item.title}
-                          </div>
+                          </span>
                           {track && (
-                            <span className="text-[11px] font-medium" style={{ color: track.color }}>
+                            <span className="hidden sm:inline-flex items-center gap-1 text-[12px] text-[var(--bt-text-muted)] shrink-0">
+                              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: track.color }} />
                               {track.name}
                             </span>
                           )}
                         </div>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1 shrink-0">
                         <button
                           onClick={async () => {
                             await startFocus({
@@ -574,15 +463,14 @@ export function TodayPage({
                             });
                             onGoToFocus();
                           }}
-                          className="bt-btn bt-btn-ghost px-2.5 py-1 text-xs"
-                          title="Focus on this intention"
+                          className="bt-btn bt-btn-ghost p-1.5"
+                          title="Start Pomodoro for this task"
                         >
                           <Play className="w-3 h-3 fill-current" />
-                          Focus
                         </button>
                         <button
                           onClick={() => void handleRemoveTodayIntention(item.id)}
-                          className="text-sm text-[var(--bt-text-faint)] hover:text-[var(--bt-danger)] px-1.5 py-0.5 cursor-pointer"
+                          className="text-[14px] text-[var(--bt-text-muted)] hover:text-[var(--bt-danger)] px-1.5 py-0.5 cursor-pointer"
                           title="Remove"
                         >
                           ×
@@ -593,8 +481,8 @@ export function TodayPage({
                 })}
               </div>
             ) : (
-              <p className="text-xs text-[var(--bt-text-faint)]">
-                Pick 1–3 concrete intentions below so you never stall wondering where to start.
+              <p className="text-[12px] text-[var(--bt-text-muted)]">
+                Add up to three priorities for today.
               </p>
             )}
 
@@ -607,12 +495,12 @@ export function TodayPage({
                     if (e.key === 'Enter') void handleAddTodayIntention();
                   }}
                   placeholder="Add an intention for today..."
-                  className="bt-input flex-1 px-3 py-2 text-sm"
+                  className="bt-input flex-1 px-3 py-1.5 text-[14px]"
                 />
                 <select
                   value={todayIntentionTrack}
                   onChange={(e) => setTodayIntentionTrack(e.target.value)}
-                  className="bt-input px-2.5 py-2 text-xs"
+                  className="bt-input px-2.5 py-1.5 text-[12px]"
                 >
                   {data.tracks.map((t) => (
                     <option key={t.id} value={t.id}>{t.name}</option>
@@ -620,7 +508,7 @@ export function TodayPage({
                 </select>
                 <button
                   onClick={() => void handleAddTodayIntention()}
-                  className="bt-btn bt-btn-ghost px-3 py-2 text-xs"
+                  className="bt-btn bt-btn-ghost px-3 py-1.5 text-[12px]"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add
                 </button>
@@ -628,15 +516,15 @@ export function TodayPage({
             )}
           </section>
 
-          {/* Interactive Track Filter Chips */}
+          {/* Track Filter Chips */}
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               onClick={() => setTrackFilter('all')}
-              className="px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer"
+              className="px-2.5 py-1 rounded-[8px] text-[12px] font-medium border transition-colors cursor-pointer"
               style={{
-                borderColor: trackFilter === 'all' ? 'var(--bt-accent)' : 'var(--bt-border)',
-                backgroundColor: trackFilter === 'all' ? 'var(--bt-accent-soft)' : 'var(--bt-surface)',
-                color: trackFilter === 'all' ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
+                borderColor: trackFilter === 'all' ? 'var(--bt-border-strong)' : 'var(--bt-border)',
+                backgroundColor: trackFilter === 'all' ? 'var(--bt-surface-2)' : 'var(--bt-surface)',
+                color: trackFilter === 'all' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
               }}
             >
               All ({data.commitments.length})
@@ -648,38 +536,31 @@ export function TodayPage({
                 <button
                   key={track.id}
                   onClick={() => setTrackFilter(active ? 'all' : track.id)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] text-[12px] font-medium border transition-colors cursor-pointer"
                   style={{
-                    borderColor: active ? track.color : 'var(--bt-border)',
-                    backgroundColor: active ? `${track.color}1e` : 'var(--bt-surface)',
-                    color: active ? track.color : 'var(--bt-text-muted)',
+                    borderColor: active ? 'var(--bt-border-strong)' : 'var(--bt-border)',
+                    backgroundColor: active ? 'var(--bt-surface-2)' : 'var(--bt-surface)',
+                    color: active ? 'var(--bt-text)' : 'var(--bt-text-muted)',
                   }}
                 >
-                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: track.color }} />
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: track.color }} />
                   {track.name} ({count})
                 </button>
               );
             })}
           </div>
 
-          {/* Commitments grouped by Track */}
-          <section className="space-y-3.5">
+          {/* Slim Commitments Grouped by Track */}
+          <section className="space-y-3">
             {commitmentsByTrack.map(({ track, rows }) => (
-              <div
-                key={track.id}
-                className="bt-card overflow-hidden relative"
-                style={{ borderLeft: `4px solid ${track.color}` }}
-              >
-                <div
-                  className="flex items-center justify-between px-4 py-2.5 border-b border-[var(--bt-border)]"
-                  style={{ background: `linear-gradient(90deg, ${track.color}14, transparent)` }}
-                >
-                  <div className="flex items-center gap-2 text-sm font-semibold">
-                    <TrackIcon name={track.icon} className="w-4 h-4" style={{ color: track.color }} />
+              <div key={track.id} className="bt-card overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-2.5 border-b border-[var(--bt-border)]">
+                  <div className="flex items-center gap-2 text-[14px] font-semibold">
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: track.color }} />
                     <span>{track.name}</span>
                   </div>
-                  <span className="text-[11px] text-[var(--bt-text-faint)] font-mono">
-                    Weekly goal: {Math.round(track.weeklyTargetMinutes / 60)}h
+                  <span className="text-[12px] text-[var(--bt-text-muted)] font-mono">
+                    {Math.round(track.weeklyTargetMinutes / 60)}h / wk
                   </span>
                 </div>
 
@@ -688,104 +569,86 @@ export function TodayPage({
                     const ci = row.checkIn;
                     const value = ci?.metricValue ?? 0;
                     const pct = Math.min(100, Math.round((value / row.commitment.targetValue) * 100));
-                    const floorPct = row.commitment.floorValue
-                      ? Math.min(100, Math.round((row.commitment.floorValue / row.commitment.targetValue) * 100))
-                      : null;
-                    const hitTarget = value >= row.commitment.targetValue || ci?.status === 'done';
-                    const hitFloor = row.commitment.floorValue !== null && value >= row.commitment.floorValue && !hitTarget;
+                    const isDone = ci?.status === 'done';
+                    const isPartial = ci?.status === 'partial';
+                    const isSkipped = ci?.status === 'skipped';
+                    const isRest = ci?.status === 'rest';
                     const bumps = getQuickBumps(row.commitment.metricUnit);
-                    const showFriction = expandedFriction === row.commitment.id
-                      || ci?.status === 'skipped'
-                      || ci?.status === 'partial';
+                    const firstBump = bumps[0];
+                    const unitShort = getUnitShort(row.commitment.metricUnit);
+                    const isExpanded = expandedRowId === row.commitment.id;
+                    const showFriction = isSkipped || isPartial;
 
                     return (
-                      <div key={row.commitment.id} className={`p-4 space-y-2.5 ${poppingId === row.commitment.id ? 'bt-pop' : ''}`}>
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-semibold text-sm">{row.commitment.title}</span>
-                              {hitTarget && (
-                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[var(--bt-success-soft)] text-[var(--bt-success)]">
-                                  Target ✓
+                      <div key={row.commitment.id} className={`px-4 py-2.5 space-y-2 ${poppingId === row.commitment.id ? 'bt-pop' : ''}`}>
+                        {/* Slim Primary Row */}
+                        <div className="flex items-center justify-between gap-2.5">
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            <button
+                              onClick={() => {
+                                if (isDone) {
+                                  setExpandedRowId(isExpanded ? null : row.commitment.id);
+                                } else {
+                                  void handleCheckIn(row, 'done');
+                                }
+                              }}
+                              className="w-4 h-4 rounded-[4px] border flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                              style={{
+                                borderColor: isDone
+                                  ? 'var(--bt-accent)'
+                                  : isPartial
+                                    ? 'var(--bt-warn)'
+                                    : isSkipped
+                                      ? 'var(--bt-danger)'
+                                      : 'var(--bt-border-strong)',
+                                backgroundColor: isDone ? 'var(--bt-accent)' : 'transparent',
+                                color: isDone ? 'var(--bt-on-accent)' : 'transparent',
+                              }}
+                              title={isDone ? 'Completed — click for options' : 'Mark done'}
+                            >
+                              {isDone && <Check className="w-3 h-3 stroke-[3]" />}
+                            </button>
+
+                            <span className={`text-[14px] font-medium truncate ${isDone ? 'line-through text-[var(--bt-text-muted)]' : ''}`}>
+                              {row.commitment.title}
+                            </span>
+
+                            {row.commitment.metricUnit !== 'boolean' && (
+                              <div className="hidden sm:flex items-center gap-2 shrink-0 ml-1">
+                                <div className="w-16 h-1 rounded-full bg-[var(--bt-surface-2)] overflow-hidden">
+                                  <div
+                                    className="h-full rounded-full transition-all duration-300"
+                                    style={{
+                                      width: `${pct}%`,
+                                      backgroundColor: isPartial ? 'var(--bt-warn)' : 'var(--bt-accent)',
+                                    }}
+                                  />
+                                </div>
+                                <span className="text-[12px] font-mono tabular-nums text-[var(--bt-text-muted)]">
+                                  {value}/{row.commitment.targetValue}{unitShort}
                                 </span>
-                              )}
-                              {hitFloor && (
-                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[var(--bt-warn-soft)] text-[var(--bt-warn)]">
-                                  Floor ✓
-                                </span>
-                              )}
-                              {!row.scheduledToday && (
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--bt-surface-2)] text-[var(--bt-text-faint)]">
-                                  Optional
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--bt-text-muted)] mt-0.5">
-                              <span>{formatScheduleLabel(row)}</span>
-                              <span>
-                                Target: {row.commitment.targetValue} {row.commitment.metricUnit}
-                                {row.commitment.floorValue ? ` · Floor: ${row.commitment.floorValue}` : ''}
-                              </span>
-                              {row.weeklyQuota ? (
-                                <span className="font-mono text-[11px] font-semibold" style={{ color: row.weeklyQuota.met ? 'var(--bt-success)' : track.color }}>
-                                  {row.weeklyQuota.completed + row.weeklyQuota.partial}/{row.weeklyQuota.quota} wk
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-0.5 font-mono text-[11px] font-semibold text-[var(--bt-warn)]">
-                                  <Flame className="w-3 h-3" /> {row.streak.currentStreak}d
-                                </span>
-                              )}
-                            </div>
+                              </div>
+                            )}
+
+                            <span className="hidden md:inline text-[12px] font-mono text-[var(--bt-text-muted)] shrink-0">
+                              {isRest
+                                ? 'Rest'
+                                : row.weeklyQuota
+                                  ? `${row.weeklyQuota.completed + row.weeklyQuota.partial}/${row.weeklyQuota.quota} wk`
+                                  : `${row.streak.currentStreak}d`}
+                            </span>
                           </div>
 
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <button
-                              onClick={() => void handleCheckIn(row, 'done')}
-                              className="bt-btn px-2.5 py-1 text-xs border"
-                              style={{
-                                borderColor: ci?.status === 'done' ? 'var(--bt-success)' : 'var(--bt-border)',
-                                backgroundColor: ci?.status === 'done' ? 'var(--bt-success-soft)' : 'transparent',
-                                color: ci?.status === 'done' ? 'var(--bt-success)' : 'var(--bt-text)',
-                              }}
-                            >
-                              Done
-                            </button>
-                            <button
-                              onClick={() => void handleCheckIn(row, 'partial')}
-                              className="bt-btn px-2.5 py-1 text-xs border"
-                              style={{
-                                borderColor: ci?.status === 'partial' ? 'var(--bt-warn)' : 'var(--bt-border)',
-                                backgroundColor: ci?.status === 'partial' ? 'var(--bt-warn-soft)' : 'transparent',
-                                color: ci?.status === 'partial' ? 'var(--bt-warn)' : 'var(--bt-text)',
-                              }}
-                              title="Minimum Viable Day (Floor)"
-                            >
-                              Partial
-                            </button>
-                            <button
-                              onClick={() => void handleCheckIn(row, 'skipped')}
-                              className="bt-btn px-2 py-1 text-xs border"
-                              style={{
-                                borderColor: ci?.status === 'skipped' ? 'var(--bt-danger)' : 'var(--bt-border)',
-                                backgroundColor: ci?.status === 'skipped' ? 'var(--bt-danger-soft)' : 'transparent',
-                                color: ci?.status === 'skipped' ? 'var(--bt-danger)' : 'var(--bt-text-muted)',
-                              }}
-                              title="Skip"
-                            >
-                              <SkipForward className="w-3 h-3" />
-                            </button>
-                            <button
-                              onClick={() => void handleCheckIn(row, 'rest')}
-                              className="bt-btn px-2 py-1 text-xs border"
-                              style={{
-                                borderColor: ci?.status === 'rest' ? 'var(--bt-accent)' : 'var(--bt-border)',
-                                backgroundColor: ci?.status === 'rest' ? 'var(--bt-accent-soft)' : 'transparent',
-                                color: ci?.status === 'rest' ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
-                              }}
-                              title="Rest day (keeps streak neutral)"
-                            >
-                              <Moon className="w-3 h-3" />
-                            </button>
+                          <div className="flex items-center gap-1 shrink-0">
+                            {firstBump !== undefined && (
+                              <button
+                                onClick={() => void handleQuickBump(row, firstBump)}
+                                className="bt-chip px-2 py-1 text-[12px] font-mono tabular-nums"
+                                title={`Log +${firstBump}${unitShort}`}
+                              >
+                                +{firstBump}{unitShort}
+                              </button>
+                            )}
                             <button
                               onClick={async () => {
                                 await startFocus({
@@ -798,83 +661,124 @@ export function TodayPage({
                                 });
                                 onGoToFocus();
                               }}
-                              className="bt-btn bt-btn-ghost px-2 py-1 text-xs"
+                              className="bt-btn bt-btn-ghost p-1.5"
                               title="Start Pomodoro for this commitment"
                             >
                               <Play className="w-3 h-3 fill-current" />
                             </button>
+                            <button
+                              onClick={() => setExpandedRowId(isExpanded ? null : row.commitment.id)}
+                              className="bt-btn bt-btn-ghost p-1.5"
+                              style={{
+                                borderColor: isExpanded ? 'var(--bt-border-strong)' : undefined,
+                                backgroundColor: isExpanded ? 'var(--bt-surface-2)' : undefined,
+                              }}
+                              title="Details & status options"
+                              aria-label="Details and status options"
+                            >
+                              <MoreHorizontal className="w-3.5 h-3.5" />
+                            </button>
                           </div>
                         </div>
 
-                        {/* Progress bar + Floor marker + 1-click Quick-Bump Chips */}
-                        {row.commitment.metricUnit !== 'boolean' && (
-                          <div className="space-y-2">
-                            <div className="flex items-center gap-3">
-                              <div className="relative flex-1 h-2.5 rounded-full bg-[var(--bt-surface-2)] overflow-hidden">
-                                <div
-                                  className="h-full rounded-full transition-all duration-300"
-                                  style={{
-                                    width: `${pct}%`,
-                                    backgroundColor: ci?.status === 'done'
-                                      ? 'var(--bt-success)'
-                                      : ci?.status === 'partial'
-                                        ? 'var(--bt-warn)'
-                                        : track.color,
-                                  }}
-                                />
-                                {floorPct !== null && (
-                                  <div
-                                    className="absolute top-0 bottom-0 w-0.5 bg-[var(--bt-text)]/50"
-                                    style={{ left: `${floorPct}%` }}
-                                    title={`Minimum Floor: ${row.commitment.floorValue}`}
-                                  />
-                                )}
-                              </div>
-                              <div className="flex items-center gap-1 shrink-0">
-                                <input
-                                  type="number"
-                                  min={0}
-                                  value={metricDrafts[row.commitment.id] ?? ''}
-                                  onChange={(e) =>
-                                    setMetricDrafts((prev) => ({ ...prev, [row.commitment.id]: e.target.value }))
-                                  }
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter') void handleMetricSave(row);
-                                  }}
-                                  placeholder={String(row.commitment.targetValue)}
-                                  className="bt-input w-16 px-2 py-0.5 text-xs font-mono tabular-nums text-right"
-                                />
-                                <button
-                                  onClick={() => void handleMetricSave(row)}
-                                  className="text-[11px] text-[var(--bt-text-muted)] hover:text-[var(--bt-text)] px-1 cursor-pointer"
-                                  title="Log metric"
-                                >
-                                  {row.commitment.metricUnit}
-                                </button>
-                              </div>
+                        {/* Inline Expandable Details Drawer */}
+                        {isExpanded && (
+                          <div className="pl-6 pt-1 pb-1 space-y-2 border-t border-[var(--bt-border)]/60">
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--bt-text-muted)]">
+                              <span>
+                                {formatScheduleLabel(row)} · Target {row.commitment.targetValue} {row.commitment.metricUnit}
+                                {row.commitment.floorValue ? ` · Floor ${row.commitment.floorValue}` : ''}
+                                {!row.scheduledToday ? ' · Optional today' : ''}
+                              </span>
                             </div>
 
-                            {bumps.length > 0 && (
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-[10px] uppercase tracking-wider text-[var(--bt-text-faint)] mr-0.5">Quick log</span>
-                                {bumps.map((delta) => (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <button
+                                onClick={() => void handleCheckIn(row, 'done')}
+                                className="bt-btn px-2.5 py-1 text-[12px] border"
+                                style={{
+                                  borderColor: isDone ? 'var(--bt-accent)' : 'var(--bt-border)',
+                                  backgroundColor: isDone ? 'var(--bt-accent-soft)' : 'transparent',
+                                  color: isDone ? 'var(--bt-accent)' : 'var(--bt-text)',
+                                }}
+                              >
+                                Done
+                              </button>
+                              <button
+                                onClick={() => void handleCheckIn(row, 'partial')}
+                                className="bt-btn px-2.5 py-1 text-[12px] border"
+                                style={{
+                                  borderColor: isPartial ? 'var(--bt-warn)' : 'var(--bt-border)',
+                                  backgroundColor: isPartial ? 'var(--bt-warn-soft)' : 'transparent',
+                                  color: isPartial ? 'var(--bt-warn)' : 'var(--bt-text)',
+                                }}
+                              >
+                                Partial
+                              </button>
+                              <button
+                                onClick={() => void handleCheckIn(row, 'skipped')}
+                                className="bt-btn px-2.5 py-1 text-[12px] border"
+                                style={{
+                                  borderColor: isSkipped ? 'var(--bt-danger)' : 'var(--bt-border)',
+                                  backgroundColor: isSkipped ? 'var(--bt-danger-soft)' : 'transparent',
+                                  color: isSkipped ? 'var(--bt-danger)' : 'var(--bt-text-muted)',
+                                }}
+                              >
+                                <SkipForward className="w-3 h-3" /> Skip
+                              </button>
+                              <button
+                                onClick={() => void handleCheckIn(row, 'rest')}
+                                className="bt-btn px-2.5 py-1 text-[12px] border"
+                                style={{
+                                  borderColor: isRest ? 'var(--bt-border-strong)' : 'var(--bt-border)',
+                                  backgroundColor: isRest ? 'var(--bt-surface-2)' : 'transparent',
+                                  color: isRest ? 'var(--bt-text)' : 'var(--bt-text-muted)',
+                                }}
+                              >
+                                <Moon className="w-3 h-3" /> Rest
+                              </button>
+
+                              {bumps.slice(1).map((delta) => (
+                                <button
+                                  key={delta}
+                                  onClick={() => void handleQuickBump(row, delta)}
+                                  className="bt-chip px-2 py-1 text-[12px] font-mono tabular-nums"
+                                >
+                                  +{delta}{unitShort}
+                                </button>
+                              ))}
+
+                              {row.commitment.metricUnit !== 'boolean' && (
+                                <div className="flex items-center gap-1 ml-auto">
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    value={metricDrafts[row.commitment.id] ?? ''}
+                                    onChange={(e) =>
+                                      setMetricDrafts((prev) => ({ ...prev, [row.commitment.id]: e.target.value }))
+                                    }
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') void handleMetricSave(row);
+                                    }}
+                                    placeholder={String(row.commitment.targetValue)}
+                                    className="bt-input w-16 px-2 py-1 text-[12px] font-mono tabular-nums text-right"
+                                  />
                                   <button
-                                    key={delta}
-                                    onClick={() => void handleQuickBump(row, delta)}
-                                    className="bt-chip px-2 py-0.5 text-[11px] font-mono tabular-nums"
+                                    onClick={() => void handleMetricSave(row)}
+                                    className="bt-btn bt-btn-ghost px-2 py-1 text-[12px]"
                                   >
-                                    +{delta}{row.commitment.metricUnit === 'minutes' ? 'm' : row.commitment.metricUnit === 'words' ? 'w' : ''}
+                                    Log
                                   </button>
-                                ))}
-                              </div>
-                            )}
+                                </div>
+                              )}
+                            </div>
                           </div>
                         )}
 
-                        {/* Friction tag pills when Skipped or Partial */}
+                        {/* Auto-show friction tags when Skipped or Partial */}
                         {showFriction && (
-                          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                            <span className="text-[11px] text-[var(--bt-text-faint)] mr-1">Why?</span>
+                          <div className="pl-6 flex flex-wrap items-center gap-1.5">
+                            <span className="text-[12px] text-[var(--bt-text-muted)] mr-0.5">Why?</span>
                             {FRICTION_KEYS.map((tag) => {
                               const active = ci?.frictionTag === tag;
                               return (
@@ -885,7 +789,7 @@ export function TodayPage({
                                       frictionTag: active ? null : tag,
                                     })
                                   }
-                                  className="text-[11px] px-2 py-0.5 rounded-full border cursor-pointer transition-all"
+                                  className="text-[12px] px-2 py-0.5 rounded-[8px] border cursor-pointer transition-colors"
                                   style={{
                                     borderColor: active ? 'var(--bt-warn)' : 'var(--bt-border)',
                                     backgroundColor: active ? 'var(--bt-warn-soft)' : 'transparent',
@@ -907,42 +811,34 @@ export function TodayPage({
           </section>
         </div>
 
-        {/* Right: Daily Note (Write/Preview + Auto-save) + Plan Tomorrow */}
+        {/* Right: Daily Note + Plan Tomorrow */}
         <div className="xl:col-span-5 space-y-5">
           <section className="bt-card p-4 space-y-3">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold">Daily Note</h2>
-                <p className="text-xs text-[var(--bt-text-faint)]">
-                  Focus logs & parked thoughts auto-append here.
-                </p>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="text-[11px] font-mono tabular-nums text-[var(--bt-text-faint)]">
-                  {noteSaveState === 'saving' ? 'Saving...' : noteSaveState === 'dirty' ? 'Edited' : 'Saved ✓'} · {dailyWordCount}w
-                </span>
-              </div>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[18px] font-semibold">Daily Note</h2>
+              <span className="text-[12px] font-mono tabular-nums text-[var(--bt-text-muted)]">
+                {noteSaveState === 'saving' ? 'Saving...' : noteSaveState === 'dirty' ? 'Edited' : 'Saved'} · {dailyWordCount}w
+              </span>
             </div>
 
-            {/* Mode switcher + Mini Markdown toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex p-0.5 rounded-lg bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
+              <div className="inline-flex p-0.5 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
                 <button
                   onClick={() => setNoteMode('write')}
-                  className="bt-btn px-2.5 py-1 text-xs rounded-md"
+                  className="bt-btn px-2.5 py-1 text-[12px] rounded-[8px]"
                   style={{
                     backgroundColor: noteMode === 'write' ? 'var(--bt-surface)' : 'transparent',
-                    color: noteMode === 'write' ? 'var(--bt-text)' : 'var(--bt-text-faint)',
+                    color: noteMode === 'write' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
                   }}
                 >
                   <PenLine className="w-3 h-3" /> Write
                 </button>
                 <button
                   onClick={() => setNoteMode('preview')}
-                  className="bt-btn px-2.5 py-1 text-xs rounded-md"
+                  className="bt-btn px-2.5 py-1 text-[12px] rounded-[8px]"
                   style={{
                     backgroundColor: noteMode === 'preview' ? 'var(--bt-surface)' : 'transparent',
-                    color: noteMode === 'preview' ? 'var(--bt-text)' : 'var(--bt-text-faint)',
+                    color: noteMode === 'preview' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
                   }}
                 >
                   <Eye className="w-3 h-3" /> Preview
@@ -950,16 +846,16 @@ export function TodayPage({
               </div>
 
               <div className="flex items-center gap-1">
-                <button onClick={() => handleInsertNoteSnippet('## ')} className="bt-chip px-2 py-1 text-[11px]" title="Insert heading">
+                <button onClick={() => handleInsertNoteSnippet('## ')} className="bt-chip px-2 py-1 text-[12px]" title="Insert heading">
                   <Heading2 className="w-3 h-3" />
                 </button>
-                <button onClick={() => handleInsertNoteSnippet('- [ ] ')} className="bt-chip px-2 py-1 text-[11px]" title="Insert checklist">
+                <button onClick={() => handleInsertNoteSnippet('- [ ] ')} className="bt-chip px-2 py-1 text-[12px]" title="Insert checklist">
                   <CheckSquare className="w-3 h-3" />
                 </button>
-                <button onClick={() => handleInsertNoteSnippet('```\n\n```\n')} className="bt-chip px-2 py-1 text-[11px]" title="Insert code block">
+                <button onClick={() => handleInsertNoteSnippet('```\n\n```\n')} className="bt-chip px-2 py-1 text-[12px]" title="Insert code block">
                   <Code2 className="w-3 h-3" />
                 </button>
-                <button onClick={() => handleInsertNoteSnippet('[[Note Title]]')} className="bt-chip px-2 py-1 text-[11px]" title="Insert wikilink">
+                <button onClick={() => handleInsertNoteSnippet('[[Note Title]]')} className="bt-chip px-2 py-1 text-[12px]" title="Insert wikilink">
                   <Link2 className="w-3 h-3" />
                 </button>
               </div>
@@ -975,12 +871,12 @@ export function TodayPage({
                 }}
                 logicalDate={data.logicalDate}
                 rows={13}
-                className="p-3 text-xs"
+                className="p-3 text-[12px]"
                 onSaveShortcut={() => void handleSaveDailyNote()}
-                placeholder="Write study notes, essay fragments, / for blocks (callout, todo, code), or [[wikilinks]]..."
+                placeholder="Write notes, / for blocks, or [[wikilinks]]..."
               />
             ) : (
-              <div className="min-h-[240px] max-h-[420px] overflow-y-auto p-3.5 rounded-xl border border-[var(--bt-border)] bg-[var(--bt-bg)]">
+              <div className="min-h-[240px] max-h-[420px] overflow-y-auto p-3.5 rounded-[12px] border border-[var(--bt-border)] bg-[var(--bt-bg)]">
                 <MarkdownPreview
                   content={noteDraft}
                   compact
@@ -992,15 +888,15 @@ export function TodayPage({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 onClick={() => void handleCreditDailyNoteWords()}
-                className="bt-btn bt-btn-ghost px-3 py-1.5 text-xs"
+                className="bt-btn bt-btn-ghost px-3 py-1.5 text-[12px]"
               >
-                <PenLine className="w-3.5 h-3.5 text-[var(--bt-warn)]" />
-                Sync {dailyWordCount}w to Writing
+                <PenLine className="w-3.5 h-3.5" />
+                Sync {dailyWordCount}w
               </button>
               <button
                 onClick={() => void handleSaveDailyNote()}
                 disabled={!noteDirty || noteSaveState === 'saving'}
-                className="bt-btn bt-btn-primary px-3 py-1.5 text-xs"
+                className="bt-btn bt-btn-ghost px-3 py-1.5 text-[12px]"
               >
                 <Save className="w-3.5 h-3.5" />
                 {noteSaveState === 'saving' ? 'Saving...' : noteDirty ? 'Save Now' : 'Saved'}
@@ -1009,17 +905,15 @@ export function TodayPage({
           </section>
 
           <section className="bt-card p-4 space-y-3">
-            <div>
-              <h2 className="text-sm font-semibold">60-Second Plan Tomorrow ({data.tomorrowDate})</h2>
-              <p className="text-xs text-[var(--bt-text-faint)]">
-                Set tomorrow's Top 3 tonight so morning starts with zero friction.
-              </p>
+            <div className="flex items-center justify-between">
+              <h2 className="text-[18px] font-semibold">Plan Tomorrow</h2>
+              <span className="text-[12px] font-mono text-[var(--bt-text-muted)]">{data.tomorrowDate}</span>
             </div>
 
             <div className="space-y-2">
               {tomorrowDraft.map((item, idx) => (
                 <div key={idx} className="flex gap-2">
-                  <span className="w-5 text-xs font-mono text-[var(--bt-text-faint)] flex items-center justify-center">
+                  <span className="w-4 text-[12px] font-mono text-[var(--bt-text-muted)] flex items-center justify-center">
                     {idx + 1}.
                   </span>
                   <input
@@ -1029,8 +923,8 @@ export function TodayPage({
                         prev.map((row, i) => (i === idx ? { ...row, title: e.target.value } : row)),
                       )
                     }
-                    placeholder={`Tomorrow intention #${idx + 1}`}
-                    className="bt-input flex-1 px-2.5 py-1.5 text-xs"
+                    placeholder={`Intention #${idx + 1}`}
+                    className="bt-input flex-1 px-2.5 py-1.5 text-[12px]"
                   />
                   <select
                     value={item.trackId}
@@ -1039,7 +933,7 @@ export function TodayPage({
                         prev.map((row, i) => (i === idx ? { ...row, trackId: e.target.value } : row)),
                       )
                     }
-                    className="bt-input px-2 py-1.5 text-xs w-28"
+                    className="bt-input px-2 py-1.5 text-[12px] w-28"
                   >
                     <option value="">Track</option>
                     {data.tracks.map((t) => (
@@ -1054,7 +948,7 @@ export function TodayPage({
               <button
                 onClick={() => void handleSaveTomorrow()}
                 disabled={savingTomorrow}
-                className="bt-btn bt-btn-ghost px-3 py-1.5 text-xs"
+                className="bt-btn bt-btn-ghost px-3 py-1.5 text-[12px]"
               >
                 <Save className="w-3.5 h-3.5" />
                 {savingTomorrow ? 'Saving...' : 'Save Tomorrow Plan'}

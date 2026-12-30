@@ -220,7 +220,7 @@ function mapSettings(raw: RawSettingsRow): Settings {
     dayRolloverHour: row.day_rollover_hour,
     theme: row.theme,
     displayName: row.display_name ?? '',
-    accentColor: row.accent_color ?? 'indigo',
+    accentColor: row.accent_color ?? 'emerald',
     uiDensity: row.ui_density ?? 'comfortable',
     defaultPomodoroPreset: row.default_pomodoro_preset,
     customFocusMinutes: row.custom_focus_minutes,

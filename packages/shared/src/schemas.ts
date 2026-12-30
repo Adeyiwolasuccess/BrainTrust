@@ -9,8 +9,8 @@ export const AccentColorSchema = z.enum(['indigo', 'emerald', 'amber', 'rose', '
 export type AccentColor = z.infer<typeof AccentColorSchema>;
 
 export const ACCENT_PALETTES: Record<AccentColor, { label: string; swatch: string }> = {
-  indigo: { label: 'Indigo', swatch: '#6366f1' },
   emerald: { label: 'Emerald', swatch: '#10b981' },
+  indigo: { label: 'Indigo', swatch: '#6366f1' },
   amber: { label: 'Amber', swatch: '#f59e0b' },
   rose: { label: 'Rose', swatch: '#f43f5e' },
   sky: { label: 'Sky', swatch: '#0ea5e9' },

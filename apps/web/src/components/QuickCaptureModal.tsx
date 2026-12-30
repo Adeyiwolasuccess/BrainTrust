@@ -74,12 +74,12 @@ export function QuickCaptureModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-black/60 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-black/60"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-xl bt-card shadow-2xl overflow-hidden">
+      <div className="w-full max-w-xl bt-card overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--bt-border)]">
           <div className="flex items-center gap-2 text-sm font-medium">
             <Sparkles className="w-4 h-4 text-[var(--bt-accent)]" />
@@ -125,12 +125,12 @@ export function QuickCaptureModal({
                 ))}
               </select>
 
-              <label className="flex items-center gap-1.5 text-xs text-[var(--bt-text-muted)] cursor-pointer select-none">
+              <label className="flex items-center gap-1.5 text-[12px] text-[var(--bt-text-muted)] cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={creditWriting}
                   onChange={(e) => setCreditWriting(e.target.checked)}
-                  className="accent-[var(--bt-warn)]"
+                  className="accent-[var(--bt-accent)]"
                 />
                 <span>Credit {wordCount}w to Writing</span>
               </label>

@@ -104,11 +104,8 @@ export function OnboardingModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
-      <div
-        className="bt-card w-full max-w-2xl overflow-hidden bt-page-in flex flex-col max-h-[90vh]"
-        style={{ boxShadow: 'var(--bt-shadow-pop)' }}
-      >
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+      <div className="bt-card w-full max-w-2xl overflow-hidden bt-page-in flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="px-6 py-4 border-b border-[var(--bt-border)] flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -174,33 +171,33 @@ export function OnboardingModal({
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => { setTheme('light'); onPreviewTheme('light'); }}
-                  className="p-4 rounded-xl border text-left transition-all cursor-pointer"
+                  className="p-4 rounded-[12px] border text-left transition-colors cursor-pointer"
                   style={{
                     borderColor: theme === 'light' ? 'var(--bt-accent)' : 'var(--bt-border)',
                     backgroundColor: theme === 'light' ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
                   }}
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <Sun className="w-4 h-4 text-amber-500" />
+                    <Sun className="w-4 h-4 text-[var(--bt-text-muted)]" />
                     {theme === 'light' && <Check className="w-4 h-4 text-[var(--bt-accent)]" />}
                   </div>
-                  <div className="text-sm font-semibold">Paper White</div>
-                  <div className="text-[11px] text-[var(--bt-text-faint)] mt-0.5">Warm editorial daylight</div>
+                  <div className="text-[14px] font-semibold">Light</div>
+                  <div className="text-[12px] text-[var(--bt-text-muted)] mt-0.5">Bright warm surface</div>
                 </button>
                 <button
                   onClick={() => { setTheme('dark'); onPreviewTheme('dark'); }}
-                  className="p-4 rounded-xl border text-left transition-all cursor-pointer"
+                  className="p-4 rounded-[12px] border text-left transition-colors cursor-pointer"
                   style={{
                     borderColor: theme === 'dark' ? 'var(--bt-accent)' : 'var(--bt-border)',
                     backgroundColor: theme === 'dark' ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
                   }}
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <Moon className="w-4 h-4 text-indigo-400" />
+                    <Moon className="w-4 h-4 text-[var(--bt-text-muted)]" />
                     {theme === 'dark' && <Check className="w-4 h-4 text-[var(--bt-accent)]" />}
                   </div>
-                  <div className="text-sm font-semibold">Obsidian Dark</div>
-                  <div className="text-[11px] text-[var(--bt-text-faint)] mt-0.5">Calm low-glare studio</div>
+                  <div className="text-[14px] font-semibold">Dark</div>
+                  <div className="text-[12px] text-[var(--bt-text-muted)] mt-0.5">Low-glare dark surface</div>
                 </button>
               </div>
 

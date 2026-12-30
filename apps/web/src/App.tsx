@@ -81,7 +81,7 @@ function applyDomTheme(theme: Theme, accent?: AccentColor, density?: UiDensity):
   }
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', isDark ? '#0a0b0f' : '#f8f8f6');
+    meta.setAttribute('content', isDark ? '#0B0D10' : '#FAFAF9');
   }
 }
 
@@ -181,15 +181,15 @@ function ShellInner({
     <div className="min-h-screen flex bt-app-bg text-[var(--bt-text)]">
       {/* Desktop Sidebar */}
       {!hideChrome && (
-        <aside className="hidden md:flex md:flex-col w-64 shrink-0 border-r border-[var(--bt-border)] bt-glass sticky top-0 h-screen">
-          <div className="p-4 flex items-center gap-3 border-b border-[var(--bt-border)]">
-            <div className="p-1 rounded-xl bg-gradient-to-br from-indigo-500/20 to-emerald-500/15 border border-[var(--bt-border)]">
-              <img src="/icon.svg" alt="BrainTrust" className="w-6 h-6 rounded-md" />
+        <aside className="hidden md:flex md:flex-col w-60 shrink-0 border-r border-[var(--bt-border)] bg-[var(--bt-surface)] sticky top-0 h-screen">
+          <div className="p-4 flex items-center gap-2.5 border-b border-[var(--bt-border)]">
+            <div className="p-1 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)]">
+              <img src="/icon.svg" alt="BrainTrust" className="w-6 h-6 rounded-[4px]" />
             </div>
-            <div>
-              <div className="text-sm font-bold tracking-tight leading-none">BrainTrust</div>
-              <div className="text-[11px] text-[var(--bt-text-faint)] mt-0.5 truncate max-w-[160px]">
-                {data.settings.displayName ? `${data.settings.displayName}'s Workspace` : 'Personal Workspace'}
+            <div className="min-w-0">
+              <div className="text-[14px] font-bold tracking-tight leading-none">BrainTrust</div>
+              <div className="text-[12px] text-[var(--bt-text-muted)] mt-0.5 truncate max-w-[144px]">
+                {data.settings.displayName ? `${data.settings.displayName}` : 'Personal'}
               </div>
             </div>
           </div>
@@ -197,24 +197,24 @@ function ShellInner({
           <div className="p-3">
             <button
               onClick={() => setCaptureOpen(true)}
-              className="w-full bt-btn bt-btn-ghost justify-between px-3 py-2 text-xs text-[var(--bt-text-muted)] bg-[var(--bt-surface)]/70"
+              className="w-full bt-btn bt-btn-ghost justify-between px-3 py-2 text-[12px] text-[var(--bt-text-muted)]"
             >
               <span className="flex items-center gap-2">
-                <Sparkles className="w-3.5 h-3.5 text-[var(--bt-accent)]" />
+                <Sparkles className="w-3.5 h-3.5" />
                 Quick Capture
               </span>
               <kbd className="bt-kbd">Ctrl K</kbd>
             </button>
           </div>
 
-          <nav className="px-2.5 space-y-1 flex-1 overflow-y-auto">
+          <nav className="px-2.5 space-y-0.5 flex-1 overflow-y-auto">
             {NAV_ITEMS.map(({ id, label, icon: Icon, shortcut }) => {
               const active = route === id;
               return (
                 <button
                   key={id}
                   onClick={() => navigate(id)}
-                  className="group w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-sm transition-all cursor-pointer relative"
+                  className="group w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[8px] text-[14px] transition-colors cursor-pointer relative"
                   style={{
                     backgroundColor: active ? 'var(--bt-accent-soft)' : 'transparent',
                     color: active ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
@@ -223,22 +223,22 @@ function ShellInner({
                 >
                   {active && (
                     <span
-                      className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full"
-                      style={{ background: 'linear-gradient(180deg, var(--bt-accent), var(--bt-accent-2))' }}
+                      className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-[4px]"
+                      style={{ backgroundColor: 'var(--bt-accent)' }}
                     />
                   )}
-                  <span className="flex items-center gap-2.5 pl-1">
-                    <Icon className="w-4 h-4 transition-transform group-hover:scale-110" />
-                    <span>{label}</span>
+                  <span className="flex items-center gap-2.5 pl-1 truncate">
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{label}</span>
                   </span>
                   {id === 'focus' && isActive ? (
                     <span
-                      className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold tabular-nums"
-                      style={{ color: isOvertime ? 'var(--bt-warn)' : 'var(--bt-success)' }}
+                      className="inline-flex items-center gap-1 font-mono text-[12px] font-semibold tabular-nums shrink-0"
+                      style={{ color: isOvertime ? 'var(--bt-warn)' : 'var(--bt-accent)' }}
                     >
                       <span
                         className="w-1.5 h-1.5 rounded-full bt-pulse-dot"
-                        style={{ backgroundColor: isOvertime ? 'var(--bt-warn)' : 'var(--bt-success)' }}
+                        style={{ backgroundColor: isOvertime ? 'var(--bt-warn)' : 'var(--bt-accent)' }}
                       />
                       {isOvertime ? `+${formatClock(overtimeSeconds)}` : formatClock(remainingSeconds)}
                     </span>
@@ -257,8 +257,8 @@ function ShellInner({
                           toggleMiniWindow();
                         }
                       }}
-                      className="p-1 rounded-md opacity-70 group-hover:opacity-100 hover:bg-[var(--bt-surface)] transition-all"
-                      style={{ color: isMiniOpen ? 'var(--bt-accent)' : 'var(--bt-text-faint)' }}
+                      className="p-1 rounded-[8px] opacity-70 group-hover:opacity-100 hover:bg-[var(--bt-surface-2)] transition-opacity"
+                      style={{ color: isMiniOpen ? 'var(--bt-accent)' : 'var(--bt-text-muted)' }}
                       title={isMiniOpen ? 'Close Mini Timer' : 'Pop out Mini Timer'}
                     >
                       <PictureInPicture2 className="w-3.5 h-3.5" />
@@ -273,19 +273,22 @@ function ShellInner({
 
           {/* Compact Now-Playing Bar (persistent across every view) */}
           {(music.sourceKind !== 'none' || music.ambientMode !== 'off') && (
-            <div className="mx-3 mb-2 p-2.5 rounded-xl bg-[var(--bt-surface-2)] border border-[var(--bt-border)] flex items-center justify-between gap-2">
+            <div className="mx-3 mb-2 p-2.5 rounded-[12px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)] flex items-center justify-between gap-2">
               <button
                 onClick={() => navigate('focus')}
                 className="flex items-center gap-2 min-w-0 text-left cursor-pointer"
-                title="Open Focus Music Studio"
+                title="Open Focus Timer"
               >
-                <Music2 className={`w-3.5 h-3.5 text-[var(--bt-accent)] shrink-0 ${(music.isPlaying || music.sourceKind === 'embed') ? 'bt-pulse-dot' : ''}`} />
+                <Music2
+                  className={`w-3.5 h-3.5 shrink-0 ${(music.isPlaying || music.sourceKind === 'embed') ? 'bt-pulse-dot' : ''}`}
+                  style={{ color: (music.isPlaying || music.sourceKind === 'embed') ? 'var(--bt-accent)' : 'var(--bt-text-muted)' }}
+                />
                 <div className="min-w-0">
-                  <div className="text-[11px] font-semibold truncate">
+                  <div className="text-[12px] font-semibold truncate">
                     {music.activeTitle || AMBIENT_LABELS[music.ambientMode]}
                   </div>
-                  <div className="text-[10px] text-[var(--bt-text-faint)] truncate">
-                    {music.activeTitle ? music.activeSubtitle : 'Offline soundscape'}
+                  <div className="text-[12px] text-[var(--bt-text-muted)] truncate">
+                    {music.activeTitle ? music.activeSubtitle : 'Soundscape'}
                   </div>
                 </div>
               </button>
@@ -294,14 +297,14 @@ function ShellInner({
                   <>
                     <button
                       onClick={music.togglePlay}
-                      className="p-1 rounded-md hover:bg-[var(--bt-surface)] text-[var(--bt-text)] cursor-pointer"
+                      className="p-1 rounded-[8px] hover:bg-[var(--bt-surface)] text-[var(--bt-text)] cursor-pointer"
                       title={music.isPlaying ? 'Pause music' : 'Play music'}
                     >
                       {music.isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 fill-current" />}
                     </button>
                     <button
                       onClick={music.nextTrack}
-                      className="p-1 rounded-md hover:bg-[var(--bt-surface)] text-[var(--bt-text-muted)] cursor-pointer"
+                      className="p-1 rounded-[8px] hover:bg-[var(--bt-surface)] text-[var(--bt-text-muted)] cursor-pointer"
                       title="Next track / station"
                     >
                       <SkipForward className="w-3 h-3" />
@@ -312,7 +315,7 @@ function ShellInner({
                   <>
                     <button
                       onClick={music.toggleEmbedMinimized}
-                      className="p-1 rounded-md hover:bg-[var(--bt-surface)] text-[var(--bt-text)] cursor-pointer"
+                      className="p-1 rounded-[8px] hover:bg-[var(--bt-surface)] text-[var(--bt-text)] cursor-pointer"
                       title={music.embedMinimized ? 'Show player' : 'Minimize player (keeps playing)'}
                       aria-label={music.embedMinimized ? 'Show player' : 'Minimize player (keeps playing)'}
                     >
@@ -320,7 +323,7 @@ function ShellInner({
                     </button>
                     <button
                       onClick={music.closeEmbed}
-                      className="p-1 rounded-md hover:bg-[var(--bt-surface)] text-[var(--bt-text-faint)] hover:text-[var(--bt-danger)] cursor-pointer"
+                      className="p-1 rounded-[8px] hover:bg-[var(--bt-surface)] text-[var(--bt-text-muted)] hover:text-[var(--bt-danger)] cursor-pointer"
                       title="Stop & close player"
                       aria-label="Stop and close player"
                     >
@@ -332,51 +335,49 @@ function ShellInner({
             </div>
           )}
 
-          {/* White / Dark Mode Segmented Switch + Day Info */}
-          <div className="p-3 border-t border-[var(--bt-border)] space-y-3">
+          {/* Light / Dark Mode Segmented Switch + Day Info */}
+          <div className="p-3 border-t border-[var(--bt-border)] space-y-2.5">
             <div
-              className="grid grid-cols-2 p-1 rounded-xl bg-[var(--bt-surface-2)] border border-[var(--bt-border)]"
+              className="grid grid-cols-2 p-1 rounded-[8px] bg-[var(--bt-surface-2)] border border-[var(--bt-border)]"
               role="group"
               aria-label="Color theme"
             >
               <button
                 onClick={() => onToggleTheme('light')}
-                className="bt-btn py-1.5 text-xs rounded-lg"
+                className="bt-btn py-1.5 text-[12px] rounded-[8px]"
                 style={{
                   backgroundColor: theme === 'light' ? 'var(--bt-surface)' : 'transparent',
-                  color: theme === 'light' ? 'var(--bt-text)' : 'var(--bt-text-faint)',
-                  boxShadow: theme === 'light' ? '0 1px 4px rgba(15,23,42,0.12)' : 'none',
+                  color: theme === 'light' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
+                  border: theme === 'light' ? '1px solid var(--bt-border)' : '1px solid transparent',
                 }}
-                title="Switch to White Mode (Alt+T)"
+                title="Switch to Light Mode (Alt+T)"
               >
-                <Sun className="w-3.5 h-3.5 text-amber-500" />
-                White
+                <Sun className="w-3.5 h-3.5" />
+                Light
               </button>
               <button
                 onClick={() => onToggleTheme('dark')}
-                className="bt-btn py-1.5 text-xs rounded-lg"
+                className="bt-btn py-1.5 text-[12px] rounded-[8px]"
                 style={{
                   backgroundColor: theme === 'dark' ? 'var(--bt-surface)' : 'transparent',
-                  color: theme === 'dark' ? 'var(--bt-text)' : 'var(--bt-text-faint)',
-                  boxShadow: theme === 'dark' ? '0 1px 4px rgba(0,0,0,0.45)' : 'none',
+                  color: theme === 'dark' ? 'var(--bt-text)' : 'var(--bt-text-muted)',
+                  border: theme === 'dark' ? '1px solid var(--bt-border)' : '1px solid transparent',
                 }}
                 title="Switch to Dark Mode (Alt+T)"
               >
-                <Moon className="w-3.5 h-3.5 text-indigo-400" />
+                <Moon className="w-3.5 h-3.5" />
                 Dark
               </button>
             </div>
 
-            <div className="px-1 text-[11px] text-[var(--bt-text-faint)] space-y-1">
+            <div className="px-1 text-[12px] text-[var(--bt-text-muted)] space-y-0.5">
               <div className="flex justify-between">
-                <span>Logical Day</span>
-                <span className="font-mono font-medium">{data.logicalDate}</span>
+                <span>Day</span>
+                <span className="font-mono">{data.logicalDate}</span>
               </div>
               <div className="flex justify-between">
-                <span>Rollover · Theme</span>
-                <span className="font-mono">
-                  {String(data.settings.dayRolloverHour).padStart(2, '0')}:00 · Alt+T
-                </span>
+                <span>Rollover</span>
+                <span className="font-mono">{String(data.settings.dayRolloverHour).padStart(2, '0')}:00</span>
               </div>
             </div>
           </div>
@@ -386,36 +387,36 @@ function ShellInner({
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {!hideChrome && (
-          <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 border-b border-[var(--bt-border)] bt-glass">
+          <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 border-b border-[var(--bt-border)] bg-[var(--bt-surface)]">
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className="p-1.5 rounded-lg hover:bg-[var(--bt-surface-2)] cursor-pointer"
+                className="p-1.5 rounded-[8px] hover:bg-[var(--bt-surface-2)] cursor-pointer"
                 aria-label="Toggle navigation"
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
-              <img src="/icon.svg" alt="BrainTrust" className="w-6 h-6 rounded" />
-              <span className="font-bold text-sm tracking-tight">BrainTrust</span>
+              <img src="/icon.svg" alt="BrainTrust" className="w-6 h-6 rounded-[4px]" />
+              <span className="font-bold text-[14px] tracking-tight">BrainTrust</span>
             </div>
             <div className="flex items-center gap-1.5">
               <button
                 onClick={() => onToggleTheme()}
                 className="bt-btn bt-btn-ghost p-2"
-                title={theme === 'dark' ? 'Switch to White Mode' : 'Switch to Dark Mode'}
-                aria-label="Toggle White or Dark Mode"
+                title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                aria-label="Toggle Light or Dark Mode"
               >
                 {theme === 'dark' ? (
-                  <Sun className="w-4 h-4 text-amber-400" />
+                  <Sun className="w-4 h-4" />
                 ) : (
-                  <Moon className="w-4 h-4 text-indigo-600" />
+                  <Moon className="w-4 h-4" />
                 )}
               </button>
               <button
                 onClick={() => setCaptureOpen(true)}
-                className="bt-btn bt-btn-ghost px-2.5 py-1.5 text-xs"
+                className="bt-btn bt-btn-ghost px-2.5 py-1.5 text-[12px]"
               >
-                <Sparkles className="w-3.5 h-3.5 text-[var(--bt-accent)]" />
+                <Sparkles className="w-3.5 h-3.5" />
                 Capture
               </button>
             </div>
@@ -428,7 +429,7 @@ function ShellInner({
               <button
                 key={id}
                 onClick={() => navigate(id)}
-                className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium cursor-pointer"
+                className="flex items-center gap-2 px-3 py-2 rounded-[8px] text-[12px] font-medium cursor-pointer"
                 style={{
                   backgroundColor: route === id ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
                   color: route === id ? 'var(--bt-accent)' : 'var(--bt-text)',
@@ -444,8 +445,8 @@ function ShellInner({
         <main
           className={`flex-1 w-full mx-auto ${
             hideChrome
-              ? 'p-4 sm:p-8 flex items-center justify-center min-h-screen'
-              : 'p-4 sm:p-6 lg:p-8 max-w-7xl pb-24'
+              ? 'max-w-3xl p-6 flex items-center justify-center min-h-screen'
+              : 'max-w-5xl px-5 sm:px-8 py-6 sm:py-8 pb-24'
           }`}
         >
           <div key={route} className="bt-page-in w-full">
@@ -582,7 +583,7 @@ export function App() {
     } catch {
       // ignore
     }
-    return 'indigo';
+    return 'emerald';
   });
   const [density, setDensity] = useState<UiDensity>(() => {
     try {
@@ -675,7 +676,7 @@ export function App() {
         playMicroSound('toggle');
       }
       api.updateSettings({ theme: next }).catch(() => {});
-      showToast(next === 'light' ? 'Switched to White Mode' : 'Switched to Dark Mode');
+      showToast(next === 'light' ? 'Switched to Light Mode' : 'Switched to Dark Mode');
     },
     [theme, data?.settings.soundEnabled, showToast],
   );
@@ -807,10 +808,9 @@ export function App() {
 
       {toast && (
         <div
-          className="fixed top-4 right-4 z-50 bt-card bt-glass px-4 py-2.5 text-xs font-semibold bt-page-in flex items-center gap-2"
+          className="fixed top-4 right-4 z-50 bt-card px-4 py-2.5 text-[12px] font-semibold bt-page-in flex items-center gap-2"
           style={{
-            borderColor: 'var(--bt-accent)',
-            boxShadow: 'var(--bt-shadow-pop)',
+            borderColor: 'var(--bt-border-strong)',
           }}
         >
           <span className="w-2 h-2 rounded-full bg-[var(--bt-accent)]" />

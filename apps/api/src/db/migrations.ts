@@ -179,7 +179,7 @@ const MIGRATIONS: Migration[] = [
     name: '003_universal_personalization',
     sql: `
       ALTER TABLE settings ADD COLUMN display_name TEXT NOT NULL DEFAULT '';
-      ALTER TABLE settings ADD COLUMN accent_color TEXT NOT NULL DEFAULT 'indigo';
+      ALTER TABLE settings ADD COLUMN accent_color TEXT NOT NULL DEFAULT 'emerald';
       ALTER TABLE settings ADD COLUMN ui_density TEXT NOT NULL DEFAULT 'comfortable';
       ALTER TABLE settings ADD COLUMN auto_vault_sync INTEGER NOT NULL DEFAULT 0;
       ALTER TABLE settings ADD COLUMN onboarding_completed INTEGER NOT NULL DEFAULT 0;

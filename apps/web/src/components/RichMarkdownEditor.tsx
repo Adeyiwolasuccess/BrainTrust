@@ -28,12 +28,12 @@ const SLASH_COMMANDS: SlashItem[] = [
   { id: 'h2', label: 'Heading 2', hint: 'Section heading', keywords: 'h2 heading section', Icon: Heading2, snippet: () => ({ text: '## ' }) },
   { id: 'h3', label: 'Heading 3', hint: 'Sub-heading', keywords: 'h3 sub', Icon: Heading3, snippet: () => ({ text: '### ' }) },
   { id: 'todo', label: 'Checklist', hint: 'Interactive task item', keywords: 'todo task check checkbox', Icon: CheckSquare, snippet: () => ({ text: '- [ ] ' }) },
-  { id: 'code', label: 'Code Block', hint: 'Fenced CS/Python snippet', keywords: 'code snippet python js', Icon: Code2, snippet: () => ({ text: '```\n\n```', caretOffset: -4 }) },
-  { id: 'callout', label: 'Callout (Note)', hint: 'Obsidian-style highlighted box', keywords: 'callout note tip warning info', Icon: Info, snippet: () => ({ text: '> [!NOTE] Key Idea\n> ' }) },
+  { id: 'code', label: 'Code Block', hint: 'Fenced code snippet', keywords: 'code snippet python js', Icon: Code2, snippet: () => ({ text: '```\n\n```', caretOffset: -4 }) },
+  { id: 'callout', label: 'Callout (Note)', hint: 'Highlighted note box', keywords: 'callout note tip warning info', Icon: Info, snippet: () => ({ text: '> [!NOTE] Key Idea\n> ' }) },
   { id: 'quote', label: 'Blockquote', hint: 'Highlighted excerpt', keywords: 'quote blockquote', Icon: Quote, snippet: () => ({ text: '> ' }) },
   { id: 'table', label: 'Table', hint: '2-column Markdown table', keywords: 'table grid columns', Icon: Table2, snippet: () => ({ text: '| Column A | Column B |\n| --- | --- |\n|  |  |' }) },
   { id: 'divider', label: 'Divider', hint: 'Horizontal rule', keywords: 'hr divider line rule', Icon: Minus, snippet: () => ({ text: '\n---\n' }) },
-  { id: 'card', label: 'Flashcard', hint: 'Term :: Definition (SM-2 card)', keywords: 'card flashcard recall study sm2', Icon: Link2, snippet: () => ({ text: 'Term :: Definition' }) },
+  { id: 'card', label: 'Flashcard', hint: 'Term :: Definition', keywords: 'card flashcard recall study', Icon: Link2, snippet: () => ({ text: 'Term :: Definition' }) },
   { id: 'date', label: "Today's Date", hint: 'Insert logical YYYY-MM-DD', keywords: 'date today day', Icon: Calendar, snippet: (d) => ({ text: d ?? new Date().toISOString().slice(0, 10) }) },
 ];
 
@@ -224,7 +224,7 @@ export function RichMarkdownEditor({
       {trigger?.kind === 'slash' && slashMatches.length > 0 && (
         <div
           className="absolute left-3 bottom-3 sm:bottom-auto sm:top-12 z-40 w-72 max-h-72 overflow-y-auto bt-card p-1.5 bt-page-in"
-          style={{ boxShadow: 'var(--bt-shadow-pop)' }}
+          style={{ borderColor: 'var(--bt-border-strong)' }}
         >
           <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--bt-text-faint)]">
             Insert Block (↑↓ Enter)
@@ -261,7 +261,7 @@ export function RichMarkdownEditor({
       {trigger?.kind === 'wikilink' && menuItemCount > 0 && (
         <div
           className="absolute left-3 bottom-3 sm:bottom-auto sm:top-12 z-40 w-80 max-h-72 overflow-y-auto bt-card p-1.5 bt-page-in"
-          style={{ boxShadow: 'var(--bt-shadow-pop)' }}
+          style={{ borderColor: 'var(--bt-border-strong)' }}
         >
           <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--bt-text-faint)] flex items-center gap-1">
             <Link2 className="w-3 h-3" /> Link Note (↑↓ Enter)

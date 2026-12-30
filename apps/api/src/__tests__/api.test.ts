@@ -64,7 +64,7 @@ describe('BrainTrust API integration', () => {
     expect(data.dailyNote.type).toBe('daily_note');
     expect(data.settings.dayRolloverHour).toBe(3);
     expect(data.settings.onboardingCompleted).toBe(false);
-    expect(data.settings.accentColor).toBe('indigo');
+    expect(data.settings.accentColor).toBe('emerald');
     expect(data.settings.uiDensity).toBe('comfortable');
   });
 

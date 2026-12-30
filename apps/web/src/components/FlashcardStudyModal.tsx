@@ -96,8 +96,8 @@ export function FlashcardStudyModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
-      <div className="bt-card w-full max-w-xl overflow-hidden bt-page-in" style={{ boxShadow: 'var(--bt-shadow-pop)' }}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+      <div className="bt-card w-full max-w-xl overflow-hidden bt-page-in">
         <div className="px-5 py-3.5 border-b border-[var(--bt-border)] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Brain className="w-4 h-4 text-[var(--bt-accent)]" />

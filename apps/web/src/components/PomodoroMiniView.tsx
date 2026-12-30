@@ -78,11 +78,9 @@ export function PomodoroMiniView({
 
   const activeTrackId = isActive ? state.trackId : draftTrackId;
   const activeTrack = tracks.find((t) => t.id === activeTrackId) ?? tracks[0];
-  const accentColor = state.mode === 'break'
-    ? 'var(--bt-success)'
-    : isOvertime
-      ? 'var(--bt-warn)'
-      : (activeTrack?.color ?? 'var(--bt-accent)');
+  const accentColor = isOvertime && state.mode === 'focus'
+    ? 'var(--bt-warn)'
+    : 'var(--bt-accent)';
 
   const progressRatio = isActive
     ? Math.min(1, elapsedSeconds / Math.max(1, state.plannedSeconds))
@@ -182,15 +180,15 @@ export function PomodoroMiniView({
         >
           <button
             onClick={onToggleTheme}
-            className="p-1.5 rounded-lg hover:bg-[var(--bt-surface-2)] text-[var(--bt-text-muted)] cursor-pointer transition-colors"
-            title={theme === 'dark' ? 'Switch to White Mode' : 'Switch to Dark Mode'}
+            className="p-1.5 rounded-[8px] hover:bg-[var(--bt-surface-2)] text-[var(--bt-text-muted)] cursor-pointer transition-colors"
+            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             aria-label="Toggle theme"
           >
-            {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-600" />}
+            {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
           </button>
           <button
             onClick={handleOpenMain}
-            className="p-1.5 rounded-lg hover:bg-[var(--bt-surface-2)] text-[var(--bt-text-muted)] cursor-pointer transition-colors"
+            className="p-1.5 rounded-[8px] hover:bg-[var(--bt-surface-2)] text-[var(--bt-text-muted)] cursor-pointer transition-colors"
             title="Return to BrainTrust"
             aria-label="Return to BrainTrust"
           >
@@ -199,7 +197,7 @@ export function PomodoroMiniView({
           {handleClose && (
             <button
               onClick={handleClose}
-              className="p-1.5 rounded-lg hover:bg-[var(--bt-surface-2)] text-[var(--bt-text-muted)] cursor-pointer transition-colors"
+              className="p-1.5 rounded-[8px] hover:bg-[var(--bt-surface-2)] text-[var(--bt-text-muted)] cursor-pointer transition-colors"
               title="Close mini window"
               aria-label="Close mini window"
             >
@@ -210,12 +208,7 @@ export function PomodoroMiniView({
       </div>
 
       {/* Center Clock + Dial */}
-      <div className="bt-card p-3 flex items-center gap-3.5 relative overflow-hidden">
-        <div
-          className={`pointer-events-none absolute -left-8 -top-8 w-28 h-28 rounded-full blur-2xl ${isActive && !state.paused ? 'bt-breathe' : 'opacity-25'}`}
-          style={{ backgroundColor: `${accentColor}40` }}
-        />
-
+      <div className="bt-card p-3 flex items-center gap-3.5">
         <div className="relative w-14 h-14 shrink-0 flex items-center justify-center">
           <svg className="w-14 h-14 -rotate-90" viewBox="0 0 58 58">
             <circle cx="29" cy="29" r={r} fill="none" stroke="var(--bt-surface-2)" strokeWidth="5" />
@@ -233,22 +226,22 @@ export function PomodoroMiniView({
             />
           </svg>
           {state.mode === 'break' ? (
-            <Coffee className="w-4 h-4 absolute text-[var(--bt-success)]" />
+            <Coffee className="w-4 h-4 absolute text-[var(--bt-accent)]" />
           ) : (
-            <span className="font-mono text-[10px] font-bold absolute" style={{ color: accentColor }}>
+            <span className="font-mono text-[12px] font-bold absolute" style={{ color: accentColor }}>
               {isActive ? `${Math.round(progressRatio * 100)}%` : 'GO'}
             </span>
           )}
         </div>
 
-        <div className="min-w-0 flex-1 relative">
+        <div className="min-w-0 flex-1">
           <div
-            className="font-mono text-3xl font-bold tabular-nums leading-none tracking-tight"
-            style={{ color: isOvertime ? 'var(--bt-warn)' : 'var(--bt-text)' }}
+            className="font-mono text-[28px] font-bold tabular-nums leading-none tracking-tight"
+            style={{ color: isOvertime && state.mode === 'focus' ? 'var(--bt-warn)' : 'var(--bt-text)' }}
           >
             {timeText}
           </div>
-          <div className="text-[11px] text-[var(--bt-text-muted)] truncate mt-1">
+          <div className="text-[12px] text-[var(--bt-text-muted)] truncate mt-1">
             {isActive
               ? (state.mode === 'break' ? 'Step away and recharge' : (state.intention || activeTrack?.name || 'Deep focus'))
               : (draftIntention || activeTrack?.name || 'Pick a sprint to start')}

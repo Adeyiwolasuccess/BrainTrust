@@ -4,7 +4,7 @@ import { AlertTriangle, Check, Info, Lightbulb, Sparkles } from 'lucide-react';
 const CALLOUT_STYLES: Record<string, { label: string; color: string; bg: string; Icon: typeof Info }> = {
   note: { label: 'Note', color: 'var(--bt-accent)', bg: 'var(--bt-accent-soft)', Icon: Info },
   tip: { label: 'Tip', color: 'var(--bt-success)', bg: 'var(--bt-success-soft)', Icon: Lightbulb },
-  important: { label: 'Important', color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.13)', Icon: Sparkles },
+  important: { label: 'Important', color: 'var(--bt-accent)', bg: 'var(--bt-accent-soft)', Icon: Sparkles },
   warning: { label: 'Warning', color: 'var(--bt-warn)', bg: 'var(--bt-warn-soft)', Icon: AlertTriangle },
   caution: { label: 'Caution', color: 'var(--bt-danger)', bg: 'var(--bt-danger-soft)', Icon: AlertTriangle },
 };
@@ -261,12 +261,13 @@ export function MarkdownPreview({
             disabled={!onToggleCheckbox}
             className="mt-0.5 w-4 h-4 rounded flex items-center justify-center shrink-0 border transition-all cursor-pointer disabled:cursor-default"
             style={{
-              borderColor: checked ? 'var(--bt-success)' : 'var(--bt-border-strong)',
-              backgroundColor: checked ? 'var(--bt-success)' : 'var(--bt-bg)',
+              borderColor: checked ? 'var(--bt-accent)' : 'var(--bt-border-strong)',
+              backgroundColor: checked ? 'var(--bt-accent)' : 'var(--bt-bg)',
+              color: checked ? 'var(--bt-on-accent)' : 'transparent',
             }}
             aria-label={checked ? 'Mark incomplete' : 'Mark complete'}
           >
-            {checked && <Check className="w-3 h-3 text-white stroke-[3]" />}
+            {checked && <Check className="w-3 h-3 stroke-[3]" />}
           </button>
           <span className={checked ? 'line-through text-[var(--bt-text-faint)]' : 'text-[var(--bt-text)]'}>
             {renderInline(taskText, `task-${i}`)}
