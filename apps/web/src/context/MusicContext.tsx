@@ -67,6 +67,7 @@ interface MusicContextValue {
   // Audio playback deck (local library + curated radio + direct streams)
   sourceKind: MusicSourceKind;
   isPlaying: boolean;
+  isBuffering: boolean;
   volume: number;
   currentTime: number;
   duration: number;
@@ -79,6 +80,7 @@ interface MusicContextValue {
   activeStation: CuratedStation | null;
   activeLocalIndex: number;
   activeEmbedPreset: MusicPreset | null;
+  embedMinimized: boolean;
   activeTitle: string;
   activeSubtitle: string;
 
@@ -90,6 +92,8 @@ interface MusicContextValue {
   playDirectPreset: (preset: MusicPreset) => void;
   openEmbedPreset: (preset: MusicPreset) => void;
   closeEmbed: () => void;
+  setEmbedMinimized: (minimized: boolean) => void;
+  toggleEmbedMinimized: () => void;
   togglePlay: () => void;
   nextTrack: () => void;
   prevTrack: () => void;
@@ -121,6 +125,7 @@ export function MusicProvider({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const ambientRef = useRef<AmbientSoundEngine | null>(null);
   const pausedForBreakRef = useRef(false);
+  const playRequestIdRef = useRef(0);
 
   const initialPrefs = useMemo(() => loadPrefs(), []);
   const [ambientMode, setAmbientModeState] = useState<AmbientMode>('off');
@@ -128,6 +133,7 @@ export function MusicProvider({
 
   const [sourceKind, setSourceKind] = useState<MusicSourceKind>('none');
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isBuffering, setIsBuffering] = useState(false);
   const [volume, setVolumeState] = useState(initialPrefs.volume);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -141,6 +147,7 @@ export function MusicProvider({
   const [activeLocalIndex, setActiveLocalIndex] = useState(-1);
   const [activeDirectPreset, setActiveDirectPreset] = useState<MusicPreset | null>(null);
   const [activeEmbedPreset, setActiveEmbedPreset] = useState<MusicPreset | null>(null);
+  const [embedMinimized, setEmbedMinimized] = useState(false);
 
   const [localLibrary, setLocalLibrary] = useState<LocalMusicLibraryResponse>({
     musicDir: initialMusicDir,
@@ -195,15 +202,28 @@ export function MusicProvider({
     audio.volume = initialPrefs.volume;
     audioRef.current = audio;
 
+    const onLoadStart = () => {
+      if (audio.getAttribute('src')) setIsBuffering(true);
+    };
+    const onWaiting = () => {
+      if (audio.getAttribute('src')) setIsBuffering(true);
+    };
+    const onCanPlay = () => setIsBuffering(false);
+    const onPlaying = () => setIsBuffering(false);
     const onPlay = () => {
       setIsPlaying(true);
       setAudioError(null);
     };
-    const onPause = () => setIsPlaying(false);
+    const onPause = () => {
+      setIsPlaying(false);
+      setIsBuffering(false);
+    };
     const onTime = () => setCurrentTime(audio.currentTime || 0);
     const onMeta = () => setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
     const onErr = () => {
+      if (!audio.getAttribute('src')) return;
       setIsPlaying(false);
+      setIsBuffering(false);
       setAudioError(
         typeof navigator !== 'undefined' && !navigator.onLine
           ? 'You appear to be offline — switch to Local Folder or offline Soundscapes.'
@@ -211,6 +231,10 @@ export function MusicProvider({
       );
     };
 
+    audio.addEventListener('loadstart', onLoadStart);
+    audio.addEventListener('waiting', onWaiting);
+    audio.addEventListener('canplay', onCanPlay);
+    audio.addEventListener('playing', onPlaying);
     audio.addEventListener('play', onPlay);
     audio.addEventListener('pause', onPause);
     audio.addEventListener('timeupdate', onTime);
@@ -220,7 +244,12 @@ export function MusicProvider({
 
     return () => {
       audio.pause();
-      audio.src = '';
+      audio.removeAttribute('src');
+      audio.load();
+      audio.removeEventListener('loadstart', onLoadStart);
+      audio.removeEventListener('waiting', onWaiting);
+      audio.removeEventListener('canplay', onCanPlay);
+      audio.removeEventListener('playing', onPlaying);
       audio.removeEventListener('play', onPlay);
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('timeupdate', onTime);
@@ -281,14 +310,23 @@ export function MusicProvider({
     const audio = audioRef.current;
     if (!audio) return;
 
+    const reqId = ++playRequestIdRef.current;
     setAudioError(null);
     setActiveStation(null);
     setActiveDirectPreset(null);
+    setActiveEmbedPreset(null);
+    setEmbedMinimized(false);
     setActiveLocalIndex(index);
     setSourceKind('local');
+    setIsBuffering(true);
+    audio.pause();
     audio.src = `/api/music/file?path=${encodeURIComponent(track.relPath)}`;
+    audio.load();
     audio.currentTime = 0;
-    void audio.play().catch(() => {
+    void audio.play().catch((err: unknown) => {
+      if (reqId !== playRequestIdRef.current) return;
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      setIsBuffering(false);
       setAudioError('Playback blocked — click Play to start.');
     });
   }, [localLibrary.tracks]);
@@ -296,15 +334,24 @@ export function MusicProvider({
   const playStation = useCallback((station: CuratedStation) => {
     const audio = audioRef.current;
     if (!audio) return;
+    const reqId = ++playRequestIdRef.current;
     setAudioError(null);
     setActiveLocalIndex(-1);
     setActiveDirectPreset(null);
+    setActiveEmbedPreset(null);
+    setEmbedMinimized(false);
     setActiveStation(station);
     setSourceKind('station');
     setCurrentTime(0);
     setDuration(0);
+    setIsBuffering(true);
+    audio.pause();
     audio.src = station.streamUrl;
-    void audio.play().catch(() => {
+    audio.load();
+    void audio.play().catch((err: unknown) => {
+      if (reqId !== playRequestIdRef.current) return;
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      setIsBuffering(false);
       setAudioError(
         !navigator.onLine
           ? 'Offline — pick a Local Folder track or built-in Soundscape.'
@@ -316,42 +363,66 @@ export function MusicProvider({
   const playDirectPreset = useCallback((preset: MusicPreset) => {
     const audio = audioRef.current;
     if (!audio) return;
+    const reqId = ++playRequestIdRef.current;
     setAudioError(null);
     setActiveLocalIndex(-1);
     setActiveStation(null);
+    setActiveEmbedPreset(null);
+    setEmbedMinimized(false);
     setActiveDirectPreset(preset);
     setSourceKind('station');
     setCurrentTime(0);
     setDuration(0);
+    setIsBuffering(true);
+    audio.pause();
     audio.src = preset.sourceUrl;
-    void audio.play().catch(() => {
+    audio.load();
+    void audio.play().catch((err: unknown) => {
+      if (reqId !== playRequestIdRef.current) return;
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      setIsBuffering(false);
       setAudioError(`Could not stream ${preset.name}.`);
     });
   }, []);
 
   const openEmbedPreset = useCallback((preset: MusicPreset) => {
     // Pause native audio so two players don't talk over each other
+    playRequestIdRef.current += 1;
     if (audioRef.current) {
       audioRef.current.pause();
+      audioRef.current.removeAttribute('src');
+      audioRef.current.load();
     }
+    setIsPlaying(false);
+    setIsBuffering(false);
     setActiveStation(null);
     setActiveDirectPreset(null);
     setActiveLocalIndex(-1);
     setActiveEmbedPreset(preset);
+    setEmbedMinimized(false);
     setSourceKind('embed');
     setAudioError(null);
   }, []);
 
   const closeEmbed = useCallback(() => {
     setActiveEmbedPreset(null);
+    setEmbedMinimized(false);
     if (sourceKind === 'embed') setSourceKind('none');
   }, [sourceKind]);
 
+  const toggleEmbedMinimized = useCallback(() => {
+    setEmbedMinimized((prev) => !prev);
+  }, []);
+
   const stopMusic = useCallback(() => {
+    playRequestIdRef.current += 1;
     if (audioRef.current) {
       audioRef.current.pause();
-      audioRef.current.src = '';
+      audioRef.current.removeAttribute('src');
+      audioRef.current.load();
     }
+    setIsPlaying(false);
+    setIsBuffering(false);
     setSourceKind('none');
     setActiveStation(null);
     setActiveDirectPreset(null);
@@ -506,6 +577,7 @@ export function MusicProvider({
     setAmbientVolume,
     sourceKind,
     isPlaying,
+    isBuffering,
     volume,
     currentTime,
     duration,
@@ -517,6 +589,7 @@ export function MusicProvider({
     activeStation,
     activeLocalIndex,
     activeEmbedPreset,
+    embedMinimized,
     activeTitle,
     activeSubtitle,
     localLibrary,
@@ -526,6 +599,8 @@ export function MusicProvider({
     playDirectPreset,
     openEmbedPreset,
     closeEmbed,
+    setEmbedMinimized,
+    toggleEmbedMinimized,
     togglePlay,
     nextTrack,
     prevTrack,

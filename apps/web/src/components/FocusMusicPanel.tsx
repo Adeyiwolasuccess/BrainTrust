@@ -4,10 +4,13 @@ import {
   MUSIC_PROVIDER_LABELS,
 } from '@braintrust/shared';
 import {
+  ChevronDown,
+  ChevronUp,
   ExternalLink,
   FolderOpen,
   Headphones,
   Link2,
+  Loader2,
   Music2,
   Pause,
   Play,
@@ -177,7 +180,10 @@ export function FocusMusicPanel() {
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-semibold truncate">{music.activeTitle}</div>
-                <div className="text-[10px] text-[var(--bt-text-faint)] truncate">{music.activeSubtitle}</div>
+                <div className="text-[10px] text-[var(--bt-text-faint)] truncate">
+                  {music.activeSubtitle}
+                  {music.isBuffering && !music.isPlaying ? ' · Connecting...' : ''}
+                </div>
               </div>
             </div>
 
@@ -186,7 +192,11 @@ export function FocusMusicPanel() {
                 <SkipBack className="w-3.5 h-3.5" />
               </button>
               <button onClick={music.togglePlay} className="bt-btn bt-btn-primary p-1.5" title={music.isPlaying ? 'Pause' : 'Play'}>
-                {music.isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                {music.isBuffering && !music.isPlaying
+                  ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  : music.isPlaying
+                    ? <Pause className="w-3.5 h-3.5" />
+                    : <Play className="w-3.5 h-3.5 fill-current" />}
               </button>
               <button onClick={music.nextTrack} className="bt-btn bt-btn-ghost p-1.5" title="Next">
                 <SkipForward className="w-3.5 h-3.5" />
@@ -313,9 +323,11 @@ export function FocusMusicPanel() {
                     className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 text-white"
                     style={{ backgroundColor: station.color }}
                   >
-                    {isCurrent && music.isPlaying
-                      ? <Pause className="w-3.5 h-3.5" />
-                      : <Play className="w-3.5 h-3.5 fill-current" />}
+                    {isCurrent && music.isBuffering && !music.isPlaying
+                      ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      : isCurrent && music.isPlaying
+                        ? <Pause className="w-3.5 h-3.5" />
+                        : <Play className="w-3.5 h-3.5 fill-current" />}
                   </span>
                   <div className="min-w-0">
                     <div className="text-xs font-semibold truncate">{station.name}</div>
@@ -327,7 +339,7 @@ export function FocusMusicPanel() {
             })}
           </div>
           <p className="text-[10px] text-[var(--bt-text-faint)]">
-            Ad-free SomaFM study streams (requires internet). Switch to <strong>Local</strong> or <strong>Soundscapes</strong> anytime offline.
+            10 curated ad-free study radio streams (requires internet). Switch to <strong>Local</strong> or <strong>Soundscapes</strong> anytime offline.
           </p>
         </div>
       )}
@@ -466,7 +478,15 @@ export function FocusMusicPanel() {
                     }}
                   >
                     <button
-                      onClick={() => (p.provider === 'direct_stream' ? music.playDirectPreset(p) : music.openEmbedPreset(p))}
+                      onClick={() => {
+                        if (p.provider === 'direct_stream') {
+                          music.playDirectPreset(p);
+                        } else if (active) {
+                          music.setEmbedMinimized(false);
+                        } else {
+                          music.openEmbedPreset(p);
+                        }
+                      }}
                       className="flex-1 min-w-0 text-left flex items-center gap-2 cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5 text-[var(--bt-accent)] shrink-0" />
@@ -500,34 +520,33 @@ export function FocusMusicPanel() {
           )}
 
           {music.activeEmbedPreset && (
-            <div className="rounded-xl border border-[var(--bt-border)] overflow-hidden bg-[var(--bt-surface-2)]">
-              <div className="px-3 py-1.5 border-b border-[var(--bt-border)] flex items-center justify-between text-[11px]">
-                <span className="font-semibold truncate">
-                  {music.activeEmbedPreset.name} ({MUSIC_PROVIDER_LABELS[music.activeEmbedPreset.provider]})
-                </span>
+            <div className="bt-card-subtle p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <span className="w-2 h-2 rounded-full bg-[var(--bt-accent)] bt-pulse-dot mt-1.5 shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold truncate">
+                    {music.activeEmbedPreset.name} ({MUSIC_PROVIDER_LABELS[music.activeEmbedPreset.provider]})
+                  </div>
+                  <div className="text-[10px] text-[var(--bt-text-faint)]">
+                    Active in persistent floating player — keeps playing when you switch tabs or leave Focus Timer.
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  onClick={music.toggleEmbedMinimized}
+                  className="bt-btn bt-btn-ghost px-2.5 py-1 text-[11px]"
+                >
+                  {music.embedMinimized ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                  {music.embedMinimized ? 'Show Player' : 'Minimize (Keep Playing)'}
+                </button>
                 <button
                   onClick={music.closeEmbed}
-                  className="p-1 text-[var(--bt-text-faint)] hover:text-[var(--bt-text)] cursor-pointer"
-                  title="Close player"
+                  className="bt-btn bt-btn-ghost px-2.5 py-1 text-[11px] text-[var(--bt-danger)]"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-3.5 h-3.5" /> Stop
                 </button>
               </div>
-              {music.isOnline ? (
-                <iframe
-                  title={music.activeEmbedPreset.name}
-                  src={music.activeEmbedPreset.embedUrl}
-                  width="100%"
-                  height={music.activeEmbedPreset.provider === 'youtube' ? 220 : 152}
-                  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                  loading="lazy"
-                  className="border-0 block"
-                />
-              ) : (
-                <div className="p-6 text-center text-xs text-[var(--bt-text-muted)]">
-                  Offline — reconnect to stream {MUSIC_PROVIDER_LABELS[music.activeEmbedPreset.provider]}, or switch to <strong>Local</strong> / <strong>Soundscapes</strong>.
-                </div>
-              )}
             </div>
           )}
         </div>

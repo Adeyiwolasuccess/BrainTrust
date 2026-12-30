@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import type { AccentColor, Settings, Theme, TodayResponse, UiDensity } from '@braintrust/shared';
 import {
   CalendarCheck2,
+  ChevronDown,
+  ChevronUp,
   Feather,
   FileText,
   Layers,
@@ -21,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { CelebrationBurst, type BurstEvent } from './components/CelebrationBurst.js';
+import { GlobalEmbedDock } from './components/GlobalEmbedDock.js';
 import { OnboardingModal } from './components/OnboardingModal.js';
 import { PomodoroBar } from './components/PomodoroBar.js';
 import { PomodoroMiniView } from './components/PomodoroMiniView.js';
@@ -276,7 +279,7 @@ function ShellInner({
                 className="flex items-center gap-2 min-w-0 text-left cursor-pointer"
                 title="Open Focus Music Studio"
               >
-                <Music2 className={`w-3.5 h-3.5 text-[var(--bt-accent)] shrink-0 ${music.isPlaying ? 'bt-pulse-dot' : ''}`} />
+                <Music2 className={`w-3.5 h-3.5 text-[var(--bt-accent)] shrink-0 ${(music.isPlaying || music.sourceKind === 'embed') ? 'bt-pulse-dot' : ''}`} />
                 <div className="min-w-0">
                   <div className="text-[11px] font-semibold truncate">
                     {music.activeTitle || AMBIENT_LABELS[music.ambientMode]}
@@ -302,6 +305,26 @@ function ShellInner({
                       title="Next track / station"
                     >
                       <SkipForward className="w-3 h-3" />
+                    </button>
+                  </>
+                )}
+                {music.sourceKind === 'embed' && (
+                  <>
+                    <button
+                      onClick={music.toggleEmbedMinimized}
+                      className="p-1 rounded-md hover:bg-[var(--bt-surface)] text-[var(--bt-text)] cursor-pointer"
+                      title={music.embedMinimized ? 'Show player' : 'Minimize player (keeps playing)'}
+                      aria-label={music.embedMinimized ? 'Show player' : 'Minimize player (keeps playing)'}
+                    >
+                      {music.embedMinimized ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                    </button>
+                    <button
+                      onClick={music.closeEmbed}
+                      className="p-1 rounded-md hover:bg-[var(--bt-surface)] text-[var(--bt-text-faint)] hover:text-[var(--bt-danger)] cursor-pointer"
+                      title="Stop & close player"
+                      aria-label="Stop and close player"
+                    >
+                      <X className="w-3 h-3" />
                     </button>
                   </>
                 )}
@@ -506,6 +529,9 @@ function ShellInner({
           onOpenFocus={() => navigate('focus')}
         />
       )}
+
+      {/* Persistent floating/minimizable music app embed player (never unmounts across tabs or pages) */}
+      <GlobalEmbedDock hasPomodoroBar={route !== 'focus' && isActive} />
 
       {/* Always-on-top Document Picture-in-Picture Portal */}
       {pipContainer && createPortal(

@@ -4,8 +4,12 @@ import { CURATED_STUDY_STATIONS, parseMusicSourceUrl } from '../music.js';
 describe('music utilities', () => {
   it('provides 10 curated HTTPS study stations across genres', () => {
     expect(CURATED_STUDY_STATIONS.length).toBe(10);
+    const ids = new Set<string>();
     for (const st of CURATED_STUDY_STATIONS) {
       expect(st.streamUrl.startsWith('https://')).toBe(true);
+      expect(st.streamUrl).not.toContain('somafm.com');
+      expect(ids.has(st.id)).toBe(false);
+      ids.add(st.id);
     }
   });
 
