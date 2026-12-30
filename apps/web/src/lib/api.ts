@@ -7,6 +7,7 @@ import type {
   CompleteFocusSessionResponse,
   CreateCommitmentInput,
   CreateGoalInput,
+  CreateMusicPresetInput,
   CreateNoteInput,
   CreateTrackInput,
   DailyIntention,
@@ -14,6 +15,8 @@ import type {
   FocusSession,
   Goal,
   HabitTrendsResponse,
+  LocalMusicLibraryResponse,
+  MusicPreset,
   Note,
   NoteGraphResponse,
   NoteType,
@@ -173,6 +176,14 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(vaultDir ? { vaultDir } : {}),
     }),
+
+  listMusicPresets: () => request<MusicPreset[]>('/api/music/presets'),
+  createMusicPreset: (input: CreateMusicPresetInput) =>
+    request<MusicPreset>('/api/music/presets', { method: 'POST', body: JSON.stringify(input) }),
+  deleteMusicPreset: (id: string) =>
+    request<{ ok: boolean }>(`/api/music/presets/${id}`, { method: 'DELETE' }),
+  getLocalMusicLibrary: (dir?: string) =>
+    request<LocalMusicLibraryResponse>(`/api/music/local${dir !== undefined ? `?dir=${encodeURIComponent(dir)}` : ''}`),
 
   getWeeklyReview: (weekStart?: string) =>
     request<WeeklyReviewResponse>(`/api/review/weekly${weekStart ? `?weekStart=${encodeURIComponent(weekStart)}` : ''}`),

@@ -91,12 +91,11 @@ Built for sustained CS debugging, Data Science modeling, and writing blocks:
 - **Session Context**: Attach a Track, optional Commitment, Goal, and concise 1-line **Intention** before starting.
 - **Wall-Clock Persistence**: The timer stores start timestamps in `localStorage` and syncs across browser tabs and popup windows via `BroadcastChannel` (`braintrust_pomodoro_sync`), so it never drifts in background tabs and survives refreshes. The live countdown also shows in the sidebar and page title.
 - **Zen Mode**: Hides the sidebar and surrounding chrome for a pure timer view. Press **`Esc`** to exit.
-- **Offline Ambient Soundscapes**: Pure Web Audio synthesis (works completely offline, zero streaming or MP3 downloads):
-  - `Silence` (`off`)
-  - `Brown Noise` (`brown`) — warm low-pass filtered noise (320 Hz)
-  - `Soft Rain` (`rain`) — band-pass noise (1100 Hz) with slow gentle swell modulation (0.16 Hz LFO)
-  - `Warm Drone` (`drone`) — soft detuned triad chord (`C3 / G3 / C4`) through a 420 Hz low-pass filter
-  - Independent volume slider.
+- **Hybrid Focus Music Studio** (persistent across all screens via the sidebar **Now Playing** pill, with optional **Auto-pause during Pomodoro breaks**):
+  - **Radio (10 Curated Ad-Free Study Stations):** SomaFM streams across 7 genres (*Lo-Fi & Downtempo*, *Deep Ambient*, *Instrumental Hip-Hop*, *Synthwave*, *Focus Electronic*, *Modern Jazz*, *Acoustic & World*). Requires internet.
+  - **Local Folder (100% Offline):** Point to any folder of `.mp3`, `.wav`, `.flac`, `.m4a`, `.ogg`, `.aac`, `.opus`, or `.webm` files on your PC — recursive scan, search, shuffle, repeat (`off / all / one`), and smooth seeking (`HTTP 206 Range`).
+  - **Apps & Playlists (Spotify, Apple Music, YouTube / YouTube Music, SoundCloud, Direct Streams):** Paste any playlist, album, track, video, or stream URL to save it permanently and play inside the embedded player (falls back gracefully when offline).
+  - **Soundscapes (8 Offline Web Audio Layers):** Zero-download synthesized textures you can play solo or layer underneath any song/radio stream: `Silence`, `Brown Noise`, `Pink Noise`, `Soft Rain`, `Ocean Waves`, `Lo-Fi Vinyl`, `Warm Drone`, and `Alpha Focus (10 Hz)` binaural beat (headphones recommended).
 - **Flow Overtime**: When the focus countdown hits `00:00`:
   - Plays a gentle 4-note ascending Web Audio chime (`C5–E5–G5–C6`) if `soundEnabled` is on.
   - Fires a native Windows notification when running inside the Desktop app.

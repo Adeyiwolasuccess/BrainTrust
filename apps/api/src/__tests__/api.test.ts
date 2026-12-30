@@ -8,6 +8,8 @@ import type {
   Flashcard,
   FocusSession,
   HabitTrendsResponse,
+  LocalMusicLibraryResponse,
+  MusicPreset,
   Note,
   NoteGraphResponse,
   NoteWithBacklinks,
@@ -431,5 +433,65 @@ describe('BrainTrust API integration', () => {
     const trends = (await trendsRes.json()) as HabitTrendsResponse;
     expect(trends.weeks.length).toBe(8);
     expect(trends.heatmap.length).toBe(56);
+  });
+
+  it('manages Focus Music presets, scans local audio folder, streams HTTP 206 ranges, and blocks traversal', async () => {
+    // 1. Presets CRUD
+    const createSpotify = await app.request('/api/music/presets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Deep Focus Spotify',
+        category: 'Lo-Fi',
+        sourceUrl: 'https://open.spotify.com/playlist/37i9dQZF1DX8Uebhn9wzrS',
+      }),
+    });
+    expect(createSpotify.status).toBe(201);
+    const spotify = (await createSpotify.json()) as MusicPreset;
+    expect(spotify.provider).toBe('spotify');
+    expect(spotify.embedUrl).toContain('open.spotify.com/embed/playlist/');
+
+    const listRes = await app.request('/api/music/presets');
+    expect(listRes.status).toBe(200);
+    const presets = (await listRes.json()) as MusicPreset[];
+    expect(presets.some((p) => p.id === spotify.id)).toBe(true);
+
+    const delRes = await app.request(`/api/music/presets/${spotify.id}`, { method: 'DELETE' });
+    expect(delRes.status).toBe(200);
+
+    // 2. Local music folder scan + 200 full + 206 range + traversal rejection
+    const musicDir = join(tempDir, 'music');
+    mkdirSync(join(musicDir, 'Ambient'), { recursive: true });
+    const fakeMp3 = Buffer.from('0123456789ABCDEF0123456789ABCDEF');
+    writeFileSync(join(musicDir, 'Ambient', 'rain_study.mp3'), fakeMp3);
+    writeFileSync(join(tempDir, 'secret.mp3'), Buffer.from('TOPSECRET'));
+
+    await app.request('/api/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ musicDir }),
+    });
+
+    const libRes = await app.request('/api/music/local');
+    expect(libRes.status).toBe(200);
+    const lib = (await libRes.json()) as LocalMusicLibraryResponse;
+    expect(lib.exists).toBe(true);
+    expect(lib.tracks.length).toBe(1);
+    expect(lib.tracks[0]?.title).toBe('rain study');
+
+    const fullRes = await app.request(`/api/music/file?path=${encodeURIComponent('Ambient/rain_study.mp3')}`);
+    expect(fullRes.status).toBe(200);
+    expect(fullRes.headers.get('accept-ranges')).toBe('bytes');
+    expect(await fullRes.text()).toBe('0123456789ABCDEF0123456789ABCDEF');
+
+    const rangeRes = await app.request(`/api/music/file?path=${encodeURIComponent('Ambient/rain_study.mp3')}`, {
+      headers: { Range: 'bytes=10-15' },
+    });
+    expect(rangeRes.status).toBe(206);
+    expect(rangeRes.headers.get('content-range')).toBe('bytes 10-15/32');
+    expect(await rangeRes.text()).toBe('ABCDEF');
+
+    const traversalRes = await app.request(`/api/music/file?path=${encodeURIComponent('../secret.mp3')}`);
+    expect(traversalRes.status).toBe(404);
   });
 });

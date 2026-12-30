@@ -1,0 +1,248 @@
+import { z } from 'zod';
+
+export const MusicProviderSchema = z.enum([
+  'spotify',
+  'apple_music',
+  'youtube',
+  'soundcloud',
+  'direct_stream',
+]);
+export type MusicProvider = z.infer<typeof MusicProviderSchema>;
+
+export const MUSIC_PROVIDER_LABELS: Record<MusicProvider, string> = {
+  spotify: 'Spotify',
+  apple_music: 'Apple Music',
+  youtube: 'YouTube',
+  soundcloud: 'SoundCloud',
+  direct_stream: 'Direct Stream',
+};
+
+export const MusicPresetSchema = z.object({
+  id: z.string(),
+  name: z.string().min(1).max(80),
+  category: z.string().min(1).max(40),
+  provider: MusicProviderSchema,
+  sourceUrl: z.string().url().max(1000),
+  embedUrl: z.string().url().max(1500),
+  createdAt: z.string(),
+});
+export type MusicPreset = z.infer<typeof MusicPresetSchema>;
+
+export const CreateMusicPresetSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  category: z.string().trim().min(1).max(40).default('Custom'),
+  sourceUrl: z.string().trim().url().max(1000),
+});
+export type CreateMusicPresetInput = z.infer<typeof CreateMusicPresetSchema>;
+
+export interface LocalMusicTrack {
+  relPath: string;
+  title: string;
+  folder: string;
+  ext: string;
+  sizeBytes: number;
+}
+
+export interface LocalMusicLibraryResponse {
+  musicDir: string;
+  exists: boolean;
+  tracks: LocalMusicTrack[];
+}
+
+export interface CuratedStation {
+  id: string;
+  name: string;
+  genre: string;
+  description: string;
+  streamUrl: string;
+  color: string;
+}
+
+export const CURATED_STUDY_STATIONS: CuratedStation[] = [
+  {
+    id: 'somafm-groovesalad',
+    name: 'Groove Salad',
+    genre: 'Lo-Fi & Downtempo',
+    description: 'Ambient/downtempo beats and mellow grooves for steady flow.',
+    streamUrl: 'https://ice1.somafm.com/groovesalad-128-mp3',
+    color: '#10b981',
+  },
+  {
+    id: 'somafm-dronezone',
+    name: 'Drone Zone',
+    genre: 'Deep Ambient',
+    description: 'Served best chilled, safe with most medications — pure focus textures.',
+    streamUrl: 'https://ice1.somafm.com/dronezone-128-mp3',
+    color: '#6366f1',
+  },
+  {
+    id: 'somafm-lush',
+    name: 'Lush',
+    genre: 'Lo-Fi & Downtempo',
+    description: 'Sensuous and mellow vocal electronica with a warm late-night pulse.',
+    streamUrl: 'https://ice1.somafm.com/lush-128-mp3',
+    color: '#ec4899',
+  },
+  {
+    id: 'somafm-deepspaceone',
+    name: 'Deep Space One',
+    genre: 'Deep Ambient',
+    description: 'Deep ambient electronic, experimental, and space music.',
+    streamUrl: 'https://ice1.somafm.com/deepspaceone-128-mp3',
+    color: '#8b5cf6',
+  },
+  {
+    id: 'somafm-fluid',
+    name: 'Fluid',
+    genre: 'Instrumental Hip-Hop',
+    description: 'Drowned in the sound of instrumental hip-hop, future soul, and liquid trap.',
+    streamUrl: 'https://ice1.somafm.com/fluid-128-mp3',
+    color: '#f59e0b',
+  },
+  {
+    id: 'somafm-vaporwaves',
+    name: 'Vaporwaves',
+    genre: 'Synthwave',
+    description: 'All vaporwave, all the time — nostalgic slowed-down synth aesthetics.',
+    streamUrl: 'https://ice1.somafm.com/vaporwaves-128-mp3',
+    color: '#06b6d4',
+  },
+  {
+    id: 'somafm-defcon',
+    name: 'DEF CON Radio',
+    genre: 'Focus Electronic',
+    description: 'Music for hacking, coding marathons, and late-night debugging.',
+    streamUrl: 'https://ice1.somafm.com/defcon-128-mp3',
+    color: '#64748b',
+  },
+  {
+    id: 'somafm-sonicuniverse',
+    name: 'Sonic Universe',
+    genre: 'Modern Jazz',
+    description: 'Transcending the world of jazz with eclectic, forward-looking grooves.',
+    streamUrl: 'https://ice1.somafm.com/sonicuniverse-128-mp3',
+    color: '#f97316',
+  },
+  {
+    id: 'somafm-suburbsofgoa',
+    name: 'Suburbs of Goa',
+    genre: 'Acoustic & World',
+    description: 'Desi-influenced Asian world beats and beyond for energized reading.',
+    streamUrl: 'https://ice1.somafm.com/suburbsofgoa-128-mp3',
+    color: '#14b8a6',
+  },
+  {
+    id: 'somafm-thistle',
+    name: 'ThistleRadio',
+    genre: 'Acoustic & World',
+    description: 'Exploring music from Celtic roots and branches — calm acoustic warmth.',
+    streamUrl: 'https://ice1.somafm.com/thistle-128-mp3',
+    color: '#84cc16',
+  },
+];
+
+export interface ParsedMusicSource {
+  provider: MusicProvider;
+  embedUrl: string;
+  suggestedName: string;
+}
+
+/**
+ * Safely parses a user-pasted Spotify, Apple Music, YouTube, SoundCloud, or direct stream URL
+ * into its embeddable player URL. Rejects non-http(s) URLs.
+ */
+export function parseMusicSourceUrl(rawUrl: string): ParsedMusicSource {
+  let url: URL;
+  try {
+    url = new URL(rawUrl.trim());
+  } catch {
+    throw new Error('Invalid music URL. Paste a full https:// link.');
+  }
+
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error('Only http:// and https:// music URLs are supported.');
+  }
+
+  const host = url.hostname.toLowerCase();
+
+  // Spotify: open.spotify.com/(intl-xx/)?(playlist|album|track|episode|show)/<id>
+  if (host === 'open.spotify.com') {
+    const match = /^\/(?:intl-[a-z-]+\/)?(playlist|album|track|episode|show)\/([A-Za-z0-9]+)/.exec(url.pathname);
+    if (!match) {
+      throw new Error('Unsupported Spotify link. Use a playlist, album, track, or show URL.');
+    }
+    const [, kind, id] = match;
+    return {
+      provider: 'spotify',
+      embedUrl: `https://open.spotify.com/embed/${kind}/${id}?utm_source=generator&theme=0`,
+      suggestedName: `Spotify ${kind!.charAt(0).toUpperCase() + kind!.slice(1)}`,
+    };
+  }
+
+  // Apple Music: music.apple.com/...
+  if (host === 'music.apple.com') {
+    return {
+      provider: 'apple_music',
+      embedUrl: `https://embed.music.apple.com${url.pathname}${url.search}`,
+      suggestedName: 'Apple Music Playlist',
+    };
+  }
+
+  // YouTube / YouTube Music / youtu.be
+  if (
+    host === 'youtube.com' ||
+    host === 'www.youtube.com' ||
+    host === 'm.youtube.com' ||
+    host === 'music.youtube.com' ||
+    host === 'youtu.be'
+  ) {
+    const listId = url.searchParams.get('list');
+    let videoId = url.searchParams.get('v');
+    if (host === 'youtu.be') {
+      const seg = url.pathname.split('/').filter(Boolean)[0];
+      if (seg) videoId = seg;
+    } else if (!videoId && url.pathname.startsWith('/embed/')) {
+      const seg = url.pathname.split('/')[2];
+      if (seg) videoId = seg;
+    } else if (!videoId && url.pathname.startsWith('/shorts/')) {
+      const seg = url.pathname.split('/')[2];
+      if (seg) videoId = seg;
+    }
+
+    if (videoId && /^[A-Za-z0-9_-]{6,}$/.test(videoId)) {
+      const extra = listId ? `?list=${encodeURIComponent(listId)}` : '';
+      return {
+        provider: 'youtube',
+        embedUrl: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}${extra}`,
+        suggestedName: listId ? 'YouTube Playlist' : 'YouTube Mix',
+      };
+    }
+
+    if (listId && /^[A-Za-z0-9_-]+$/.test(listId)) {
+      return {
+        provider: 'youtube',
+        embedUrl: `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(listId)}`,
+        suggestedName: 'YouTube Playlist',
+      };
+    }
+
+    throw new Error('Could not find a YouTube video or playlist ID in that URL.');
+  }
+
+  // SoundCloud
+  if (host === 'soundcloud.com' || host === 'www.soundcloud.com' || host === 'm.soundcloud.com') {
+    const encoded = encodeURIComponent(url.toString());
+    return {
+      provider: 'soundcloud',
+      embedUrl: `https://w.soundcloud.com/player/?url=${encoded}&color=%236366f1&auto_play=false&hide_related=true&show_comments=false&visual=false`,
+      suggestedName: 'SoundCloud Track',
+    };
+  }
+
+  // Direct audio stream (Icecast/Shoutcast/MP3/OGG/etc.)
+  return {
+    provider: 'direct_stream',
+    embedUrl: url.toString(),
+    suggestedName: host.replace(/^www\./, ''),
+  };
+}

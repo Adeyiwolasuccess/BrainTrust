@@ -56,7 +56,8 @@ Returns the singleton `Settings` object (`id = 1`).
     "soundEnabled": true,
     "vaultSyncDir": "",
     "autoVaultSync": false,
-    "onboardingCompleted": false
+    "onboardingCompleted": false,
+    "musicDir": ""
   }
   ```
 
@@ -75,6 +76,7 @@ Partially updates settings (`UpdateSettingsSchema`).
   - `vaultSyncDir`: string
   - `autoVaultSync`: boolean (reconfigures live `VaultSyncController` watcher immediately)
   - `onboardingCompleted`: boolean
+  - `musicDir`: string (local offline audio library folder)
 - **Response `200`**: Updated `Settings` object.
 
 ### `POST /api/onboarding/apply`
@@ -223,6 +225,13 @@ Aggregates everything needed to render the Today Command Center in one call. Def
 ---
 
 ## 7. Two-Way Vault Sync, Weekly Review & Exports
+
+### Focus Music Studio & Local Audio Streaming
+- **`GET /api/music/presets`** (`200`) — Lists saved Spotify / Apple Music / YouTube / SoundCloud / direct stream presets.
+- **`POST /api/music/presets`** (`201`) — Validates `CreateMusicPresetSchema` + `parseMusicSourceUrl` (`http`/`https` only) and saves a new playlist preset.
+- **`DELETE /api/music/presets/:id`** (`200`) — Removes a saved preset.
+- **`GET /api/music/local?dir=...`** (`200`) — Recursively scans `dir` (or `settings.musicDir`, max 500 tracks) for `.mp3`, `.wav`, `.flac`, `.ogg`, `.m4a`, `.aac`, `.opus`, `.webm`.
+- **`GET /api/music/file?path=<relPath>`** (`200` / `206` / `404` / `416`) — Streams a local audio file inside `settings.musicDir` with full **HTTP `Range` (`206 Partial Content`)** scrubbing support and strict path-traversal rejection.
 
 ### Two-Way Markdown Vault Sync
 - **`GET /api/vault/status`** (`200`) — Returns live background watcher status (`VaultWatcherStatus`):

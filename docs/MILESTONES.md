@@ -53,6 +53,13 @@
 - [x] Deterministic SVG `KnowledgeGraphView` with zoom/pan, hover neighbor highlight, Track color legend, and 1-click ghost-node creation (`GET /api/notes/graph`)
 - [x] Multi-week momentum bar chart (rolling 8 weeks) and 56-day activity heatmap inside Weekly Review (`GET /api/review/trends`)
 
+## Focus Music Studio (`006_focus_music`)
+- [x] **8 Offline Synthesized Soundscapes** (`Silence`, `Brown Noise`, `Pink Noise`, `Soft Rain`, `Ocean Waves`, `Lo-Fi Vinyl`, `Warm Drone`, `Alpha Focus 10 Hz Binaural`) — layerable under any song or radio stream
+- [x] **100% Offline Local Music Library** with recursive folder scan, search, shuffle, repeat (`off / all / one`), and HTTP `206 Range` seeking/streaming (strict traversal protection)
+- [x] **10 Curated Ad-Free Study Radio Stations** (SomaFM HTTPS streams across 7 study genres)
+- [x] **Connected Apps & Saved Playlists** (Spotify, Apple Music, YouTube / YouTube Music, SoundCloud, Direct Streams) persisted in SQLite (`music_presets`) with graceful offline detection
+- [x] Global persistent `MusicContext` + sidebar **Now Playing** mini bar + auto-pause during Pomodoro breaks
+
 ## Phase 4 — Sharing, Cloud & Mobile Re-evaluation (Suspended / Parked)
 - *Status: Suspended pending review of Milestones 1–3. Partial uncommitted WIP is safely parked in `git stash` (`wip: milestone 4 cloud sync, auth, and sharing`).*
 - [ ] Hosted Postgres repository adapter implementing `BrainTrustRepository` interface + auth

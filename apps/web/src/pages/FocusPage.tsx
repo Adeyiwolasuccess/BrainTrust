@@ -10,7 +10,6 @@ import {
   Check,
   CheckCircle2,
   Coffee,
-  Headphones,
   Inbox,
   Maximize2,
   Minimize2,
@@ -22,16 +21,14 @@ import {
   RotateCcw,
   Square,
   Timer,
-  Volume2,
 } from 'lucide-react';
+import { FocusMusicPanel } from '../components/FocusMusicPanel.js';
 import { TrackIcon } from '../components/TrackIcon.js';
 import { usePomodoro } from '../context/PomodoroContext.js';
-import { AMBIENT_LABELS, AmbientSoundEngine, type AmbientMode } from '../lib/ambient.js';
 import { api } from '../lib/api.js';
 import { playMicroSound } from '../lib/sound.js';
 
 const PRESET_ORDER: PomodoroPreset[] = ['15/3', '25/5', '50/10', 'custom'];
-const AMBIENT_MODES: AmbientMode[] = ['off', 'brown', 'rain', 'drone'];
 const TICK_ANGLES = Array.from({ length: 60 }, (_, i) => i * 6);
 
 export function FocusPage({
@@ -89,32 +86,6 @@ export function FocusPage({
   const [reflection, setReflection] = useState('');
   const [wordsLogged, setWordsLogged] = useState('');
   const [submittingLog, setSubmittingLog] = useState(false);
-
-  // Offline Web Audio Ambient Soundscape
-  const ambientRef = useRef<AmbientSoundEngine | null>(null);
-  const [ambientMode, setAmbientMode] = useState<AmbientMode>('off');
-  const [ambientVolume, setAmbientVolume] = useState(0.45);
-
-  useEffect(() => {
-    const engine = new AmbientSoundEngine();
-    ambientRef.current = engine;
-    return () => {
-      engine.dispose();
-      ambientRef.current = null;
-    };
-  }, []);
-
-  const handleAmbientMode = (mode: AmbientMode) => {
-    setAmbientMode(mode);
-    ambientRef.current?.setVolume(ambientVolume);
-    ambientRef.current?.setMode(mode);
-    if (data.settings.soundEnabled) playMicroSound('toggle');
-  };
-
-  const handleAmbientVolume = (vol: number) => {
-    setAmbientVolume(vol);
-    ambientRef.current?.setVolume(vol);
-  };
 
   // Space hotkey to Pause / Resume while timer is active; P to pop out Mini Window
   useEffect(() => {
@@ -501,46 +472,8 @@ export function FocusPage({
           </div>
         </div>
 
-        {/* Offline Ambient Soundscape Bar */}
-        <div className="relative pt-4 border-t border-[var(--bt-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--bt-text-muted)] mr-1">
-              <Headphones className="w-3.5 h-3.5 text-[var(--bt-accent)]" />
-              Soundscape
-            </span>
-            {AMBIENT_MODES.map((mode) => {
-              const active = ambientMode === mode;
-              return (
-                <button
-                  key={mode}
-                  onClick={() => handleAmbientMode(mode)}
-                  className="px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer"
-                  style={{
-                    borderColor: active ? 'var(--bt-accent)' : 'var(--bt-border)',
-                    backgroundColor: active ? 'var(--bt-accent-soft)' : 'var(--bt-surface-2)',
-                    color: active ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
-                  }}
-                >
-                  {AMBIENT_LABELS[mode]}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-2 text-xs text-[var(--bt-text-faint)]">
-            <Volume2 className="w-3.5 h-3.5" />
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={ambientVolume}
-              onChange={(e) => handleAmbientVolume(Number(e.target.value))}
-              className="w-24 accent-[var(--bt-accent)] cursor-pointer"
-              aria-label="Ambient volume"
-            />
-          </div>
-        </div>
+        {/* Hybrid Focus Music Studio (Radio, Local Offline Folder, Connected Apps, 8 Soundscapes) */}
+        <FocusMusicPanel />
 
         {/* Distraction Parking Lot */}
         <div className="relative pt-4 border-t border-[var(--bt-border)] space-y-2.5">

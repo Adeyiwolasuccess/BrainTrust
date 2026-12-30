@@ -42,6 +42,7 @@ export const SettingsSchema = z.object({
   vaultSyncDir: z.string(),
   autoVaultSync: z.boolean(),
   onboardingCompleted: z.boolean(),
+  musicDir: z.string(),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 

@@ -1,5 +1,6 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { createReadStream, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { Readable } from 'node:stream';
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import { ZodError, type ZodTypeAny, type z } from 'zod';
@@ -8,11 +9,13 @@ import {
   CompleteFocusSessionSchema,
   CreateCommitmentSchema,
   CreateGoalSchema,
+  CreateMusicPresetSchema,
   CreateNoteSchema,
   CreateSavedSearchSchema,
   CreateTrackSchema,
   LogicalDateSchema,
   NoteTypeSchema,
+  parseMusicSourceUrl,
   QuickCaptureSchema,
   ReviewFlashcardSchema,
   SaveIntentionsSchema,
@@ -28,6 +31,7 @@ import {
   VaultSyncRequestSchema,
   WritingStageSchema,
 } from '@braintrust/shared';
+import { resolveSafeMusicFile, scanMusicFolder } from './db/musicLibrary.js';
 import { NotFoundError, type BrainTrustRepository } from './db/repository.js';
 import { syncVaultFolder } from './db/vaultSync.js';
 import type { VaultSyncController } from './db/vaultWatcher.js';
@@ -255,6 +259,76 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
   app.delete('/api/saved-searches/:id', (c) => {
     repo.deleteSavedSearch(c.req.param('id'));
     return c.json({ ok: true });
+  });
+
+  // ---- Focus Music Presets & Local Audio Library ----
+  app.get('/api/music/presets', (c) => c.json(repo.listMusicPresets()));
+  app.post('/api/music/presets', async (c) => {
+    const input = await parseJson(c, CreateMusicPresetSchema);
+    let parsed;
+    try {
+      parsed = parseMusicSourceUrl(input.sourceUrl);
+    } catch (err) {
+      return c.json({ error: err instanceof Error ? err.message : 'Invalid music URL' }, 400);
+    }
+    const created = repo.createMusicPreset({
+      ...input,
+      provider: parsed.provider,
+      embedUrl: parsed.embedUrl,
+    });
+    return c.json(created, 201);
+  });
+  app.delete('/api/music/presets/:id', (c) => {
+    repo.deleteMusicPreset(c.req.param('id'));
+    return c.json({ ok: true });
+  });
+  app.get('/api/music/local', (c) => {
+    const requestedDir = c.req.query('dir');
+    const dir = requestedDir !== undefined ? requestedDir : repo.getSettings().musicDir;
+    return c.json(scanMusicFolder(dir));
+  });
+  app.get('/api/music/file', (c) => {
+    const relPath = c.req.query('path') ?? '';
+    const musicDir = repo.getSettings().musicDir;
+    const resolved = resolveSafeMusicFile(musicDir, relPath);
+    if (!resolved) {
+      return c.json({ error: 'Audio file not found' }, 404);
+    }
+
+    const { fullPath, mimeType, sizeBytes } = resolved;
+    const rangeHeader = c.req.header('range');
+    if (rangeHeader) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
+      if (!match) {
+        return c.body(null, 416, { 'Content-Range': `bytes */${sizeBytes}` });
+      }
+      const start = match[1] ? Number(match[1]) : 0;
+      const end = match[2] ? Number(match[2]) : sizeBytes - 1;
+      if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || start > end || end >= sizeBytes) {
+        return c.body(null, 416, { 'Content-Range': `bytes */${sizeBytes}` });
+      }
+      const chunkSize = end - start + 1;
+      const nodeStream = createReadStream(fullPath, { start, end });
+      return new Response(Readable.toWeb(nodeStream) as ReadableStream, {
+        status: 206,
+        headers: {
+          'Content-Type': mimeType,
+          'Content-Range': `bytes ${start}-${end}/${sizeBytes}`,
+          'Accept-Ranges': 'bytes',
+          'Content-Length': String(chunkSize),
+        },
+      });
+    }
+
+    const nodeStream = createReadStream(fullPath);
+    return new Response(Readable.toWeb(nodeStream) as ReadableStream, {
+      status: 200,
+      headers: {
+        'Content-Type': mimeType,
+        'Accept-Ranges': 'bytes',
+        'Content-Length': String(sizeBytes),
+      },
+    });
   });
 
   // ---- Two-Way Markdown Vault Sync ----

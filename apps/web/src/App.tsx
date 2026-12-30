@@ -8,9 +8,13 @@ import {
   Layers,
   Menu,
   Moon,
+  Music2,
+  Pause,
   PictureInPicture2,
+  Play,
   Scale,
   Settings as SettingsIcon,
+  SkipForward,
   Sparkles,
   Sun,
   Timer,
@@ -21,7 +25,9 @@ import { OnboardingModal } from './components/OnboardingModal.js';
 import { PomodoroBar } from './components/PomodoroBar.js';
 import { PomodoroMiniView } from './components/PomodoroMiniView.js';
 import { QuickCaptureModal } from './components/QuickCaptureModal.js';
+import { MusicProvider, useMusic } from './context/MusicContext.js';
 import { PomodoroProvider, usePomodoro } from './context/PomodoroContext.js';
+import { AMBIENT_LABELS } from './lib/ambient.js';
 import { useMiniWindow } from './hooks/useMiniWindow.js';
 import { api } from './lib/api.js';
 import { getDesktopBridge } from './lib/desktop.js';
@@ -114,6 +120,7 @@ function ShellInner({
   const [captureOpen, setCaptureOpen] = useState(false);
   const [zenMode, setZenMode] = useState(false);
   const { isActive, isOvertime, remainingSeconds, overtimeSeconds, formatClock } = usePomodoro();
+  const music = useMusic();
   const { isMiniOpen, pipContainer, closeMiniWindow, toggleMiniWindow } = useMiniWindow({
     theme,
     onToast,
@@ -260,6 +267,47 @@ function ShellInner({
               );
             })}
           </nav>
+
+          {/* Compact Now-Playing Bar (persistent across every view) */}
+          {(music.sourceKind !== 'none' || music.ambientMode !== 'off') && (
+            <div className="mx-3 mb-2 p-2.5 rounded-xl bg-[var(--bt-surface-2)] border border-[var(--bt-border)] flex items-center justify-between gap-2">
+              <button
+                onClick={() => navigate('focus')}
+                className="flex items-center gap-2 min-w-0 text-left cursor-pointer"
+                title="Open Focus Music Studio"
+              >
+                <Music2 className={`w-3.5 h-3.5 text-[var(--bt-accent)] shrink-0 ${music.isPlaying ? 'bt-pulse-dot' : ''}`} />
+                <div className="min-w-0">
+                  <div className="text-[11px] font-semibold truncate">
+                    {music.activeTitle || AMBIENT_LABELS[music.ambientMode]}
+                  </div>
+                  <div className="text-[10px] text-[var(--bt-text-faint)] truncate">
+                    {music.activeTitle ? music.activeSubtitle : 'Offline soundscape'}
+                  </div>
+                </div>
+              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                {(music.sourceKind === 'local' || music.sourceKind === 'station') && (
+                  <>
+                    <button
+                      onClick={music.togglePlay}
+                      className="p-1 rounded-md hover:bg-[var(--bt-surface)] text-[var(--bt-text)] cursor-pointer"
+                      title={music.isPlaying ? 'Pause music' : 'Play music'}
+                    >
+                      {music.isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 fill-current" />}
+                    </button>
+                    <button
+                      onClick={music.nextTrack}
+                      className="p-1 rounded-md hover:bg-[var(--bt-surface)] text-[var(--bt-text-muted)] cursor-pointer"
+                      title="Next track / station"
+                    >
+                      <SkipForward className="w-3 h-3" />
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* White / Dark Mode Segmented Switch + Day Info */}
           <div className="p-3 border-t border-[var(--bt-border)] space-y-3">
@@ -683,6 +731,7 @@ export function App() {
       onDataChanged={() => void refresh()}
       onToast={showToast}
     >
+      <MusicProvider initialMusicDir={data.settings.musicDir} onToast={showToast}>
       <ShellInner
         data={data}
         theme={theme}
@@ -742,6 +791,7 @@ export function App() {
           {toast}
         </div>
       )}
+      </MusicProvider>
     </PomodoroProvider>
   );
 }

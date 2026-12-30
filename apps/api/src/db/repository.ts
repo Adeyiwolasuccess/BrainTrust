@@ -31,6 +31,7 @@ import {
   type CompleteFocusSessionResponse,
   type CreateCommitmentInput,
   type CreateGoalInput,
+  type CreateMusicPresetInput,
   type CreateNoteInput,
   type CreateSavedSearchInput,
   type CreateTrackInput,
@@ -43,6 +44,8 @@ import {
   type HabitHeatmapDay,
   type HabitTrendsResponse,
   type HabitTrendsWeek,
+  type MusicPreset,
+  type MusicProvider,
   type Note,
   type NoteBacklink,
   type NoteGraphEdge,
@@ -92,6 +95,17 @@ interface RawSettingsRow {
   vault_sync_dir: string;
   auto_vault_sync: number;
   onboarding_completed: number;
+  music_dir?: string;
+}
+
+interface RawMusicPresetRow {
+  id: string;
+  name: string;
+  category: string;
+  provider: MusicProvider;
+  source_url: string;
+  embed_url: string;
+  created_at: string;
 }
 
 interface RawTrackRow {
@@ -215,6 +229,7 @@ function mapSettings(raw: RawSettingsRow): Settings {
     vaultSyncDir: row.vault_sync_dir ?? '',
     autoVaultSync: row.auto_vault_sync === 1,
     onboardingCompleted: row.onboarding_completed === 1,
+    musicDir: row.music_dir ?? '',
   };
 }
 
@@ -764,12 +779,14 @@ export class BrainTrustRepository {
       vaultSyncDir: input.vaultSyncDir ?? current.vaultSyncDir,
       autoVaultSync: input.autoVaultSync ?? current.autoVaultSync,
       onboardingCompleted: input.onboardingCompleted ?? current.onboardingCompleted,
+      musicDir: input.musicDir ?? current.musicDir,
     };
     this.db.prepare(`
       UPDATE settings
       SET day_rollover_hour = ?, theme = ?, display_name = ?, accent_color = ?, ui_density = ?,
           default_pomodoro_preset = ?, custom_focus_minutes = ?, custom_break_minutes = ?,
-          sound_enabled = ?, vault_sync_dir = ?, auto_vault_sync = ?, onboarding_completed = ?
+          sound_enabled = ?, vault_sync_dir = ?, auto_vault_sync = ?, onboarding_completed = ?,
+          music_dir = ?
       WHERE id = 1
     `).run(
       next.dayRolloverHour,
@@ -784,6 +801,7 @@ export class BrainTrustRepository {
       next.vaultSyncDir,
       next.autoVaultSync ? 1 : 0,
       next.onboardingCompleted ? 1 : 0,
+      next.musicDir,
     );
     return next;
   }
@@ -1424,6 +1442,50 @@ export class BrainTrustRepository {
   deleteSavedSearch(id: string): void {
     const res = this.db.prepare('DELETE FROM saved_searches WHERE id = ?').run(id);
     if (res.changes === 0) throw new NotFoundError(`Saved search not found: ${id}`);
+  }
+
+  // ---- Focus Music Presets ----
+  listMusicPresets(): MusicPreset[] {
+    const rows = this.db.prepare(
+      'SELECT * FROM music_presets ORDER BY created_at DESC',
+    ).all() as unknown as RawMusicPresetRow[];
+    return rows.map((r) => {
+      const row = toPlainRow<RawMusicPresetRow>(r);
+      return {
+        id: row.id,
+        name: row.name,
+        category: row.category,
+        provider: row.provider,
+        sourceUrl: row.source_url,
+        embedUrl: row.embed_url,
+        createdAt: row.created_at,
+      };
+    });
+  }
+
+  createMusicPreset(
+    input: CreateMusicPresetInput & { provider: MusicProvider; embedUrl: string },
+  ): MusicPreset {
+    const id = randomUUID();
+    const now = new Date().toISOString();
+    this.db.prepare(`
+      INSERT INTO music_presets (id, name, category, provider, source_url, embed_url, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(id, input.name, input.category, input.provider, input.sourceUrl, input.embedUrl, now);
+    return {
+      id,
+      name: input.name,
+      category: input.category,
+      provider: input.provider,
+      sourceUrl: input.sourceUrl,
+      embedUrl: input.embedUrl,
+      createdAt: now,
+    };
+  }
+
+  deleteMusicPreset(id: string): void {
+    const res = this.db.prepare('DELETE FROM music_presets WHERE id = ?').run(id);
+    if (res.changes === 0) throw new NotFoundError(`Music preset not found: ${id}`);
   }
 
   deleteNote(id: string): void {

@@ -205,6 +205,24 @@ const MIGRATIONS: Migration[] = [
       CREATE INDEX IF NOT EXISTS idx_flashcards_due ON flashcards(due_date);
     `,
   },
+  // Version 5 (005_phase4_cloud_and_auth) is reserved for suspended Milestone 4.
+  {
+    version: 6,
+    name: '006_focus_music',
+    sql: `
+      ALTER TABLE settings ADD COLUMN music_dir TEXT NOT NULL DEFAULT '';
+
+      CREATE TABLE IF NOT EXISTS music_presets (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'Custom',
+        provider TEXT NOT NULL,
+        source_url TEXT NOT NULL,
+        embed_url TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+    `,
+  },
 ];
 
 export function runMigrations(db: DatabaseSync): void {

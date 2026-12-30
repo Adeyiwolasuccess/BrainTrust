@@ -22,6 +22,17 @@ erDiagram
     TEXT vault_sync_dir "default ''"
     INTEGER auto_vault_sync "0 | 1, default 0"
     INTEGER onboarding_completed "0 | 1, default 0"
+    TEXT music_dir "default ''"
+  }
+
+  music_presets {
+    TEXT id PK
+    TEXT name
+    TEXT category
+    TEXT provider "'spotify' | 'apple_music' | 'youtube' | 'soundcloud' | 'direct_stream'"
+    TEXT source_url
+    TEXT embed_url
+    TEXT created_at
   }
 
   tracks ||--o{ goals : "has"
@@ -182,6 +193,7 @@ erDiagram
 | `ui_density` | `TEXT` | `NOT NULL DEFAULT 'comfortable'` | *(Migration `003`)* `'comfortable' \| 'compact'` |
 | `auto_vault_sync` | `INTEGER` | `NOT NULL DEFAULT 0` | *(Migration `003`)* Live background watcher flag (`0 \| 1`) |
 | `onboarding_completed` | `INTEGER` | `NOT NULL DEFAULT 0` | *(Migration `003`)* First-run wizard completion flag (`0 \| 1`) |
+| `music_dir` | `TEXT` | `NOT NULL DEFAULT ''` | *(Migration `006`)* Local offline audio library folder path |
 
 ### 2. `tracks`
 | Column | Type | Constraints / Default | Notes |
@@ -322,6 +334,19 @@ External-content FTS5 virtual table indexing `notes(title, body, tags)` (`conten
 | `query` | `TEXT` | `NOT NULL DEFAULT ''` | Search query string |
 | `note_type` | `TEXT` | nullable | Optional `NoteType` filter |
 | `track_id` | `TEXT` | `REFERENCES tracks(id) ON DELETE SET NULL` | Optional track filter |
+| `created_at` | `TEXT` | `NOT NULL` | ISO-8601 timestamp |
+
+---
+
+### 12. `music_presets` *(Migration `006_focus_music`)*
+| Column | Type | Constraints / Default | Notes |
+| :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | UUID |
+| `name` | `TEXT` | `NOT NULL` | Display label (`1..80`) |
+| `category` | `TEXT` | `NOT NULL DEFAULT 'Custom'` | Genre / mood tag (`1..40`) |
+| `provider` | `TEXT` | `NOT NULL` | `'spotify' \| 'apple_music' \| 'youtube' \| 'soundcloud' \| 'direct_stream'` |
+| `source_url` | `TEXT` | `NOT NULL` | Original pasted URL |
+| `embed_url` | `TEXT` | `NOT NULL` | Sanitized embed/stream URL |
 | `created_at` | `TEXT` | `NOT NULL` | ISO-8601 timestamp |
 
 ---
