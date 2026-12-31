@@ -22,8 +22,10 @@ import {
   serializeNoteToMarkdown,
   slugify,
   summarizeFrictionTags,
+  type AccountSummary,
   type ApplyOnboardingInput,
   type ApplyOnboardingResponse,
+  type AuthStatusResponse,
   type CheckIn,
   type Commitment,
   type CommitmentWithProgress,
@@ -34,6 +36,7 @@ import {
   type CreateMusicPresetInput,
   type CreateNoteInput,
   type CreateSavedSearchInput,
+  type CreateShareSnapshotInput,
   type CreateTrackInput,
   type DailyIntention,
   type Flashcard,
@@ -44,6 +47,7 @@ import {
   type HabitHeatmapDay,
   type HabitTrendsResponse,
   type HabitTrendsWeek,
+  type LoginAccountInput,
   type MusicPreset,
   type MusicProvider,
   type Note,
@@ -53,10 +57,14 @@ import {
   type NoteGraphResponse,
   type NoteType,
   type NoteWithBacklinks,
+  type PublicSharedSnapshotResponse,
+  type PublicShareSummary,
   type QuickCaptureInput,
   type QuickCaptureResponse,
+  type RegisterAccountInput,
   type RestoreWorkspaceResponse,
   type SaveIntentionsInput,
+  type SharedSnapshotRecord,
   type WorkspaceBackupPayload,
   type SaveWeeklyReflectionInput,
   type SavedSearch,
@@ -75,6 +83,13 @@ import {
   type WritingStage,
   WORKSPACE_TEMPLATES,
 } from '@braintrust/shared';
+import {
+  generateSessionToken,
+  generateShareSlug,
+  hashPassword,
+  hashSessionToken,
+  verifyPassword,
+} from './auth.js';
 import { toPlainRow } from './connection.js';
 
 export class NotFoundError extends Error {
@@ -82,6 +97,27 @@ export class NotFoundError extends Error {
     super(message);
     this.name = 'NotFoundError';
   }
+}
+
+export class ConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ConflictError';
+  }
+}
+
+export class UnauthorizedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UnauthorizedError';
+  }
+}
+
+function maskEmailHint(email: string): string {
+  const [local, domain] = email.split('@');
+  if (!local || !domain) return '***';
+  const head = local.slice(0, Math.min(2, local.length));
+  return `${head}***@${domain}`;
 }
 
 interface RawSettingsRow {
@@ -99,6 +135,28 @@ interface RawSettingsRow {
   auto_vault_sync: number;
   onboarding_completed: number;
   music_dir?: string;
+  skip_welcome_screen?: number;
+  cloud_sync_url?: string;
+  cloud_sync_enabled?: number;
+  last_cloud_sync_at?: string | null;
+}
+
+interface RawAccountRow {
+  id: string;
+  email: string;
+  display_name: string;
+  password_hash: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface RawSharedSnapshotRow {
+  id: string;
+  slug: string;
+  title: string;
+  summary_json: string;
+  revoked: number;
+  created_at: string;
 }
 
 interface RawMusicPresetRow {
@@ -234,6 +292,10 @@ function mapSettings(raw: RawSettingsRow): Settings {
     autoVaultSync: row.auto_vault_sync === 1,
     onboardingCompleted: row.onboarding_completed === 1,
     musicDir: row.music_dir ?? '',
+    skipWelcomeScreen: row.skip_welcome_screen === 1,
+    cloudSyncUrl: row.cloud_sync_url ?? '',
+    cloudSyncEnabled: row.cloud_sync_enabled === 1,
+    lastCloudSyncAt: row.last_cloud_sync_at ?? null,
   };
 }
 
@@ -785,13 +847,18 @@ export class BrainTrustRepository {
       autoVaultSync: input.autoVaultSync ?? current.autoVaultSync,
       onboardingCompleted: input.onboardingCompleted ?? current.onboardingCompleted,
       musicDir: input.musicDir ?? current.musicDir,
+      skipWelcomeScreen: input.skipWelcomeScreen ?? current.skipWelcomeScreen,
+      cloudSyncUrl: input.cloudSyncUrl ?? current.cloudSyncUrl,
+      cloudSyncEnabled: input.cloudSyncEnabled ?? current.cloudSyncEnabled,
+      lastCloudSyncAt: input.lastCloudSyncAt !== undefined ? input.lastCloudSyncAt : current.lastCloudSyncAt,
     };
     this.db.prepare(`
       UPDATE settings
       SET day_rollover_hour = ?, theme = ?, display_name = ?, accent_color = ?, ui_density = ?, text_size = ?,
           default_pomodoro_preset = ?, custom_focus_minutes = ?, custom_break_minutes = ?,
           sound_enabled = ?, vault_sync_dir = ?, auto_vault_sync = ?, onboarding_completed = ?,
-          music_dir = ?
+          music_dir = ?, skip_welcome_screen = ?, cloud_sync_url = ?, cloud_sync_enabled = ?,
+          last_cloud_sync_at = ?
       WHERE id = 1
     `).run(
       next.dayRolloverHour,
@@ -808,8 +875,247 @@ export class BrainTrustRepository {
       next.autoVaultSync ? 1 : 0,
       next.onboardingCompleted ? 1 : 0,
       next.musicDir,
+      next.skipWelcomeScreen ? 1 : 0,
+      next.cloudSyncUrl,
+      next.cloudSyncEnabled ? 1 : 0,
+      next.lastCloudSyncAt,
     );
     return next;
+  }
+
+  // ---- Accounts & Session Auth ----
+  getPrimaryAccount(): (AccountSummary & { passwordHash: string }) | null {
+    const row = this.db.prepare('SELECT * FROM accounts ORDER BY created_at ASC LIMIT 1').get() as RawAccountRow | undefined;
+    if (!row) return null;
+    const p = toPlainRow<RawAccountRow>(row);
+    return {
+      id: p.id,
+      email: p.email,
+      displayName: p.display_name,
+      passwordHash: p.password_hash,
+      createdAt: p.created_at,
+    };
+  }
+
+  hasAccount(): boolean {
+    const row = this.db.prepare('SELECT COUNT(*) AS count FROM accounts').get() as { count: number };
+    return row.count > 0;
+  }
+
+  private createSessionForAccount(accountId: string, remember: boolean): string {
+    const now = new Date();
+    const ttlMs = remember ? 30 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
+    const expiresAt = new Date(now.getTime() + ttlMs).toISOString();
+    const { token, tokenHash } = generateSessionToken();
+    this.db.prepare('DELETE FROM auth_sessions WHERE expires_at <= ?').run(now.toISOString());
+    this.db.prepare(`
+      INSERT INTO auth_sessions (token_hash, account_id, remember, created_at, expires_at)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(tokenHash, accountId, remember ? 1 : 0, now.toISOString(), expiresAt);
+    return token;
+  }
+
+  registerAccount(input: RegisterAccountInput): { account: AccountSummary; token: string } {
+    return this.runInTransaction(() => {
+      if (this.hasAccount()) {
+        throw new ConflictError('An account already exists on this workspace. Sign in instead.');
+      }
+      const email = input.email.trim().toLowerCase();
+      const existingSettings = this.getSettings();
+      const displayName = (input.displayName ?? '').trim() || existingSettings.displayName;
+      const id = randomUUID();
+      const now = new Date().toISOString();
+      const passwordHash = hashPassword(input.password);
+
+      this.db.prepare(`
+        INSERT INTO accounts (id, email, display_name, password_hash, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).run(id, email, displayName, passwordHash, now, now);
+
+      if (displayName && displayName !== existingSettings.displayName) {
+        this.updateSettings({ displayName });
+      }
+
+      const token = this.createSessionForAccount(id, input.remember ?? true);
+      return {
+        account: { id, email, displayName, createdAt: now },
+        token,
+      };
+    });
+  }
+
+  loginAccount(input: LoginAccountInput): { account: AccountSummary; token: string } {
+    const email = input.email.trim().toLowerCase();
+    const row = this.db.prepare('SELECT * FROM accounts WHERE email = ? LIMIT 1').get(email) as RawAccountRow | undefined;
+    if (!row) {
+      throw new UnauthorizedError('Invalid email or password.');
+    }
+    const p = toPlainRow<RawAccountRow>(row);
+    if (!verifyPassword(input.password, p.password_hash)) {
+      throw new UnauthorizedError('Invalid email or password.');
+    }
+    const token = this.createSessionForAccount(p.id, input.remember ?? true);
+    return {
+      account: {
+        id: p.id,
+        email: p.email,
+        displayName: p.display_name,
+        createdAt: p.created_at,
+      },
+      token,
+    };
+  }
+
+  verifySessionToken(rawToken: string | null | undefined): AccountSummary | null {
+    if (!rawToken || !rawToken.trim()) return null;
+    const tokenHash = hashSessionToken(rawToken.trim());
+    const nowIso = new Date().toISOString();
+    const row = this.db.prepare(`
+      SELECT a.id, a.email, a.display_name, a.created_at
+      FROM auth_sessions s
+      JOIN accounts a ON a.id = s.account_id
+      WHERE s.token_hash = ? AND s.expires_at > ?
+      LIMIT 1
+    `).get(tokenHash, nowIso) as { id: string; email: string; display_name: string; created_at: string } | undefined;
+    if (!row) return null;
+    const p = toPlainRow<typeof row>(row);
+    return {
+      id: p.id,
+      email: p.email,
+      displayName: p.display_name,
+      createdAt: p.created_at,
+    };
+  }
+
+  revokeSessionToken(rawToken: string | null | undefined): void {
+    if (!rawToken || !rawToken.trim()) return;
+    const tokenHash = hashSessionToken(rawToken.trim());
+    this.db.prepare('DELETE FROM auth_sessions WHERE token_hash = ?').run(tokenHash);
+  }
+
+  changePassword(accountId: string, currentPassword: string, newPassword: string): void {
+    const row = this.db.prepare('SELECT * FROM accounts WHERE id = ? LIMIT 1').get(accountId) as RawAccountRow | undefined;
+    if (!row) throw new NotFoundError('Account not found');
+    const p = toPlainRow<RawAccountRow>(row);
+    if (!verifyPassword(currentPassword, p.password_hash)) {
+      throw new UnauthorizedError('Current password is incorrect.');
+    }
+    const nextHash = hashPassword(newPassword);
+    this.db.prepare('UPDATE accounts SET password_hash = ?, updated_at = ? WHERE id = ?').run(
+      nextHash,
+      new Date().toISOString(),
+      accountId,
+    );
+  }
+
+  getAuthStatus(rawToken?: string | null): AuthStatusResponse {
+    const settings = this.getSettings();
+    const { logicalDate } = this.getCurrentLogicalDate();
+    const primary = this.getPrimaryAccount();
+    const verified = primary ? this.verifySessionToken(rawToken) : null;
+    return {
+      hasAccount: Boolean(primary),
+      authenticated: Boolean(verified),
+      account: verified,
+      emailHint: verified ? verified.email : (primary ? maskEmailHint(primary.email) : null),
+      onboardingCompleted: settings.onboardingCompleted,
+      skipWelcomeScreen: settings.skipWelcomeScreen,
+      displayName: settings.displayName,
+      logicalDate,
+      theme: settings.theme,
+      accentColor: settings.accentColor,
+      uiDensity: settings.uiDensity,
+      textSize: settings.textSize,
+      cloudSyncUrl: settings.cloudSyncUrl,
+      cloudSyncEnabled: settings.cloudSyncEnabled,
+      lastCloudSyncAt: settings.lastCloudSyncAt,
+    };
+  }
+
+  // ---- Privacy-Safe Accountability Sharing ----
+  buildPublicShareSummary(requestedWeekStart?: string): PublicShareSummary {
+    const review = this.getWeeklyReview(requestedWeekStart);
+    const settings = this.getSettings();
+    return {
+      generatedAt: new Date().toISOString(),
+      displayName: settings.displayName.trim() || 'BrainTrust User',
+      weekStart: review.weekStart,
+      weekEnd: review.weekEnd,
+      totalFocusMinutes: review.totalFocusMinutes,
+      sessionsCompleted: review.sessionsCompleted,
+      overallCompletionRate: review.overallCompletionRate,
+      wordsLogged: review.wordsLogged,
+      activeStreaks: review.commitments.map((c) => ({
+        trackName: c.track.name,
+        color: c.track.color,
+        commitmentTitle: c.commitment.title,
+        currentStreak: c.streak.currentStreak,
+        longestStreak: c.streak.longestStreak,
+      })),
+      trackBalance: review.trackBalance.map((t) => ({
+        trackName: t.trackName,
+        color: t.color,
+        plannedMinutes: t.plannedMinutes,
+        actualFocusMinutes: t.actualFocusMinutes,
+        completionRate: t.completionRate,
+      })),
+    };
+  }
+
+  createShareSnapshot(input: CreateShareSnapshotInput): SharedSnapshotRecord {
+    const summary = this.buildPublicShareSummary(input.weekStart);
+    const id = randomUUID();
+    const slug = generateShareSlug();
+    const createdAt = new Date().toISOString();
+    const title = (input.title?.trim() || `Week of ${summary.weekStart}`).slice(0, 120);
+    this.db.prepare(`
+      INSERT INTO shared_snapshots (id, slug, title, summary_json, revoked, created_at)
+      VALUES (?, ?, ?, ?, 0, ?)
+    `).run(id, slug, title, JSON.stringify(summary), createdAt);
+    return {
+      id,
+      slug,
+      title,
+      summary,
+      createdAt,
+      sharePath: `/?share=${encodeURIComponent(slug)}`,
+    };
+  }
+
+  listShareSnapshots(): SharedSnapshotRecord[] {
+    const rows = this.db.prepare(
+      'SELECT * FROM shared_snapshots WHERE revoked = 0 ORDER BY created_at DESC',
+    ).all() as unknown as RawSharedSnapshotRow[];
+    return rows.map((raw) => {
+      const p = toPlainRow<RawSharedSnapshotRow>(raw);
+      return {
+        id: p.id,
+        slug: p.slug,
+        title: p.title,
+        summary: JSON.parse(p.summary_json) as PublicShareSummary,
+        createdAt: p.created_at,
+        sharePath: `/?share=${encodeURIComponent(p.slug)}`,
+      };
+    });
+  }
+
+  revokeShareSnapshot(id: string): void {
+    const res = this.db.prepare('UPDATE shared_snapshots SET revoked = 1 WHERE id = ?').run(id);
+    if (res.changes === 0) throw new NotFoundError(`Share snapshot not found: ${id}`);
+  }
+
+  getPublicShareSnapshotBySlug(slug: string): PublicSharedSnapshotResponse | null {
+    const row = this.db.prepare(
+      'SELECT slug, title, summary_json, created_at FROM shared_snapshots WHERE slug = ? AND revoked = 0 LIMIT 1',
+    ).get(slug) as { slug: string; title: string; summary_json: string; created_at: string } | undefined;
+    if (!row) return null;
+    const p = toPlainRow<typeof row>(row);
+    return {
+      slug: p.slug,
+      title: p.title,
+      createdAt: p.created_at,
+      summary: JSON.parse(p.summary_json) as PublicShareSummary,
+    };
   }
 
   applyOnboarding(input: ApplyOnboardingInput): ApplyOnboardingResponse {
@@ -1830,6 +2136,9 @@ export class BrainTrustRepository {
 
   resetWorkspace(): Settings {
     return this.runInTransaction(() => {
+      this.db.prepare('DELETE FROM shared_snapshots').run();
+      this.db.prepare('DELETE FROM auth_sessions').run();
+      this.db.prepare('DELETE FROM accounts').run();
       this.db.prepare('DELETE FROM flashcards').run();
       this.db.prepare('DELETE FROM note_links').run();
       this.db.prepare('DELETE FROM notes').run();
@@ -1858,7 +2167,301 @@ export class BrainTrustRepository {
         autoVaultSync: false,
         onboardingCompleted: false,
         musicDir: '',
+        skipWelcomeScreen: false,
+        cloudSyncUrl: '',
+        cloudSyncEnabled: false,
+        lastCloudSyncAt: null,
       });
+    });
+  }
+
+  mergeWorkspaceSnapshot(payload: WorkspaceBackupPayload): RestoreWorkspaceResponse['restoredCounts'] {
+    return this.runInTransaction(() => {
+      const trackIds = new Set<string>(this.listTracks(true).map((t) => t.id));
+      const upsertTrack = this.db.prepare(`
+        INSERT INTO tracks (id, name, slug, color, icon, weekly_target_minutes, sort_order, archived, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          name = excluded.name,
+          color = excluded.color,
+          icon = excluded.icon,
+          weekly_target_minutes = excluded.weekly_target_minutes,
+          sort_order = excluded.sort_order,
+          archived = excluded.archived
+      `);
+      for (const t of payload.tracks) {
+        const safeSlug = this.makeUniqueTrackSlug(t.name, t.id);
+        upsertTrack.run(
+          t.id,
+          t.name,
+          safeSlug,
+          t.color,
+          t.icon,
+          t.weeklyTargetMinutes,
+          t.sortOrder,
+          t.archived ? 1 : 0,
+          t.createdAt,
+        );
+        trackIds.add(t.id);
+      }
+
+      const goalIds = new Set<string>(this.listGoals().map((g) => g.id));
+      const upsertGoal = this.db.prepare(`
+        INSERT INTO goals (id, track_id, title, description, target_date, status, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          track_id = excluded.track_id,
+          title = excluded.title,
+          description = excluded.description,
+          target_date = excluded.target_date,
+          status = excluded.status
+      `);
+      for (const g of payload.goals) {
+        if (!trackIds.has(g.trackId)) continue;
+        upsertGoal.run(g.id, g.trackId, g.title, g.description, g.targetDate, g.status, g.createdAt);
+        goalIds.add(g.id);
+      }
+
+      const commitmentIds = new Set<string>(this.listCommitments(true).map((c) => c.id));
+      const upsertCommitment = this.db.prepare(`
+        INSERT INTO commitments (
+          id, track_id, goal_id, title, schedule_type, days_of_week, weekly_quota_count,
+          metric_unit, target_value, floor_value, grace_days_per_week, archived, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          track_id = excluded.track_id,
+          goal_id = excluded.goal_id,
+          title = excluded.title,
+          schedule_type = excluded.schedule_type,
+          days_of_week = excluded.days_of_week,
+          weekly_quota_count = excluded.weekly_quota_count,
+          metric_unit = excluded.metric_unit,
+          target_value = excluded.target_value,
+          floor_value = excluded.floor_value,
+          grace_days_per_week = excluded.grace_days_per_week,
+          archived = excluded.archived
+      `);
+      for (const c of payload.commitments) {
+        if (!trackIds.has(c.trackId)) continue;
+        upsertCommitment.run(
+          c.id,
+          c.trackId,
+          c.goalId && goalIds.has(c.goalId) ? c.goalId : null,
+          c.title,
+          c.scheduleType,
+          JSON.stringify(c.daysOfWeek),
+          c.scheduleType === 'weekly_quota' ? c.weeklyQuotaCount : null,
+          c.metricUnit,
+          c.targetValue,
+          c.floorValue,
+          c.graceDaysPerWeek,
+          c.archived ? 1 : 0,
+          c.createdAt,
+        );
+        commitmentIds.add(c.id);
+      }
+
+      let checkInsCount = 0;
+      const upsertCheckIn = this.db.prepare(`
+        INSERT INTO check_ins (
+          id, commitment_id, logical_date, status, metric_value, friction_tag, note, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(commitment_id, logical_date) DO UPDATE SET
+          status = CASE WHEN excluded.updated_at >= check_ins.updated_at THEN excluded.status ELSE check_ins.status END,
+          metric_value = CASE WHEN excluded.updated_at >= check_ins.updated_at THEN excluded.metric_value ELSE check_ins.metric_value END,
+          friction_tag = CASE WHEN excluded.updated_at >= check_ins.updated_at THEN excluded.friction_tag ELSE check_ins.friction_tag END,
+          note = CASE WHEN excluded.updated_at >= check_ins.updated_at THEN excluded.note ELSE check_ins.note END,
+          updated_at = CASE WHEN excluded.updated_at >= check_ins.updated_at THEN excluded.updated_at ELSE check_ins.updated_at END
+      `);
+      for (const ci of payload.checkIns) {
+        if (!commitmentIds.has(ci.commitmentId)) continue;
+        upsertCheckIn.run(
+          ci.id,
+          ci.commitmentId,
+          ci.logicalDate,
+          ci.status,
+          ci.metricValue,
+          ci.frictionTag,
+          ci.note,
+          ci.updatedAt,
+        );
+        checkInsCount += 1;
+      }
+
+      let focusSessionsCount = 0;
+      const upsertSession = this.db.prepare(`
+        INSERT OR REPLACE INTO focus_sessions (
+          id, track_id, commitment_id, goal_id, logical_date, intention, preset,
+          planned_minutes, actual_minutes, overtime_minutes, status, outcome, reflection, started_at, ended_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const fs of payload.focusSessions) {
+        if (!trackIds.has(fs.trackId)) continue;
+        upsertSession.run(
+          fs.id,
+          fs.trackId,
+          fs.commitmentId && commitmentIds.has(fs.commitmentId) ? fs.commitmentId : null,
+          fs.goalId && goalIds.has(fs.goalId) ? fs.goalId : null,
+          fs.logicalDate,
+          fs.intention,
+          fs.preset,
+          fs.plannedMinutes,
+          fs.actualMinutes,
+          fs.overtimeMinutes,
+          fs.status,
+          fs.outcome,
+          fs.reflection,
+          fs.startedAt,
+          fs.endedAt,
+        );
+        focusSessionsCount += 1;
+      }
+
+      const insertIntention = this.db.prepare(`
+        INSERT OR IGNORE INTO daily_intentions (
+          id, logical_date, position, title, track_id, commitment_id, completed, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const di of payload.dailyIntentions) {
+        insertIntention.run(
+          di.id,
+          di.logicalDate,
+          di.position,
+          di.title,
+          di.trackId && trackIds.has(di.trackId) ? di.trackId : null,
+          di.commitmentId && commitmentIds.has(di.commitmentId) ? di.commitmentId : null,
+          di.completed ? 1 : 0,
+          di.createdAt,
+        );
+      }
+
+      const noteIds = new Set<string>(this.listNotes().map((n) => n.id));
+      const getNoteUpdatedStmt = this.db.prepare('SELECT updated_at FROM notes WHERE id = ?');
+      const insertNoteStmt = this.db.prepare(`
+        INSERT INTO notes (
+          id, title, slug, type, logical_date, track_id, goal_id, body, tags, word_count,
+          writing_stage, word_target, pinned, vault_path, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+      `);
+      const updateNoteStmt = this.db.prepare(`
+        UPDATE notes SET
+          title = ?, slug = ?, type = ?, logical_date = ?, track_id = ?, goal_id = ?, body = ?,
+          tags = ?, word_count = ?, writing_stage = ?, word_target = ?, pinned = ?, updated_at = ?
+        WHERE id = ?
+      `);
+      const mergedNoteIds: string[] = [];
+      for (const n of payload.notes) {
+        const existingRow = getNoteUpdatedStmt.get(n.id) as { updated_at: string } | undefined;
+        if (!existingRow) {
+          insertNoteStmt.run(
+            n.id,
+            n.title,
+            n.slug || slugify(n.title),
+            n.type,
+            n.logicalDate,
+            n.trackId && trackIds.has(n.trackId) ? n.trackId : null,
+            n.goalId && goalIds.has(n.goalId) ? n.goalId : null,
+            n.body,
+            JSON.stringify(n.tags),
+            n.wordCount,
+            n.writingStage ?? (n.type === 'writing_draft' ? 'idea' : null),
+            n.wordTarget ?? null,
+            n.pinned ? 1 : 0,
+            n.createdAt,
+            n.updatedAt,
+          );
+          this.syncNoteLinks(n.id, n.body);
+          this.syncNoteFlashcards(n.id, n.body);
+          noteIds.add(n.id);
+          mergedNoteIds.push(n.id);
+        } else if (n.updatedAt >= existingRow.updated_at) {
+          updateNoteStmt.run(
+            n.title,
+            n.slug || slugify(n.title),
+            n.type,
+            n.logicalDate,
+            n.trackId && trackIds.has(n.trackId) ? n.trackId : null,
+            n.goalId && goalIds.has(n.goalId) ? n.goalId : null,
+            n.body,
+            JSON.stringify(n.tags),
+            n.wordCount,
+            n.writingStage ?? (n.type === 'writing_draft' ? 'idea' : null),
+            n.wordTarget ?? null,
+            n.pinned ? 1 : 0,
+            n.updatedAt,
+            n.id,
+          );
+          this.syncNoteLinks(n.id, n.body);
+          this.syncNoteFlashcards(n.id, n.body);
+          mergedNoteIds.push(n.id);
+        }
+      }
+
+      const upsertFlashcard = this.db.prepare(`
+        INSERT OR REPLACE INTO flashcards (
+          id, note_id, front, back, ease_factor, interval_days, repetitions, due_date, last_reviewed_at, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const fc of payload.flashcards) {
+        if (!noteIds.has(fc.noteId)) continue;
+        upsertFlashcard.run(
+          fc.id,
+          fc.noteId,
+          fc.front,
+          fc.back,
+          fc.easeFactor,
+          fc.intervalDays,
+          fc.repetitions,
+          fc.dueDate,
+          fc.lastReviewedAt,
+          fc.createdAt,
+        );
+      }
+
+      this.db.exec("INSERT INTO notes_fts(notes_fts) VALUES('rebuild');");
+
+      const upsertSearch = this.db.prepare(`
+        INSERT OR REPLACE INTO saved_searches (id, name, query, note_type, track_id, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `);
+      for (const ss of payload.savedSearches) {
+        upsertSearch.run(
+          ss.id,
+          ss.name,
+          ss.query,
+          ss.noteType,
+          ss.trackId && trackIds.has(ss.trackId) ? ss.trackId : null,
+          ss.createdAt,
+        );
+      }
+
+      const upsertMusicPreset = this.db.prepare(`
+        INSERT OR REPLACE INTO music_presets (id, name, category, provider, source_url, embed_url, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const mp of payload.musicPresets) {
+        upsertMusicPreset.run(mp.id, mp.name, mp.category, mp.provider, mp.sourceUrl, mp.embedUrl, mp.createdAt);
+      }
+
+      const currentSettings = this.getSettings();
+      if (!currentSettings.onboardingCompleted && (payload.tracks.length > 0 || payload.settings?.displayName)) {
+        this.updateSettings({
+          onboardingCompleted: true,
+          displayName: currentSettings.displayName || payload.settings?.displayName || '',
+        });
+      }
+
+      const fcCountRow = this.db.prepare('SELECT COUNT(*) AS count FROM flashcards').get() as { count: number };
+      return {
+        tracks: payload.tracks.length,
+        goals: payload.goals.length,
+        commitments: payload.commitments.length,
+        checkIns: checkInsCount,
+        focusSessions: focusSessionsCount,
+        notes: mergedNoteIds.length,
+        flashcards: fcCountRow.count,
+        musicPresets: payload.musicPresets.length,
+      };
     });
   }
 

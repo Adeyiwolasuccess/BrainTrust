@@ -3,8 +3,11 @@ import {
   ACCENT_PALETTES,
   TEXT_SIZE_LABELS,
   type AccentColor,
+  type AuthStatusResponse,
+  type CloudSyncResult,
   type DesktopUpdateState,
   type PomodoroPreset,
+  type RemoteSyncMode,
   type Settings,
   type TextSize,
   type Theme,
@@ -14,12 +17,18 @@ import {
 } from '@braintrust/shared';
 import {
   Check,
+  Cloud,
+  CloudDownload,
+  CloudUpload,
   Database,
   Download,
   ExternalLink,
   FileCode2,
   FolderOpen,
   FolderOutput,
+  KeyRound,
+  LogIn,
+  LogOut,
   Minus,
   Monitor,
   Moon,
@@ -27,6 +36,7 @@ import {
   Power,
   RefreshCw,
   RotateCcw,
+  Share2,
   Save,
   Sparkles,
   Sun,
@@ -36,6 +46,7 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader.js';
 import { SegmentedControl } from '../components/SegmentedControl.js';
+import { ShareProgressModal } from '../components/ShareProgressModal.js';
 import { api } from '../lib/api.js';
 import { getDesktopBridge } from '../lib/desktop.js';
 
@@ -44,6 +55,10 @@ const TEXT_SIZE_OPTIONS: TextSize[] = ['small', 'default', 'large'];
 
 export function SettingsExportPage({
   settings,
+  authStatus,
+  onAuthStatusUpdated,
+  onOpenAuthGate,
+  onSignOut,
   onThemePreview,
   onAccentPreview,
   onDensityPreview,
@@ -53,6 +68,10 @@ export function SettingsExportPage({
   onToast,
 }: {
   settings: Settings;
+  authStatus?: AuthStatusResponse | null;
+  onAuthStatusUpdated?: (next: AuthStatusResponse) => void;
+  onOpenAuthGate?: (mode: 'welcome' | 'signin' | 'signup') => void;
+  onSignOut?: () => void;
   onThemePreview: (next: Theme) => void;
   onAccentPreview: (next: AccentColor) => void;
   onDensityPreview: (next: UiDensity) => void;
@@ -89,6 +108,21 @@ export function SettingsExportPage({
   const [updateState, setUpdateState] = useState<DesktopUpdateState | null>(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [skipWelcomeScreen, setSkipWelcomeScreen] = useState(settings.skipWelcomeScreen);
+  const [pwOpen, setPwOpen] = useState(false);
+  const [currentPw, setCurrentPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [pwError, setPwError] = useState<string | null>(null);
+  const [changingPw, setChangingPw] = useState(false);
+  const [cloudUrl, setCloudUrl] = useState(settings.cloudSyncUrl);
+  const [cloudEmail, setCloudEmail] = useState('');
+  const [cloudPassword, setCloudPassword] = useState('');
+  const [cloudToken, setCloudToken] = useState('');
+  const [cloudMode, setCloudMode] = useState<RemoteSyncMode>('merge');
+  const [cloudSyncing, setCloudSyncing] = useState(false);
+  const [cloudError, setCloudError] = useState<string | null>(null);
+  const [cloudResult, setCloudResult] = useState<CloudSyncResult | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
   const [restoreError, setRestoreError] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(false);
@@ -109,7 +143,9 @@ export function SettingsExportPage({
     setUiDensity(settings.uiDensity);
     setTextSize(settings.textSize);
     setAutoVaultSync(settings.autoVaultSync);
-  }, [settings.displayName, settings.accentColor, settings.uiDensity, settings.textSize, settings.autoVaultSync]);
+    setSkipWelcomeScreen(settings.skipWelcomeScreen);
+    setCloudUrl(settings.cloudSyncUrl);
+  }, [settings.displayName, settings.accentColor, settings.uiDensity, settings.textSize, settings.autoVaultSync, settings.skipWelcomeScreen, settings.cloudSyncUrl]);
 
   useEffect(() => {
     api.getVaultStatus().then(setVaultStatus).catch(() => {});
@@ -304,6 +340,75 @@ export function SettingsExportPage({
     } catch (err) {
       setRestoreError(err instanceof Error ? err.message : 'Failed to restore backup.');
       setRestoring(false);
+    }
+  };
+
+  const handleToggleSkipWelcome = async () => {
+    const next = !skipWelcomeScreen;
+    setSkipWelcomeScreen(next);
+    try {
+      const updated = await api.updateSettings({ skipWelcomeScreen: next });
+      onSettingsUpdated(updated);
+      if (authStatus && onAuthStatusUpdated) {
+        onAuthStatusUpdated({ ...authStatus, skipWelcomeScreen: next });
+      }
+      onToast(next ? 'BrainTrust will open straight to Today.' : 'Welcome screen enabled on launch.');
+    } catch {
+      setSkipWelcomeScreen(!next);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    setPwError(null);
+    setChangingPw(true);
+    try {
+      await api.changePassword({ currentPassword: currentPw, newPassword: newPw });
+      setCurrentPw('');
+      setNewPw('');
+      setPwOpen(false);
+      onToast('Password updated.');
+    } catch (err) {
+      setPwError(err instanceof Error ? err.message : 'Could not change password.');
+    } finally {
+      setChangingPw(false);
+    }
+  };
+
+  const handleCloudSync = async (direction: 'push' | 'pull') => {
+    setCloudError(null);
+    setCloudResult(null);
+    const trimmedUrl = cloudUrl.trim();
+    if (!trimmedUrl) {
+      setCloudError('Enter your BrainTrust Cloud Server URL first.');
+      return;
+    }
+    setCloudSyncing(true);
+    try {
+      const res = await api.syncCloud({
+        remoteUrl: trimmedUrl,
+        direction,
+        mode: cloudMode,
+        ...(cloudToken.trim() ? { token: cloudToken.trim() } : {}),
+        ...(!cloudToken.trim() && cloudEmail.trim() && cloudPassword
+          ? { email: cloudEmail.trim(), password: cloudPassword }
+          : {}),
+      });
+      setCloudResult(res);
+      if (res.remoteToken && !cloudToken.trim()) {
+        setCloudToken(res.remoteToken);
+      }
+      setCloudPassword('');
+      const refreshedSettings = await api.getSettings();
+      onSettingsUpdated(refreshedSettings);
+      if (onAuthStatusUpdated) {
+        const refreshedAuth = await api.getAuthStatus();
+        onAuthStatusUpdated(refreshedAuth);
+      }
+      onToast(direction === 'push' ? 'Pushed workspace to cloud server.' : 'Pulled workspace from cloud server.');
+    } catch (err) {
+      setCloudError(err instanceof Error ? err.message : 'Cloud sync failed.');
+    } finally {
+      setCloudSyncing(false);
     }
   };
 
@@ -879,6 +984,249 @@ export function SettingsExportPage({
         </section>
       )}
 
+      {/* Account, Cloud Sync & Sharing */}
+      <section className="bt-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-[var(--bt-border)]">
+          <h2 className="bt-display text-[1.35rem] leading-tight font-medium tracking-[-0.015em] flex items-center gap-2">
+            <Cloud className="w-4 h-4 text-[var(--bt-text-muted)]" aria-hidden="true" />
+            Account, Cloud Sync & Sharing
+          </h2>
+        </div>
+
+        <div className="divide-y divide-[var(--bt-border)]">
+          {/* Account */}
+          <div className="px-5 py-4 space-y-3">
+            {authStatus?.account ? (
+              <>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-base font-medium truncate">
+                      Signed in as {authStatus.account.displayName || authStatus.account.email}
+                    </div>
+                    <div className="text-sm text-[var(--bt-text-muted)] truncate">{authStatus.account.email}</div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => { setPwOpen((v) => !v); setPwError(null); }}
+                      className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
+                    >
+                      <KeyRound className="w-4 h-4" aria-hidden="true" />
+                      Change Password
+                    </button>
+                    {onSignOut && (
+                      <button
+                        type="button"
+                        onClick={onSignOut}
+                        className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
+                      >
+                        <LogOut className="w-4 h-4" aria-hidden="true" />
+                        Sign Out
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {pwOpen && (
+                  <div className="pt-3 border-t border-[var(--bt-border)] grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <input
+                      aria-label="Current password"
+                      type="password"
+                      autoComplete="current-password"
+                      value={currentPw}
+                      onChange={(e) => setCurrentPw(e.target.value)}
+                      placeholder="Current password"
+                      className="bt-input px-3 py-2 text-sm"
+                    />
+                    <input
+                      aria-label="New password"
+                      type="password"
+                      autoComplete="new-password"
+                      value={newPw}
+                      onChange={(e) => setNewPw(e.target.value)}
+                      placeholder="New password (8+ chars)"
+                      className="bt-input px-3 py-2 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleChangePassword()}
+                      disabled={changingPw || !currentPw || newPw.length < 8}
+                      className="bt-btn bt-btn-ghost px-3 py-2 text-sm"
+                    >
+                      {changingPw ? 'Updating...' : 'Update Password'}
+                    </button>
+                    {pwError && (
+                      <p role="alert" className="sm:col-span-3 text-sm text-[var(--bt-danger)]">
+                        {pwError}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div className="text-base font-medium">Local-only workspace</div>
+                  <div className="text-sm text-[var(--bt-text-muted)]">
+                    Create an optional account to lock this device with email and password.
+                  </div>
+                </div>
+                {onOpenAuthGate && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenAuthGate('signup')}
+                    className="bt-btn bt-btn-ghost px-3.5 py-2 text-sm shrink-0"
+                  >
+                    <LogIn className="w-4 h-4" aria-hidden="true" />
+                    Create Account / Sign In
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Startup Welcome Screen (local mode) */}
+          {!authStatus?.hasAccount && (
+            <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="text-base font-medium">Welcome screen on launch</div>
+                <div className="text-sm text-[var(--bt-text-muted)]">
+                  Show the Welcome / Sign-In screen before entering your workspace.
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-pressed={!skipWelcomeScreen}
+                onClick={() => void handleToggleSkipWelcome()}
+                className="bt-btn px-3 py-1.5 text-sm border shrink-0"
+                style={{
+                  borderColor: !skipWelcomeScreen ? 'var(--bt-accent)' : 'var(--bt-border)',
+                  backgroundColor: !skipWelcomeScreen ? 'var(--bt-accent-soft)' : 'transparent',
+                  color: !skipWelcomeScreen ? 'var(--bt-accent)' : 'var(--bt-text-muted)',
+                }}
+              >
+                {!skipWelcomeScreen ? 'Shown on launch' : 'Skipped on launch'}
+              </button>
+            </div>
+          )}
+
+          {/* Self-Hosted Cloud Sync */}
+          <div className="px-5 py-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="text-base font-medium">Self-Hosted Cloud Sync</h3>
+                <p className="text-sm text-[var(--bt-text-muted)]">
+                  Sync with any remote BrainTrust server you host.
+                  {settings.lastCloudSyncAt ? ` Last synced ${new Date(settings.lastCloudSyncAt).toLocaleString()}.` : ''}
+                </p>
+              </div>
+              <SegmentedControl
+                ariaLabel="Cloud sync mode"
+                value={cloudMode}
+                onChange={setCloudMode}
+                options={[
+                  { value: 'merge', label: 'Merge' },
+                  { value: 'overwrite', label: 'Overwrite' },
+                ]}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="sm:col-span-2">
+                <label htmlFor="settings-cloud-url" className="visually-hidden">Cloud Server URL</label>
+                <input
+                  id="settings-cloud-url"
+                  type="url"
+                  spellCheck={false}
+                  value={cloudUrl}
+                  onChange={(e) => setCloudUrl(e.target.value)}
+                  placeholder="https://braintrust.example.com"
+                  className="bt-input w-full px-3 py-2 text-sm font-mono"
+                />
+              </div>
+              <input
+                aria-label="Remote account email"
+                type="email"
+                spellCheck={false}
+                value={cloudEmail}
+                onChange={(e) => setCloudEmail(e.target.value)}
+                placeholder="Remote email (optional)"
+                className="bt-input px-3 py-2 text-sm"
+              />
+              <input
+                aria-label="Remote account password"
+                type="password"
+                value={cloudPassword}
+                onChange={(e) => setCloudPassword(e.target.value)}
+                placeholder="Remote password (optional)"
+                className="bt-input px-3 py-2 text-sm"
+              />
+              <div className="sm:col-span-2">
+                <input
+                  aria-label="Remote bearer token"
+                  type="password"
+                  value={cloudToken}
+                  onChange={(e) => setCloudToken(e.target.value)}
+                  placeholder="Or paste remote session token (optional)"
+                  className="bt-input w-full px-3 py-2 text-sm font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleCloudSync('push')}
+                disabled={cloudSyncing}
+                className="bt-btn bt-btn-ghost px-3.5 py-2 text-sm"
+              >
+                <CloudUpload className="w-4 h-4" aria-hidden="true" />
+                {cloudSyncing ? 'Syncing...' : 'Push to Cloud'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCloudSync('pull')}
+                disabled={cloudSyncing}
+                className="bt-btn bt-btn-ghost px-3.5 py-2 text-sm"
+              >
+                <CloudDownload className="w-4 h-4" aria-hidden="true" />
+                {cloudSyncing ? 'Syncing...' : 'Pull from Cloud'}
+              </button>
+            </div>
+
+            {cloudError && (
+              <div role="alert" className="text-sm p-2.5 rounded-[8px] bg-[var(--bt-danger-soft)] text-[var(--bt-danger)]">
+                {cloudError}
+              </div>
+            )}
+
+            {cloudResult && (
+              <div className="text-sm tabular-nums p-2.5 rounded-[8px] bg-[var(--bt-accent-soft)] text-[var(--bt-accent)]">
+                {cloudResult.action === 'pushed' ? 'Pushed' : 'Pulled'} ({cloudResult.mode}): {cloudResult.tracks} tracks, {cloudResult.commitments} commitments, {cloudResult.notes} notes.
+              </div>
+            )}
+          </div>
+
+          {/* Privacy-Safe Sharing */}
+          <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="text-base font-medium">Privacy-Safe Progress Sharing</div>
+              <div className="text-sm text-[var(--bt-text-muted)]">
+                Share weekly focus hours, consistency, and streaks without exposing private notes.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              className="bt-btn bt-btn-ghost px-3.5 py-2 text-sm shrink-0"
+            >
+              <Share2 className="w-4 h-4" aria-hidden="true" />
+              Share Weekly Progress
+            </button>
+          </div>
+        </div>
+      </section>
+
       {/* Workspace Data */}
       <section className="bt-card overflow-hidden">
         <div className="px-5 py-4 border-b border-[var(--bt-border)]">
@@ -1008,6 +1356,12 @@ export function SettingsExportPage({
           </div>
         </div>
       </section>
+      <ShareProgressModal
+        open={shareOpen}
+        cloudSyncUrl={cloudUrl || settings.cloudSyncUrl}
+        onClose={() => setShareOpen(false)}
+        onToast={onToast}
+      />
     </div>
   );
 }

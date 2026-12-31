@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { AccentColor, Settings, TextSize, Theme, TodayResponse, UiDensity } from '@braintrust/shared';
+import type { AccentColor, AuthStatusResponse, Settings, TextSize, Theme, TodayResponse, UiDensity } from '@braintrust/shared';
 import {
   CalendarCheck2,
   ChevronDown,
@@ -8,6 +8,8 @@ import {
   Feather,
   FileText,
   Layers,
+  LogIn,
+  LogOut,
   Menu,
   Moon,
   Music2,
@@ -27,13 +29,20 @@ import { GlobalEmbedDock } from './components/GlobalEmbedDock.js';
 import { OnboardingModal } from './components/OnboardingModal.js';
 import { PomodoroBar } from './components/PomodoroBar.js';
 import { PomodoroMiniView } from './components/PomodoroMiniView.js';
+import { PublicShareView } from './components/PublicShareView.js';
 import { QuickCaptureModal } from './components/QuickCaptureModal.js';
 import { SegmentedControl } from './components/SegmentedControl.js';
+import { WelcomeAuthScreen, type WelcomeMode } from './components/WelcomeAuthScreen.js';
 import { MusicProvider, useMusic } from './context/MusicContext.js';
 import { PomodoroProvider, usePomodoro } from './context/PomodoroContext.js';
 import { AMBIENT_LABELS } from './lib/ambient.js';
 import { useMiniWindow } from './hooks/useMiniWindow.js';
-import { api } from './lib/api.js';
+import {
+  api,
+  clearStoredAuthToken,
+  isLocalSessionUnlocked,
+  setLocalSessionUnlocked,
+} from './lib/api.js';
 import { getDesktopBridge } from './lib/desktop.js';
 import { playMicroSound, primeAudio } from './lib/sound.js';
 import { FocusPage } from './pages/FocusPage.js';
@@ -109,6 +118,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 
 function ShellInner({
   data,
+  authStatus,
   theme,
   accent,
   density,
@@ -118,12 +128,16 @@ function ShellInner({
   onPreviewDensity,
   onPreviewTextSize,
   onOpenOnboarding,
+  onOpenAuthGate,
+  onSignOut,
+  onAuthStatusUpdated,
   onRefresh,
   onSettingsUpdated,
   onToast,
   onCelebrate,
 }: {
   data: TodayResponse;
+  authStatus: AuthStatusResponse | null;
   theme: Theme;
   accent: AccentColor;
   density: UiDensity;
@@ -133,6 +147,9 @@ function ShellInner({
   onPreviewDensity: (next: UiDensity) => void;
   onPreviewTextSize: (next: TextSize) => void;
   onOpenOnboarding: () => void;
+  onOpenAuthGate: (mode: WelcomeMode) => void;
+  onSignOut: () => void;
+  onAuthStatusUpdated: (next: AuthStatusResponse) => void;
   onRefresh: () => void;
   onSettingsUpdated: (next: Settings) => void;
   onToast: (message: string) => void;
@@ -398,6 +415,51 @@ function ShellInner({
             </div>
           )}
 
+          {/* Account / Local Mode Footer Strip */}
+          <div className="px-3 py-2.5 border-t border-[var(--bt-border)]">
+            {authStatus?.account ? (
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-7 h-7 rounded-full bg-[var(--bt-accent-soft)] text-[var(--bt-accent)] text-sm font-bold flex items-center justify-center shrink-0">
+                    {(authStatus.account.displayName || authStatus.account.email).slice(0, 1).toUpperCase()}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold truncate leading-tight">
+                      {authStatus.account.displayName || 'Account'}
+                    </div>
+                    <div className="text-sm text-[var(--bt-text-muted)] truncate leading-tight">
+                      {authStatus.account.email}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  className="p-1.5 rounded-[8px] text-[var(--bt-text-muted)] hover:text-[var(--bt-text)] hover:bg-[var(--bt-surface-2)] cursor-pointer transition-colors duration-150 shrink-0"
+                  title="Sign out and lock workspace"
+                  aria-label="Sign out and lock workspace"
+                >
+                  <LogOut className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onOpenAuthGate('signup')}
+                className="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-[8px] hover:bg-[var(--bt-surface-2)] text-sm text-[var(--bt-text-muted)] hover:text-[var(--bt-text)] cursor-pointer transition-colors duration-150"
+              >
+                <span className="inline-flex items-center gap-2 min-w-0">
+                  <span className="w-2 h-2 rounded-full bg-[var(--bt-accent)] shrink-0" aria-hidden="true" />
+                  <span className="truncate font-medium">Local Mode</span>
+                </span>
+                <span className="inline-flex items-center gap-1 text-[var(--bt-accent)] font-semibold shrink-0">
+                  <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+                  Sign In
+                </span>
+              </button>
+            )}
+          </div>
+
           {/* Light / Dark Mode Segmented Switch */}
           <div className="p-3 border-t border-[var(--bt-border)]">
             <SegmentedControl
@@ -520,6 +582,7 @@ function ShellInner({
             {route === 'review' && (
               <WeeklyReviewPage
                 logicalDate={data.logicalDate}
+                cloudSyncUrl={authStatus?.cloudSyncUrl || data.settings.cloudSyncUrl}
                 onGoToTracks={() => navigate('tracks')}
                 onToast={onToast}
                 onCelebrate={onCelebrate}
@@ -546,6 +609,10 @@ function ShellInner({
             {route === 'settings' && (
               <SettingsExportPage
                 settings={{ ...data.settings, theme, accentColor: accent, uiDensity: density, textSize }}
+                authStatus={authStatus}
+                onAuthStatusUpdated={onAuthStatusUpdated}
+                onOpenAuthGate={onOpenAuthGate}
+                onSignOut={onSignOut}
                 onThemePreview={onToggleTheme}
                 onAccentPreview={onPreviewAccent}
                 onDensityPreview={onPreviewDensity}
@@ -602,6 +669,18 @@ function ShellInner({
 }
 
 export function App() {
+  const shareSlug = typeof window !== 'undefined'
+    ? new URLSearchParams(window.location.search).get('share')
+    : null;
+  const isStandaloneMini = typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('mini') === '1';
+
+  const [authStatus, setAuthStatus] = useState<AuthStatusResponse | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [workspaceUnlocked, setWorkspaceUnlocked] = useState(false);
+  const [welcomeGateMode, setWelcomeGateMode] = useState<WelcomeMode | null>(null);
+  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
+
   const [data, setData] = useState<TodayResponse | null>(null);
   const [theme, setTheme] = useState<Theme>(() => {
     try {
@@ -705,21 +784,88 @@ export function App() {
       setDensity(res.settings.uiDensity);
       setTextSize(res.settings.textSize);
       applyDomTheme(resolvedTheme, res.settings.accentColor, res.settings.uiDensity, res.settings.textSize);
-      if (!res.settings.onboardingCompleted) {
-        setOnboardingRerun(false);
-        setOnboardingOpen(true);
-      }
+      setAuthStatus((prev) => (prev ? {
+        ...prev,
+        displayName: res.settings.displayName,
+        onboardingCompleted: res.settings.onboardingCompleted,
+        skipWelcomeScreen: res.settings.skipWelcomeScreen,
+        cloudSyncUrl: res.settings.cloudSyncUrl,
+        cloudSyncEnabled: res.settings.cloudSyncEnabled,
+        lastCloudSyncAt: res.settings.lastCloudSyncAt,
+      } : prev));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to reach BrainTrust API');
     }
   }, []);
 
-  const isStandaloneMini = typeof window !== 'undefined'
-    && new URLSearchParams(window.location.search).get('mini') === '1';
+  const bootstrapAuth = useCallback(async () => {
+    if (shareSlug) {
+      setAuthChecked(true);
+      return;
+    }
+    try {
+      const status = await api.getAuthStatus();
+      setAuthStatus(status);
+      setError(null);
+      let savedLocal: string | null = null;
+      if (status.onboardingCompleted) {
+        try {
+          savedLocal = localStorage.getItem('braintrust_theme');
+        } catch {
+          // ignore
+        }
+      }
+      const resolvedTheme: Theme = savedLocal === 'light' || savedLocal === 'dark'
+        ? savedLocal
+        : status.theme;
+      setTheme(resolvedTheme);
+      setAccent(status.accentColor);
+      setDensity(status.uiDensity);
+      setTextSize(status.textSize);
+      applyDomTheme(resolvedTheme, status.accentColor, status.uiDensity, status.textSize);
+
+      const canAutoEnter = status.hasAccount
+        ? status.authenticated
+        : (isStandaloneMini || isLocalSessionUnlocked() || (status.onboardingCompleted && status.skipWelcomeScreen));
+      setWorkspaceUnlocked(canAutoEnter);
+      setAuthChecked(true);
+      if (canAutoEnter) {
+        await refresh();
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to reach BrainTrust API');
+      setAuthChecked(true);
+    }
+  }, [refresh, shareSlug, isStandaloneMini]);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    void bootstrapAuth();
+  }, [bootstrapAuth]);
+
+  useEffect(() => {
+    const onExpired = () => {
+      setWorkspaceUnlocked(false);
+      setData(null);
+      void api.getAuthStatus().then(setAuthStatus).catch(() => {});
+    };
+    window.addEventListener('braintrust:auth-expired', onExpired);
+    return () => window.removeEventListener('braintrust:auth-expired', onExpired);
+  }, []);
+
+  const handleSignOut = useCallback(async () => {
+    try {
+      const res = await api.logoutAccount();
+      setAuthStatus(res.status);
+    } catch {
+      // ignore offline logout error
+    }
+    clearStoredAuthToken();
+    setLocalSessionUnlocked(false);
+    setWorkspaceUnlocked(false);
+    setWelcomeGateMode(null);
+    setData(null);
+    showToast('Signed out.');
+  }, [showToast]);
 
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
@@ -742,13 +888,16 @@ export function App() {
       setTheme(next);
       applyDomTheme(next);
       setData((prev) => (prev ? { ...prev, settings: { ...prev.settings, theme: next } } : prev));
+      setAuthStatus((prev) => (prev ? { ...prev, theme: next } : prev));
       if (data?.settings.soundEnabled !== false) {
         playMicroSound('toggle');
       }
-      api.updateSettings({ theme: next }).catch(() => {});
+      if (workspaceUnlocked && !shareSlug) {
+        api.updateSettings({ theme: next }).catch(() => {});
+      }
       showToast(next === 'light' ? 'Switched to Light Mode' : 'Switched to Dark Mode');
     },
-    [theme, data?.settings.soundEnabled, showToast],
+    [theme, data?.settings.soundEnabled, showToast, workspaceUnlocked, shareSlug],
   );
 
   const handlePreviewAccent = useCallback((next: AccentColor) => {
@@ -775,6 +924,65 @@ export function App() {
     void refresh();
   }, [refresh]);
 
+  if (shareSlug) {
+    return (
+      <PublicShareView
+        slug={shareSlug}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+      />
+    );
+  }
+
+  if (error && !data && !authStatus) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6 bt-app-bg">
+        <div className="bt-card max-w-md w-full p-6 space-y-3 text-center">
+          <h1 className="text-lg font-semibold">Cannot reach BrainTrust API</h1>
+          <p className="text-base text-[var(--bt-text-muted)]">{error}</p>
+          <p className="text-sm text-[var(--bt-text-muted)]">
+            Make sure the local API is running on port 3001 (<code className="font-mono">npm run dev</code>).
+          </p>
+          <button onClick={() => void bootstrapAuth()} className="bt-btn bt-btn-primary px-4 py-2 text-sm mx-auto">
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-base text-[var(--bt-text-muted)] bt-app-bg">
+        <div className="flex items-center gap-3">
+          <span className="w-2.5 h-2.5 rounded-full bg-[var(--bt-accent)] bt-pulse-dot" />
+          Loading BrainTrust...
+        </div>
+      </div>
+    );
+  }
+
+  if (authStatus && (!workspaceUnlocked || welcomeGateMode !== null)) {
+    return (
+      <WelcomeAuthScreen
+        status={authStatus}
+        theme={theme}
+        initialMode={welcomeGateMode ?? (authStatus.hasAccount ? 'signin' : 'welcome')}
+        onToggleTheme={handleToggleTheme}
+        onBackToWorkspace={workspaceUnlocked && welcomeGateMode !== null && (!authStatus.hasAccount || authStatus.authenticated)
+          ? () => setWelcomeGateMode(null)
+          : undefined}
+        onUnlocked={(nextStatus) => {
+          setAuthStatus(nextStatus);
+          setWorkspaceUnlocked(true);
+          setWelcomeGateMode(null);
+          setOnboardingDismissed(false);
+          void refresh();
+        }}
+      />
+    );
+  }
+
   if (error && !data) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6 bt-app-bg">
@@ -800,6 +1008,33 @@ export function App() {
           Loading BrainTrust...
         </div>
       </div>
+    );
+  }
+
+  if (!isStandaloneMini && !data.settings.onboardingCompleted && !onboardingDismissed) {
+    return (
+      <OnboardingModal
+        standalone
+        settings={{ ...data.settings, theme, accentColor: accent, uiDensity: density, textSize }}
+        isRerun={false}
+        onPreviewTheme={handleToggleTheme}
+        onPreviewAccent={handlePreviewAccent}
+        onPreviewTextSize={handlePreviewTextSize}
+        onCompleted={(next) => {
+          setOnboardingDismissed(true);
+          handleSettingsUpdated(next);
+          showToast('Workspace ready.');
+        }}
+        onSkip={async () => {
+          setOnboardingDismissed(true);
+          try {
+            await api.updateSettings({ onboardingCompleted: true });
+            void refresh();
+          } catch {
+            // ignore
+          }
+        }}
+      />
     );
   }
 
@@ -837,6 +1072,7 @@ export function App() {
       <MusicProvider initialMusicDir={data.settings.musicDir} onToast={showToast}>
         <ShellInner
           data={data}
+          authStatus={authStatus}
           theme={theme}
           accent={accent}
           density={density}
@@ -849,6 +1085,9 @@ export function App() {
             setOnboardingRerun(true);
             setOnboardingOpen(true);
           }}
+          onOpenAuthGate={(mode) => setWelcomeGateMode(mode)}
+          onSignOut={() => void handleSignOut()}
+          onAuthStatusUpdated={setAuthStatus}
           onRefresh={() => void refresh()}
           onSettingsUpdated={handleSettingsUpdated}
           onToast={showToast}

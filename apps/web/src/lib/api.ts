@@ -1,7 +1,11 @@
 import type {
   ApplyOnboardingInput,
   ApplyOnboardingResponse,
+  AuthSessionResponse,
+  AuthStatusResponse,
+  ChangePasswordInput,
   CheckIn,
+  CloudSyncResult,
   Commitment,
   CompleteFocusSessionInput,
   CompleteFocusSessionResponse,
@@ -9,6 +13,8 @@ import type {
   CreateGoalInput,
   CreateMusicPresetInput,
   CreateNoteInput,
+  CreateSavedSearchInput,
+  CreateShareSnapshotInput,
   CreateTrackInput,
   DailyIntention,
   Flashcard,
@@ -16,21 +22,26 @@ import type {
   Goal,
   HabitTrendsResponse,
   LocalMusicLibraryResponse,
+  LoginAccountInput,
   MusicPreset,
   Note,
   NoteGraphResponse,
   NoteType,
   NoteWithBacklinks,
+  PublicSharedSnapshotResponse,
+  PublicShareSummary,
   QuickCaptureInput,
   QuickCaptureResponse,
+  RegisterAccountInput,
+  RemoteSyncRequestInput,
   ResetWorkspaceResponse,
   RestoreWorkspaceResponse,
   ReviewFlashcardInput,
   SaveIntentionsInput,
   SaveWeeklyReflectionInput,
   SavedSearch,
-  CreateSavedSearchInput,
   Settings,
+  SharedSnapshotRecord,
   StartFocusSessionInput,
   TodayResponse,
   Track,
@@ -47,15 +58,87 @@ import type {
   WritingStage,
 } from '@braintrust/shared';
 
+const AUTH_TOKEN_KEY = 'braintrust_auth_token';
+const LOCAL_UNLOCK_KEY = 'braintrust_local_unlocked';
+
+export function getStoredAuthToken(): string | null {
+  try {
+    return localStorage.getItem(AUTH_TOKEN_KEY) || sessionStorage.getItem(AUTH_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredAuthToken(token: string, remember: boolean): void {
+  try {
+    if (remember) {
+      localStorage.setItem(AUTH_TOKEN_KEY, token);
+      sessionStorage.removeItem(AUTH_TOKEN_KEY);
+    } else {
+      sessionStorage.setItem(AUTH_TOKEN_KEY, token);
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearStoredAuthToken(): void {
+  try {
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+    sessionStorage.removeItem(AUTH_TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function isLocalSessionUnlocked(): boolean {
+  try {
+    return sessionStorage.getItem(LOCAL_UNLOCK_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setLocalSessionUnlocked(unlocked: boolean): void {
+  try {
+    if (unlocked) {
+      sessionStorage.setItem(LOCAL_UNLOCK_KEY, '1');
+    } else {
+      sessionStorage.removeItem(LOCAL_UNLOCK_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+const AUTH_EXEMPT_401_PATHS = [
+  '/api/auth/login',
+  '/api/auth/register',
+  '/api/auth/password',
+  '/api/cloud/sync',
+];
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getStoredAuthToken();
   const res = await fetch(path, {
     ...init,
+    credentials: 'same-origin',
     headers: {
       ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
   });
   if (!res.ok) {
+    if (
+      res.status === 401
+      && typeof window !== 'undefined'
+      && !AUTH_EXEMPT_401_PATHS.some((prefix) => path.startsWith(prefix))
+    ) {
+      clearStoredAuthToken();
+      window.dispatchEvent(new CustomEvent('braintrust:auth-expired'));
+    }
     let message = `Request failed (${res.status})`;
     try {
       const err = (await res.json()) as { error?: string; details?: Array<{ message: string }> };
@@ -73,6 +156,29 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  getAuthStatus: () => request<AuthStatusResponse>('/api/auth/status'),
+  registerAccount: (input: RegisterAccountInput) =>
+    request<AuthSessionResponse>('/api/auth/register', { method: 'POST', body: JSON.stringify(input) }),
+  loginAccount: (input: LoginAccountInput) =>
+    request<AuthSessionResponse>('/api/auth/login', { method: 'POST', body: JSON.stringify(input) }),
+  logoutAccount: () =>
+    request<{ ok: boolean; status: AuthStatusResponse }>('/api/auth/logout', { method: 'POST' }),
+  changePassword: (input: ChangePasswordInput) =>
+    request<{ ok: boolean }>('/api/auth/password', { method: 'POST', body: JSON.stringify(input) }),
+
+  syncCloud: (input: RemoteSyncRequestInput) =>
+    request<CloudSyncResult>('/api/cloud/sync', { method: 'POST', body: JSON.stringify(input) }),
+
+  getSharePreview: (weekStart?: string) =>
+    request<PublicShareSummary>(`/api/share/preview${weekStart ? `?weekStart=${encodeURIComponent(weekStart)}` : ''}`),
+  listShareSnapshots: () => request<SharedSnapshotRecord[]>('/api/share/snapshots'),
+  createShareSnapshot: (input: CreateShareSnapshotInput) =>
+    request<SharedSnapshotRecord>('/api/share/snapshots', { method: 'POST', body: JSON.stringify(input) }),
+  revokeShareSnapshot: (id: string) =>
+    request<{ ok: boolean }>(`/api/share/snapshots/${id}`, { method: 'DELETE' }),
+  getPublicShareSnapshot: (slug: string) =>
+    request<PublicSharedSnapshotResponse>(`/api/share/public/${encodeURIComponent(slug)}`),
+
   getToday: (date?: string) =>
     request<TodayResponse>(`/api/today${date ? `?date=${encodeURIComponent(date)}` : ''}`),
 

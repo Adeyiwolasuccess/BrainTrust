@@ -6,17 +6,23 @@ import { cors } from 'hono/cors';
 import { ZodError, type ZodTypeAny, type z } from 'zod';
 import {
   ApplyOnboardingSchema,
+  ChangePasswordSchema,
+  CloudSnapshotUploadSchema,
   CompleteFocusSessionSchema,
   CreateCommitmentSchema,
   CreateGoalSchema,
   CreateMusicPresetSchema,
   CreateNoteSchema,
   CreateSavedSearchSchema,
+  CreateShareSnapshotSchema,
   CreateTrackSchema,
   LogicalDateSchema,
+  LoginAccountSchema,
   NoteTypeSchema,
   parseMusicSourceUrl,
   QuickCaptureSchema,
+  RegisterAccountSchema,
+  RemoteSyncRequestSchema,
   ReviewFlashcardSchema,
   SaveIntentionsSchema,
   SaveWeeklyReflectionSchema,
@@ -33,13 +39,57 @@ import {
   WritingStageSchema,
 } from '@braintrust/shared';
 import { resolveSafeMusicFile, scanMusicFolder } from './db/musicLibrary.js';
-import { NotFoundError, type BrainTrustRepository } from './db/repository.js';
+import {
+  ConflictError,
+  NotFoundError,
+  UnauthorizedError,
+  type BrainTrustRepository,
+} from './db/repository.js';
 import { syncVaultFolder } from './db/vaultSync.js';
 import type { VaultSyncController } from './db/vaultWatcher.js';
 
 async function parseJson<S extends ZodTypeAny>(c: Context, schema: S): Promise<z.output<S>> {
   const body = await c.req.json();
   return schema.parse(body) as z.output<S>;
+}
+
+function extractSessionToken(c: Context): string | null {
+  const authHeader = c.req.header('authorization') ?? '';
+  if (authHeader.toLowerCase().startsWith('bearer ')) {
+    const token = authHeader.slice(7).trim();
+    if (token) return token;
+  }
+  const cookieHeader = c.req.header('cookie') ?? '';
+  for (const part of cookieHeader.split(';')) {
+    const eq = part.indexOf('=');
+    if (eq === -1) continue;
+    const key = part.slice(0, eq).trim();
+    if (key === 'bt_session') {
+      const value = part.slice(eq + 1).trim();
+      return value ? decodeURIComponent(value) : null;
+    }
+  }
+  return null;
+}
+
+function setSessionCookie(c: Context, token: string, remember: boolean): void {
+  const maxAge = remember ? '; Max-Age=2592000' : '';
+  c.header('Set-Cookie', `bt_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax${maxAge}`);
+}
+
+function clearSessionCookie(c: Context): void {
+  c.header('Set-Cookie', 'bt_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
+}
+
+function isPublicApiRoute(method: string, path: string): boolean {
+  if (method === 'OPTIONS') return true;
+  if (path === '/api/health') return true;
+  if (path === '/api/auth/status' && method === 'GET') return true;
+  if (path === '/api/auth/register' && method === 'POST') return true;
+  if (path === '/api/auth/login' && method === 'POST') return true;
+  if (path === '/api/auth/logout' && method === 'POST') return true;
+  if (path.startsWith('/api/share/public/') && method === 'GET') return true;
+  return false;
 }
 
 export interface CreateAppOptions {
@@ -54,8 +104,23 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
   app.use('/api/*', cors({
     origin: '*',
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowHeaders: ['Content-Type'],
+    allowHeaders: ['Content-Type', 'Authorization'],
   }));
+
+  app.use('/api/*', async (c, next) => {
+    if (isPublicApiRoute(c.req.method, c.req.path)) {
+      await next();
+      return;
+    }
+    if (repo.hasAccount()) {
+      const token = extractSessionToken(c);
+      const account = repo.verifySessionToken(token);
+      if (!account) {
+        return c.json({ error: 'Authentication required' }, 401);
+      }
+    }
+    await next();
+  });
 
   app.onError((err, c) => {
     if (err instanceof ZodError) {
@@ -67,6 +132,12 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
     if (err instanceof NotFoundError) {
       return c.json({ error: err.message }, 404);
     }
+    if (err instanceof ConflictError) {
+      return c.json({ error: err.message }, 409);
+    }
+    if (err instanceof UnauthorizedError) {
+      return c.json({ error: err.message }, 401);
+    }
     if (err instanceof Error && err.message.includes('cannot exceed target value')) {
       return c.json({ error: err.message }, 400);
     }
@@ -76,7 +147,41 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
 
   app.get('/api/health', (c) => {
     const current = repo.getCurrentLogicalDate();
-    return c.json({ ok: true, service: 'braintrust-api', version: '0.1.0', ...current });
+    return c.json({ ok: true, service: 'braintrust-api', version: '0.5.0', ...current });
+  });
+
+  // ---- Accounts & Session Auth ----
+  app.get('/api/auth/status', (c) => {
+    const token = extractSessionToken(c);
+    return c.json(repo.getAuthStatus(token));
+  });
+  app.post('/api/auth/register', async (c) => {
+    const input = await parseJson(c, RegisterAccountSchema);
+    const { account, token } = repo.registerAccount(input);
+    setSessionCookie(c, token, input.remember ?? true);
+    return c.json({ token, account, status: repo.getAuthStatus(token) }, 201);
+  });
+  app.post('/api/auth/login', async (c) => {
+    const input = await parseJson(c, LoginAccountSchema);
+    const { account, token } = repo.loginAccount(input);
+    setSessionCookie(c, token, input.remember ?? true);
+    return c.json({ token, account, status: repo.getAuthStatus(token) });
+  });
+  app.post('/api/auth/logout', (c) => {
+    const token = extractSessionToken(c);
+    repo.revokeSessionToken(token);
+    clearSessionCookie(c);
+    return c.json({ ok: true, status: repo.getAuthStatus(null) });
+  });
+  app.post('/api/auth/password', async (c) => {
+    const input = await parseJson(c, ChangePasswordSchema);
+    const token = extractSessionToken(c);
+    const account = repo.verifySessionToken(token);
+    if (!account) {
+      throw new UnauthorizedError('Sign in to change your password.');
+    }
+    repo.changePassword(account.id, input.currentPassword, input.newPassword);
+    return c.json({ ok: true });
   });
 
   // ---- Settings & Onboarding ----
@@ -439,6 +544,173 @@ export function createApp(repo: BrainTrustRepository, options: CreateAppOptions 
     const saved = repo.saveWeeklyReflection(input);
     options.vaultController?.scheduleOutboundSync();
     return c.json(saved);
+  });
+
+  // ---- Cloud Sync (Self-Hostable Remote BrainTrust Server) ----
+  app.get('/api/cloud/snapshot', (c) => {
+    return c.json(repo.exportJson());
+  });
+  app.post('/api/cloud/snapshot', async (c) => {
+    const { mode, snapshot } = await parseJson(c, CloudSnapshotUploadSchema);
+    const hasExistingData = repo.listTracks(true).length > 0
+      || repo.listNotes().length > 0
+      || repo.getSettings().displayName.trim().length > 0;
+    if (options.backupDir && hasExistingData) {
+      mkdirSync(options.backupDir, { recursive: true });
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const preSyncPath = resolve(options.backupDir, `pre-sync-backup-${stamp}.json`);
+      writeFileSync(preSyncPath, JSON.stringify(repo.exportJson(), null, 2), 'utf8');
+    }
+    const counts = mode === 'overwrite'
+      ? repo.restoreWorkspace(snapshot).restoredCounts
+      : repo.mergeWorkspaceSnapshot(snapshot);
+    const syncedAt = new Date().toISOString();
+    repo.updateSettings({ lastCloudSyncAt: syncedAt });
+    return c.json({ ok: true, mode, counts, syncedAt });
+  });
+  app.post('/api/cloud/sync', async (c) => {
+    const input = await parseJson(c, RemoteSyncRequestSchema);
+    const settings = repo.getSettings();
+    const rawUrl = (input.remoteUrl?.trim() || settings.cloudSyncUrl.trim()).replace(/\/+$/, '');
+    if (!rawUrl) {
+      return c.json({ error: 'Enter a Cloud Server URL first.' }, 400);
+    }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10_000);
+    try {
+      let authToken = input.token?.trim() || '';
+      if (!authToken && input.email && input.password) {
+        const loginRes = await fetch(`${rawUrl}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: input.email, password: input.password, remember: true }),
+          signal: controller.signal,
+        });
+        if (loginRes.status === 401) {
+          return c.json({ error: 'Invalid credentials on remote cloud server.' }, 401);
+        }
+        if (!loginRes.ok) {
+          return c.json({ error: `Remote server sign-in failed (${loginRes.status}).` }, 502);
+        }
+        const loginData = (await loginRes.json()) as { token?: string };
+        authToken = loginData.token ?? '';
+      }
+
+      const headers: Record<string, string> = {};
+      if (authToken) headers.Authorization = `Bearer ${authToken}`;
+
+      let counts = {
+        tracks: 0,
+        goals: 0,
+        commitments: 0,
+        checkIns: 0,
+        focusSessions: 0,
+        notes: 0,
+      };
+      if (input.direction === 'push') {
+        const snapshot = repo.exportJson();
+        const pushRes = await fetch(`${rawUrl}/api/cloud/snapshot`, {
+          method: 'POST',
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: input.mode, snapshot }),
+          signal: controller.signal,
+        });
+        if (pushRes.status === 401) {
+          return c.json({ error: 'Remote server requires authentication. Provide email & password or a token.' }, 401);
+        }
+        if (!pushRes.ok) {
+          return c.json({ error: `Cloud push failed (${pushRes.status}).` }, 502);
+        }
+        const pushJson = (await pushRes.json()) as { counts?: typeof counts };
+        counts = {
+          tracks: pushJson.counts?.tracks ?? (snapshot.tracks as unknown[]).length,
+          goals: pushJson.counts?.goals ?? (snapshot.goals as unknown[]).length,
+          commitments: pushJson.counts?.commitments ?? (snapshot.commitments as unknown[]).length,
+          checkIns: pushJson.counts?.checkIns ?? (snapshot.checkIns as unknown[]).length,
+          focusSessions: pushJson.counts?.focusSessions ?? (snapshot.focusSessions as unknown[]).length,
+          notes: pushJson.counts?.notes ?? (snapshot.notes as unknown[]).length,
+        };
+      } else {
+        const pullRes = await fetch(`${rawUrl}/api/cloud/snapshot`, {
+          headers,
+          signal: controller.signal,
+        });
+        if (pullRes.status === 401) {
+          return c.json({ error: 'Remote server requires authentication. Provide email & password or a token.' }, 401);
+        }
+        if (!pullRes.ok) {
+          return c.json({ error: `Cloud pull failed (${pullRes.status}).` }, 502);
+        }
+        const remotePayload = WorkspaceBackupPayloadSchema.parse(await pullRes.json());
+        const hasExistingData = repo.listTracks(true).length > 0
+          || repo.listNotes().length > 0
+          || repo.getSettings().displayName.trim().length > 0;
+        if (options.backupDir && hasExistingData) {
+          mkdirSync(options.backupDir, { recursive: true });
+          const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+          writeFileSync(resolve(options.backupDir, `pre-sync-backup-${stamp}.json`), JSON.stringify(repo.exportJson(), null, 2), 'utf8');
+        }
+        const pulledCounts = input.mode === 'overwrite'
+          ? repo.restoreWorkspace(remotePayload).restoredCounts
+          : repo.mergeWorkspaceSnapshot(remotePayload);
+        counts = {
+          tracks: pulledCounts.tracks,
+          goals: pulledCounts.goals,
+          commitments: pulledCounts.commitments,
+          checkIns: pulledCounts.checkIns,
+          focusSessions: pulledCounts.focusSessions,
+          notes: pulledCounts.notes,
+        };
+      }
+
+      const syncedAt = new Date().toISOString();
+      repo.updateSettings({
+        cloudSyncUrl: rawUrl,
+        cloudSyncEnabled: true,
+        lastCloudSyncAt: syncedAt,
+      });
+      return c.json({
+        action: input.direction === 'push' ? 'pushed' : 'pulled',
+        mode: input.mode,
+        remoteUrl: rawUrl,
+        ...counts,
+        syncedAt,
+        ...(authToken ? { remoteToken: authToken } : {}),
+      });
+    } catch (err) {
+      if (err instanceof ZodError) {
+        return c.json({ error: 'Remote server returned an incompatible snapshot format.' }, 502);
+      }
+      return c.json({
+        error: err instanceof Error && err.name === 'AbortError'
+          ? 'Cloud server timed out. Check the URL and try again.'
+          : 'Could not reach the cloud server. Check the URL and your connection.',
+      }, 502);
+    } finally {
+      clearTimeout(timeout);
+    }
+  });
+
+  // ---- Privacy-Safe Accountability Sharing ----
+  app.get('/api/share/preview', (c) => {
+    const weekStartParam = c.req.query('weekStart');
+    const weekStart = weekStartParam ? LogicalDateSchema.parse(weekStartParam) : undefined;
+    return c.json(repo.buildPublicShareSummary(weekStart));
+  });
+  app.get('/api/share/snapshots', (c) => c.json(repo.listShareSnapshots()));
+  app.post('/api/share/snapshots', async (c) => {
+    const rawBody = await c.req.text();
+    const input = rawBody.trim() ? CreateShareSnapshotSchema.parse(JSON.parse(rawBody)) : {};
+    return c.json(repo.createShareSnapshot(input), 201);
+  });
+  app.delete('/api/share/snapshots/:id', (c) => {
+    repo.revokeShareSnapshot(c.req.param('id'));
+    return c.json({ ok: true });
+  });
+  app.get('/api/share/public/:slug', (c) => {
+    const snapshot = repo.getPublicShareSnapshotBySlug(c.req.param('slug'));
+    if (!snapshot) throw new NotFoundError('Shared progress link not found or revoked.');
+    return c.json(snapshot);
   });
 
   // ---- Exports ----

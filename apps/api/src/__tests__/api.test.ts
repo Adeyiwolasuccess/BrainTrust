@@ -4,6 +4,9 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type {
   ApplyOnboardingResponse,
+  AuthSessionResponse,
+  AuthStatusResponse,
+  CloudSyncResult,
   CompleteFocusSessionResponse,
   Flashcard,
   FocusSession,
@@ -13,10 +16,12 @@ import type {
   Note,
   NoteGraphResponse,
   NoteWithBacklinks,
+  PublicSharedSnapshotResponse,
   QuickCaptureResponse,
   ResetWorkspaceResponse,
   RestoreWorkspaceResponse,
   SavedSearch,
+  SharedSnapshotRecord,
   TodayResponse,
   UpdateNoteResponse,
   VaultSyncResult,
@@ -24,7 +29,7 @@ import type {
   WeeklyReviewResponse,
 } from '@braintrust/shared';
 import { createApp } from '../app.js';
-import { createBrainTrustAppWithStatic } from '../server.js';
+import { createBrainTrustAppWithStatic, startBrainTrustServer } from '../server.js';
 import { openDatabase } from '../db/connection.js';
 import { runMigrations } from '../db/migrations.js';
 import { BrainTrustRepository } from '../db/repository.js';
@@ -786,5 +791,259 @@ describe('BrainTrust API integration', () => {
     const secondRestored = (await secondRestoreRes.json()) as RestoreWorkspaceResponse;
     expect(typeof secondRestored.preRestoreBackupPath).toBe('string');
     expect(existsSync(secondRestored.preRestoreBackupPath!)).toBe(true);
+  });
+
+  it('enforces optional account auth, dual cookie/bearer sessions, password change, and logout', async () => {
+    const initialStatus = (await (await app.request('/api/auth/status')).json()) as AuthStatusResponse;
+    expect(initialStatus.hasAccount).toBe(false);
+    expect(initialStatus.authenticated).toBe(false);
+
+    // Local mode works without authentication
+    expect((await app.request('/api/today')).status).toBe(200);
+
+    const registerRes = await app.request('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'Alex@Example.com',
+        password: 'strong-password-123',
+        displayName: 'Alex',
+        remember: true,
+      }),
+    });
+    expect(registerRes.status).toBe(201);
+    const setCookie = registerRes.headers.get('set-cookie') ?? '';
+    expect(setCookie).toContain('bt_session=');
+    expect(setCookie).toContain('HttpOnly');
+    const regData = (await registerRes.json()) as AuthSessionResponse;
+    expect(regData.account.email).toBe('alex@example.com');
+    expect(regData.status.hasAccount).toBe(true);
+    expect(regData.status.authenticated).toBe(true);
+
+    // Unauthenticated API access is now blocked
+    expect((await app.request('/api/today')).status).toBe(401);
+
+    // Duplicate registration rejected
+    const dupRes = await app.request('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'other@example.com', password: 'another-password-123' }),
+    });
+    expect(dupRes.status).toBe(409);
+
+    // Bearer token grants access
+    const bearerToday = await app.request('/api/today', {
+      headers: { Authorization: `Bearer ${regData.token}` },
+    });
+    expect(bearerToday.status).toBe(200);
+
+    // Cookie session grants access
+    const cookieValue = setCookie.split(';')[0]!;
+    const cookieToday = await app.request('/api/today', {
+      headers: { Cookie: cookieValue },
+    });
+    expect(cookieToday.status).toBe(200);
+
+    // Status masks email when unauthenticated
+    const lockedStatus = (await (await app.request('/api/auth/status')).json()) as AuthStatusResponse;
+    expect(lockedStatus.hasAccount).toBe(true);
+    expect(lockedStatus.authenticated).toBe(false);
+    expect(lockedStatus.emailHint).toBe('al***@example.com');
+
+    // Wrong password rejected
+    const badLogin = await app.request('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'alex@example.com', password: 'wrong-password' }),
+    });
+    expect(badLogin.status).toBe(401);
+
+    // Change password and login with new password
+    const pwRes = await app.request('/api/auth/password', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${regData.token}`,
+      },
+      body: JSON.stringify({
+        currentPassword: 'strong-password-123',
+        newPassword: 'even-stronger-password-456',
+      }),
+    });
+    expect(pwRes.status).toBe(200);
+
+    const logoutRes = await app.request('/api/auth/logout', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${regData.token}` },
+    });
+    expect(logoutRes.status).toBe(200);
+
+    // Revoked token is rejected
+    expect((await app.request('/api/today', {
+      headers: { Authorization: `Bearer ${regData.token}` },
+    })).status).toBe(401);
+
+    // New password logs in
+    const newLoginRes = await app.request('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'alex@example.com', password: 'even-stronger-password-456' }),
+    });
+    expect(newLoginRes.status).toBe(200);
+  });
+
+  it('syncs snapshots across two BrainTrust servers with merge conflict preservation', async () => {
+    const remoteServer = await startBrainTrustServer({
+      port: 0,
+      host: '127.0.0.1',
+      dbPath: ':memory:',
+      vaultExportDir: join(tempDir, 'remote-vault'),
+      fallbackToRandomPort: true,
+    });
+    try {
+      // Protect remote server with an account
+      const remoteReg = await fetch(`${remoteServer.url}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'sync@example.com',
+          password: 'cloud-password-999',
+          displayName: 'CloudUser',
+        }),
+      });
+      expect(remoteReg.status).toBe(201);
+
+      // Populate local workspace
+      await app.request('/api/onboarding/apply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ displayName: 'CloudUser', templateId: 'student', replaceStarterData: true }),
+      });
+      await app.request('/api/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: 'Synced Note', type: 'study_note', body: 'Initial body synced to cloud.' }),
+      });
+
+      // Push local -> remote using email/password login
+      const pushRes = await app.request('/api/cloud/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          remoteUrl: remoteServer.url,
+          email: 'sync@example.com',
+          password: 'cloud-password-999',
+          direction: 'push',
+          mode: 'merge',
+        }),
+      });
+      expect(pushRes.status).toBe(200);
+      const pushed = (await pushRes.json()) as CloudSyncResult;
+      expect(pushed.action).toBe('pushed');
+      expect(pushed.tracks).toBe(4);
+      expect(pushed.remoteToken).toBeTruthy();
+
+      // Pull remote -> fresh third BrainTrust instance
+      const thirdDb = openDatabase(':memory:');
+      runMigrations(thirdDb);
+      seedIfEmpty(thirdDb);
+      const thirdApp = createApp(new BrainTrustRepository(thirdDb));
+      const pullRes = await thirdApp.request('/api/cloud/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          remoteUrl: remoteServer.url,
+          token: pushed.remoteToken,
+          direction: 'pull',
+          mode: 'merge',
+        }),
+      });
+      expect(pullRes.status).toBe(200);
+      const pulled = (await pullRes.json()) as CloudSyncResult;
+      expect(pulled.action).toBe('pulled');
+      expect(pulled.tracks).toBe(4);
+
+      const thirdNotes = (await (await thirdApp.request('/api/notes')).json()) as Note[];
+      expect(thirdNotes.some((n) => n.title === 'Synced Note')).toBe(true);
+    } finally {
+      await remoteServer.close();
+    }
+  });
+
+  it('creates revocable privacy-safe share links that exclude private notes and reflections', async () => {
+    await app.request('/api/onboarding/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ displayName: 'Casey', templateId: 'professional', replaceStarterData: true }),
+    });
+    const today = (await (await app.request('/api/today?date=2026-01-12')).json()) as TodayResponse;
+    const comm = today.commitments[0]!.commitment;
+    await app.request('/api/checkins', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        commitmentId: comm.id,
+        logicalDate: '2026-01-12',
+        status: 'done',
+        metricValue: comm.targetValue,
+      }),
+    });
+    await app.request('/api/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'TOP_SECRET_JOURNAL',
+        type: 'study_note',
+        body: 'PRIVATE_REFLECTION_PAYLOAD_NEVER_SHARE',
+      }),
+    });
+    await app.request('/api/review/weekly/reflection', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        weekStart: '2026-01-12',
+        body: 'PRIVATE_WEEKLY_REFLECTION_SECRET',
+      }),
+    });
+
+    // Enable account lock BEFORE accessing the public share URL
+    const regRes = await app.request('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'casey@example.com', password: 'secret-password-789' }),
+    });
+    const { token } = (await regRes.json()) as AuthSessionResponse;
+
+    const createShareRes = await app.request('/api/share/snapshots', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ weekStart: '2026-01-12', title: 'Casey Week 1' }),
+    });
+    expect(createShareRes.status).toBe(201);
+    const created = (await createShareRes.json()) as SharedSnapshotRecord;
+
+    // Public read succeeds WITHOUT authentication
+    const publicRes = await app.request(`/api/share/public/${created.slug}`);
+    expect(publicRes.status).toBe(200);
+    const publicBodyText = await publicRes.text();
+    expect(publicBodyText).not.toContain('TOP_SECRET_JOURNAL');
+    expect(publicBodyText).not.toContain('PRIVATE_REFLECTION_PAYLOAD_NEVER_SHARE');
+    expect(publicBodyText).not.toContain('PRIVATE_WEEKLY_REFLECTION_SECRET');
+
+    const publicData = JSON.parse(publicBodyText) as PublicSharedSnapshotResponse;
+    expect(publicData.summary.displayName).toBe('Casey');
+    expect(publicData.summary.activeStreaks.length).toBeGreaterThan(0);
+    expect(publicData.summary.trackBalance.length).toBe(4);
+
+    // Revoke link -> public endpoint returns 404
+    const revokeRes = await app.request(`/api/share/snapshots/${created.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(revokeRes.status).toBe(200);
+    expect((await app.request(`/api/share/public/${created.slug}`)).status).toBe(404);
   });
 });

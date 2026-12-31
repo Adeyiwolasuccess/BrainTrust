@@ -54,6 +54,10 @@ export const SettingsSchema = z.object({
   autoVaultSync: z.boolean(),
   onboardingCompleted: z.boolean(),
   musicDir: z.string(),
+  skipWelcomeScreen: z.boolean(),
+  cloudSyncUrl: z.string(),
+  cloudSyncEnabled: z.boolean(),
+  lastCloudSyncAt: z.string().nullable(),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -944,4 +948,143 @@ export interface DesktopUpdateState {
   canAutoInstall: boolean;
   message: string | null;
   checkedAt: string | null;
+}
+
+// ---- Milestone 4 (Phase 4): Account Auth, Cloud Sync & Privacy-Safe Sharing ----
+
+export interface AccountSummary {
+  id: string;
+  email: string;
+  displayName: string;
+  createdAt: string;
+}
+
+export interface AuthStatusResponse {
+  hasAccount: boolean;
+  authenticated: boolean;
+  account: AccountSummary | null;
+  emailHint: string | null;
+  onboardingCompleted: boolean;
+  skipWelcomeScreen: boolean;
+  displayName: string;
+  logicalDate: string;
+  theme: Theme;
+  accentColor: AccentColor;
+  uiDensity: UiDensity;
+  textSize: TextSize;
+  cloudSyncUrl: string;
+  cloudSyncEnabled: boolean;
+  lastCloudSyncAt: string | null;
+}
+
+export const RegisterAccountSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address').max(160),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(200),
+  displayName: z.string().trim().max(60).optional(),
+  remember: z.boolean().default(true),
+});
+export type RegisterAccountInput = z.infer<typeof RegisterAccountSchema>;
+
+export const LoginAccountSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address').max(160),
+  password: z.string().min(1, 'Enter your password').max(200),
+  remember: z.boolean().default(true),
+});
+export type LoginAccountInput = z.infer<typeof LoginAccountSchema>;
+
+export const ChangePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Enter your current password').max(200),
+  newPassword: z.string().min(8, 'New password must be at least 8 characters').max(200),
+});
+export type ChangePasswordInput = z.infer<typeof ChangePasswordSchema>;
+
+export interface AuthSessionResponse {
+  token: string;
+  account: AccountSummary;
+  status: AuthStatusResponse;
+}
+
+export const RemoteSyncModeSchema = z.enum(['merge', 'overwrite']);
+export type RemoteSyncMode = z.infer<typeof RemoteSyncModeSchema>;
+
+export const RemoteSyncRequestSchema = z.object({
+  remoteUrl: z.string().trim().url('Enter a valid server URL').max(300).optional(),
+  token: z.string().trim().max(512).optional(),
+  email: z.string().trim().email('Enter a valid email address').max(160).optional(),
+  password: z.string().max(200).optional(),
+  direction: z.enum(['push', 'pull']),
+  mode: RemoteSyncModeSchema.default('merge'),
+});
+export type RemoteSyncRequestInput = z.infer<typeof RemoteSyncRequestSchema>;
+
+export const CloudSnapshotUploadSchema = z.union([
+  z.object({
+    mode: RemoteSyncModeSchema.default('merge'),
+    snapshot: WorkspaceBackupPayloadSchema,
+  }),
+  WorkspaceBackupPayloadSchema.transform((snapshot) => ({
+    mode: 'merge' as RemoteSyncMode,
+    snapshot,
+  })),
+]);
+
+export interface CloudSyncResult {
+  action: 'pushed' | 'pulled';
+  mode: RemoteSyncMode;
+  remoteUrl: string;
+  tracks: number;
+  goals: number;
+  commitments: number;
+  checkIns: number;
+  focusSessions: number;
+  notes: number;
+  syncedAt: string;
+  remoteToken?: string;
+}
+
+export interface PublicShareSummary {
+  generatedAt: string;
+  displayName: string;
+  weekStart: string;
+  weekEnd: string;
+  totalFocusMinutes: number;
+  sessionsCompleted: number;
+  overallCompletionRate: number;
+  wordsLogged: number;
+  activeStreaks: Array<{
+    trackName: string;
+    color: string;
+    commitmentTitle: string;
+    currentStreak: number;
+    longestStreak: number;
+  }>;
+  trackBalance: Array<{
+    trackName: string;
+    color: string;
+    plannedMinutes: number;
+    actualFocusMinutes: number;
+    completionRate: number;
+  }>;
+}
+
+export const CreateShareSnapshotSchema = z.object({
+  weekStart: LogicalDateSchema.optional(),
+  title: z.string().trim().max(120).optional(),
+});
+export type CreateShareSnapshotInput = z.infer<typeof CreateShareSnapshotSchema>;
+
+export interface SharedSnapshotRecord {
+  id: string;
+  slug: string;
+  title: string;
+  summary: PublicShareSummary;
+  createdAt: string;
+  sharePath: string;
+}
+
+export interface PublicSharedSnapshotResponse {
+  slug: string;
+  title: string;
+  createdAt: string;
+  summary: PublicShareSummary;
 }

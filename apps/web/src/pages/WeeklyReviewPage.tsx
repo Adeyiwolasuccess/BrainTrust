@@ -15,10 +15,12 @@ import {
   Eye,
   PenLine,
   Save,
+  Share2,
 } from 'lucide-react';
 import { MarkdownPreview, toggleMarkdownCheckboxLine } from '../components/MarkdownPreview.js';
 import { PageHeader } from '../components/PageHeader.js';
 import { SegmentedControl } from '../components/SegmentedControl.js';
+import { ShareProgressModal } from '../components/ShareProgressModal.js';
 import { api } from '../lib/api.js';
 import { playMicroSound, primeAudio } from '../lib/sound.js';
 
@@ -48,12 +50,14 @@ function getCellStyle(status: CheckInStatus | null): { bg: string; border: strin
 
 export function WeeklyReviewPage({
   logicalDate,
+  cloudSyncUrl,
   onGoToTracks,
   onToast,
   onCelebrate,
   soundEnabled,
 }: {
   logicalDate: string;
+  cloudSyncUrl?: string;
   onGoToTracks: () => void;
   onToast: (message: string) => void;
   onCelebrate: (color?: string) => void;
@@ -67,6 +71,7 @@ export function WeeklyReviewPage({
   const [reflectionBody, setReflectionBody] = useState('');
   const [reflectionMode, setReflectionMode] = useState<'write' | 'preview'>('write');
   const [saving, setSaving] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
 
   const loadReview = useCallback(async (targetWeek?: string, silent = false) => {
@@ -210,6 +215,14 @@ export function WeeklyReviewPage({
                 { value: 'trends', label: 'Trends' },
               ]}
             />
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              className="bt-btn bt-btn-ghost px-3 py-1.5 text-sm"
+            >
+              <Share2 className="w-4 h-4" aria-hidden="true" />
+              Share
+            </button>
           </>
         ) : undefined}
         primaryAction={!isEmpty && activeTab === 'week' ? (
@@ -541,6 +554,14 @@ export function WeeklyReviewPage({
           </div>
         </section>
       ) : null}
+
+      <ShareProgressModal
+        open={shareOpen}
+        weekStart={review.weekStart}
+        cloudSyncUrl={cloudSyncUrl}
+        onClose={() => setShareOpen(false)}
+        onToast={onToast}
+      />
     </div>
   );
 }

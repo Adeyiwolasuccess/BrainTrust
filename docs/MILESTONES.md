@@ -66,8 +66,10 @@
 - [x] Automated GitHub Release publishing on `v*` tags in `.github/workflows/ci.yml`
 - [x] MIT `LICENSE`, `CONTRIBUTING.md`, and public open-source GitHub repository
 
-## Phase 4 — Sharing, Cloud & Mobile Re-evaluation (Suspended / Parked)
-- *Status: Suspended pending review of Milestones 1–3. Partial uncommitted WIP is safely parked in `git stash` (`wip: milestone 4 cloud sync, auth, and sharing`).*
-- [ ] Hosted Postgres repository adapter implementing `BrainTrustRepository` interface + auth
-- [ ] Privacy-safe accountability sharing (share streaks/weekly balance while keeping private notes local)
+## Phase 4 — Welcome / Sign-In Gate, Auth, Cloud Sync & Privacy-Safe Sharing (`v0.5.0`)
+- [x] Dedicated full-screen **Welcome & Sign-In Studio** (`WelcomeAuthScreen`) with **Continue Locally**, **Sign In**, **Create Account**, and standalone first-run **Setup Wizard** (no dashboard rendered behind entry/onboarding)
+- [x] Optional cryptographic account & session auth (`node:crypto` PBKDF2-SHA256 password hashing + SHA-256 hashed session tokens, dual `HttpOnly` cookie + `Authorization: Bearer` middleware, `"Stay signed in"`, password change, and sidebar **Sign Out**)
+- [x] Self-hostable two-instance **Cloud Sync** (`GET/POST /api/cloud/snapshot`, `POST /api/cloud/sync`) supporting `merge` (newer `updated_at` wins) and `overwrite` modes with automatic pre-sync backups
+- [x] **Privacy-Safe Accountability Sharing** (`ShareProgressModal`, `PublicShareView` at `/?share=<slug>`, `GET/POST/DELETE /api/share/*`) — shares focus minutes, consistency %, track balance, and streaks while strictly excluding private notes, daily logs, captures, and reflections
+- [ ] Hosted multi-tenant Postgres adapter implementing `BrainTrustRepository` interface
 - [ ] Re-evaluate native iOS (Capacitor / React Native) based on real-world PWA usage

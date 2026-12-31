@@ -37,6 +37,7 @@ export function OnboardingModal({
   onSkip,
   onClose,
   isRerun = false,
+  standalone = false,
 }: {
   settings: Settings;
   onPreviewTheme: (next: Theme) => void;
@@ -46,6 +47,7 @@ export function OnboardingModal({
   onSkip: () => void;
   onClose?: () => void;
   isRerun?: boolean;
+  standalone?: boolean;
 }) {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [displayName, setDisplayName] = useState(settings.displayName);
@@ -131,7 +133,10 @@ export function OnboardingModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040916]/65 backdrop-blur-md">
+    <div className={standalone
+      ? 'min-h-screen flex items-center justify-center p-4 sm:p-8 bt-app-bg text-[var(--bt-text)]'
+      : 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040916]/65 backdrop-blur-md'}
+    >
       <div className="bt-card-elevated w-full max-w-2xl overflow-hidden bt-page-in flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="px-6 py-4 border-b border-[var(--bt-border)] flex items-center justify-between gap-3">

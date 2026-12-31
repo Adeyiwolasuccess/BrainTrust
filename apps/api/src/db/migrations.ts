@@ -230,6 +230,43 @@ const MIGRATIONS: Migration[] = [
       ALTER TABLE settings ADD COLUMN text_size TEXT NOT NULL DEFAULT 'default';
     `,
   },
+  {
+    version: 8,
+    name: '008_milestone4_auth_cloud_sharing',
+    sql: `
+      ALTER TABLE settings ADD COLUMN skip_welcome_screen INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE settings ADD COLUMN cloud_sync_url TEXT NOT NULL DEFAULT '';
+      ALTER TABLE settings ADD COLUMN cloud_sync_enabled INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE settings ADD COLUMN last_cloud_sync_at TEXT;
+
+      CREATE TABLE IF NOT EXISTS accounts (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL UNIQUE,
+        display_name TEXT NOT NULL DEFAULT '',
+        password_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS auth_sessions (
+        token_hash TEXT PRIMARY KEY,
+        account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        remember INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_auth_sessions_expires ON auth_sessions(expires_at);
+
+      CREATE TABLE IF NOT EXISTS shared_snapshots (
+        id TEXT PRIMARY KEY,
+        slug TEXT NOT NULL UNIQUE,
+        title TEXT NOT NULL,
+        summary_json TEXT NOT NULL,
+        revoked INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      );
+    `,
+  },
 ];
 
 export function runMigrations(db: DatabaseSync): void {
